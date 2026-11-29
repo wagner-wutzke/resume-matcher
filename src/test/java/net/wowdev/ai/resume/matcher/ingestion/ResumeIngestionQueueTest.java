@@ -1,5 +1,6 @@
 package net.wowdev.ai.resume.matcher.ingestion;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ch.qos.logback.classic.Logger;
@@ -14,7 +15,7 @@ import org.slf4j.LoggerFactory;
 class ResumeIngestionQueueTest {
 
   @Test
-  void shouldLogDiscoveryAndQueueWithFilenameAndStage() throws Exception {
+  void shouldLogDiscoveryAndQueueWithoutFilenames() throws Exception {
     Logger logger = (Logger) LoggerFactory.getLogger(ResumeIngestionQueue.class);
     ListAppender<ILoggingEvent> appender = new ListAppender<>();
     appender.start();
@@ -30,8 +31,9 @@ class ResumeIngestionQueueTest {
           appender.list.stream()
               .map(ILoggingEvent::getFormattedMessage)
               .reduce("", (left, right) -> left + "\n" + right);
-      assertTrue(logs.contains("file=good.pdf stage=discovery outcome=discovered"));
-      assertTrue(logs.contains("file=good.pdf stage=queue outcome=queued"));
+      assertTrue(logs.contains("stage=discovery outcome=discovered"));
+      assertTrue(logs.contains("stage=queue outcome=queued"));
+      assertFalse(logs.contains("good.pdf"));
     } finally {
       queue.close();
       logger.detachAppender(appender);

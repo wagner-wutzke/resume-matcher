@@ -57,10 +57,10 @@ class MongoConfigurationTest {
   private PropertySourcesPropertyResolver resolverForApplicationProperties(
       java.util.Map<String, Object> environment) throws IOException {
     var properties = new Properties();
-    try (var input = getClass().getClassLoader().getResourceAsStream("application.properties")) {
+    try (var input = getClass().getClassLoader().getResourceAsStream("application.properties__")) {
       if (input == null) {
         throw new IllegalStateException(
-            "application.properties is missing from the test classpath");
+            "application.properties__ is missing from the test classpath");
       }
       properties.load(input);
     }

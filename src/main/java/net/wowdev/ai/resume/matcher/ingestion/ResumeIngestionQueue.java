@@ -35,23 +35,18 @@ public class ResumeIngestionQueue implements AutoCloseable {
       return false;
     }
     log.info(
-        "Resume ingestion file discovered file={} stage={} outcome={}",
-        normalizedPath.getFileName(),
+        "Resume ingestion file discovered stage={} outcome={}",
         IngestionStage.DISCOVERY.code(),
         "discovered");
     log.info(
-        "Resume ingestion file queued file={} stage={} outcome={}",
-        normalizedPath.getFileName(),
-        IngestionStage.QUEUE.code(),
-        "queued");
+        "Resume ingestion file queued stage={} outcome={}", IngestionStage.QUEUE.code(), "queued");
     worker.submit(
         () -> {
           try {
             processor.accept(normalizedPath);
           } catch (RuntimeException exception) {
             log.warn(
-                "Resume ingestion worker failed file={} stage={} outcome={} cause={}",
-                normalizedPath.getFileName(),
+                "Resume ingestion worker failed stage={} outcome={} cause={}",
                 IngestionStage.PROCESSING.code(),
                 "failed",
                 ResumeIngestionStageLogger.safeCause(exception, IngestionStage.PROCESSING));

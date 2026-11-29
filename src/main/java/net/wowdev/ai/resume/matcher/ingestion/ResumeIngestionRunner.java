@@ -41,7 +41,7 @@ public class ResumeIngestionRunner implements ApplicationRunner, AutoCloseable {
     queue = new ResumeIngestionQueue(processor::process);
     watcher = new ResumeDirectoryWatcher(properties.getInputDirectory(), queue);
     watcher.start();
-    log.info("Resume ingestion started directory={}", properties.getInputDirectory().getFileName());
+    log.info("Resume ingestion started");
   }
 
   @Override

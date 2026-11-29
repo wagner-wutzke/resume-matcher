@@ -21,7 +21,7 @@ class DotenvConfigurationTest {
   void shouldConfigureOptionalDotenvImport() throws Exception {
     Properties properties = new Properties();
     try (InputStream stream =
-        getClass().getClassLoader().getResourceAsStream("application.properties")) {
+        getClass().getClassLoader().getResourceAsStream("application.properties__")) {
       properties.load(stream);
     }
 
@@ -31,7 +31,7 @@ class DotenvConfigurationTest {
   @Test
   void shouldLoadEnvironmentVariablesFromDotenvPropertiesFile() throws Exception {
     Files.writeString(temporaryDirectory.resolve(".env"), "DOTENV_TEST_VALUE=loaded\n");
-    Path applicationProperties = temporaryDirectory.resolve("application.properties");
+    Path applicationProperties = temporaryDirectory.resolve("application.properties__");
     Files.writeString(
         applicationProperties,
         "spring.config.import=optional:"

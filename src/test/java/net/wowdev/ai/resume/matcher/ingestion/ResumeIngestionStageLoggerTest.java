@@ -41,7 +41,7 @@ class ResumeIngestionStageLoggerTest {
           appender.list.stream()
               .map(ILoggingEvent::getFormattedMessage)
               .reduce("", (left, right) -> left + "\n" + right);
-      assertTrue(logs.contains("file=private-resume.pdf"));
+      assertFalse(logs.contains("private-resume.pdf"));
       assertTrue(logs.contains("stage=overall outcome=started"));
       assertTrue(logs.contains("stage=validation"));
       assertTrue(logs.contains("elapsedMs="));

@@ -35,7 +35,7 @@ class QdrantConfigurationTest {
   void shouldConfigureQdrantWithoutConnectingToIt() throws IOException {
     Properties properties = new Properties();
     try (InputStream stream =
-        getClass().getClassLoader().getResourceAsStream("application.properties")) {
+        getClass().getClassLoader().getResourceAsStream("application.properties__")) {
       properties.load(stream);
     }
 

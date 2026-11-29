@@ -61,11 +61,12 @@ class CandidateResumePipelineTest {
               IngestionStage.VALIDATION,
               IngestionStage.EXPERIENCE_CALCULATION)) {
         String stageCode = stage.code();
-        assertTrue(logs.contains("stage started file=private-resume.pdf stage=" + stageCode));
-        assertTrue(logs.contains("file=private-resume.pdf stage=" + stageCode));
+        assertTrue(logs.contains("stage started stage=" + stageCode));
+        assertTrue(logs.contains("stage=" + stageCode));
         assertTrue(logs.contains("stage=" + stageCode + " outcome=succeeded"));
       }
       assertTrue(logs.contains("elapsedMs="));
+      assertFalse(logs.contains("private-resume.pdf"));
       assertFalse(logs.contains("jane@example.com"));
     } finally {
       logger.detachAppender(appender);

@@ -1,0 +1,99 @@
+spring:
+  ai:
+    chat:
+      observations:
+        log-prompt: false
+        log-completion: false
+        include-error-logging: false
+      client:
+        observations:
+          log-prompt: false
+          log-completion: false
+    vectorstore:
+      observations:
+        log-query-response: false
+      qdrant:
+        initialize-schema: false
+        host: ${QDRANT_HOST:localhost}
+        collection-name: ${QDRANT_COLLECTION:candidate-resumes}
+        port: ${QDRANT_PORT:6334}
+      type: qdrant
+    model:
+      audio:
+        transcription: none
+        speech: none
+      moderation: none
+      embedding: openai
+      image: none
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        model: ${CANDIDATE_MATCHING_MODEL:gpt-6-luna}
+    tools:
+      observations:
+        include-content: false
+  mongodb:
+    database: ${MONGODB_DATABASE:resume_matcher}
+    password: ${MONGODB_PASSWORD:secretpassword}
+    host: ${MONGODB_HOST:localhost}
+    port: ${MONGODB_PORT:27017}
+    authentication-database: ${MONGODB_AUTHENTICATION_DATABASE:admin}
+    username: ${MONGODB_USERNAME:admin}
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: resume-matcher
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${DEPLOYMENT_ENVIRONMENT:local}
+  otlp:
+    metrics:
+      export:
+        step: 10s
+        url: http://localhost:4318/v1/metrics
+  opentelemetry:
+    logging:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/logs
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  observations:
+    conventions: open-telemetry
+  tracing:
+    sampling:
+      probability: 1.0
+
+candidate:
+  matching:
+    chunk-size: 10
+    pool-cap: 20
+    max-results: 10
+resume:
+  ingestion:
+    enabled: ${RESUME_INGESTION_ENABLED:true}
+    input-directory: ${RESUME_INGESTION_INPUT_DIRECTORY:/home/wagner/Documents/work/resumes}
+    stability-interval: ${RESUME_INGESTION_STABILITY_INTERVAL:PT2S}
+    stability-timeout: ${RESUME_INGESTION_STABILITY_TIMEOUT:PT5S}
+
+logging:
+  structured:
+    format:
+      console: ecs
+      file: ecs
+  level:
+    org:
+      springframework:
+        ai: DEBUG

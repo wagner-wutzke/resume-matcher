@@ -11,7 +11,7 @@ final class ResumeIngestionStageLogger {
 
   <T> T execute(Path file, IngestionStage stage, Supplier<T> operation) {
     long startedAt = System.nanoTime();
-    log.info("Resume ingestion stage started file={} stage={}", filename(file), stage.code());
+    log.info("Resume ingestion stage started stage={}", stage.code());
     try {
       T value = operation.get();
       completed(file, stage, "succeeded", startedAt);
@@ -19,8 +19,7 @@ final class ResumeIngestionStageLogger {
     } catch (RuntimeException exception) {
       long elapsedMillis = elapsedMillis(startedAt);
       log.warn(
-          "Resume ingestion stage completed file={} stage={} outcome={} elapsedMs={} cause={}",
-          filename(file),
+          "Resume ingestion stage completed stage={} outcome={} elapsedMs={} cause={}",
           stage.code(),
           "failed",
           elapsedMillis,
@@ -40,25 +39,19 @@ final class ResumeIngestionStageLogger {
   }
 
   void skipped(Path file, IngestionStage stage) {
-    log.info(
-        "Resume ingestion stage completed file={} stage={} outcome={}",
-        filename(file),
-        stage.code(),
-        "skipped");
+    log.info("Resume ingestion stage completed stage={} outcome={}", stage.code(), "skipped");
   }
 
   void overallStarted(Path file) {
     log.info(
-        "Resume ingestion stage started file={} stage={} outcome={}",
-        filename(file),
+        "Resume ingestion stage started stage={} outcome={}",
         IngestionStage.OVERALL.code(),
         "started");
   }
 
   void overallCompleted(Path file, boolean successful, long startedAt) {
     log.info(
-        "Resume ingestion completed file={} stage={} outcome={} elapsedMs={}",
-        filename(file),
+        "Resume ingestion completed stage={} outcome={} elapsedMs={}",
         IngestionStage.OVERALL.code(),
         successful ? "succeeded" : "failed",
         elapsedMillis(startedAt));
@@ -66,8 +59,7 @@ final class ResumeIngestionStageLogger {
 
   void manualRecoveryRequired(Path file) {
     log.error(
-        "Resume ingestion stage completed file={} stage={} outcome={} cause={} manualRecoveryRequired=true",
-        filename(file),
+        "Resume ingestion stage completed stage={} outcome={} cause={} manualRecoveryRequired=true",
         IngestionStage.ROLLBACK.code(),
         "failed",
         ResumeIngestionException.FailureCause.ROLLBACK_FAILED.code(),
@@ -77,8 +69,7 @@ final class ResumeIngestionStageLogger {
 
   private void completed(Path file, IngestionStage stage, String outcome, long startedAt) {
     log.info(
-        "Resume ingestion stage completed file={} stage={} outcome={} elapsedMs={}",
-        filename(file),
+        "Resume ingestion stage completed stage={} outcome={} elapsedMs={}",
         stage.code(),
         outcome,
         elapsedMillis(startedAt));
@@ -86,10 +77,6 @@ final class ResumeIngestionStageLogger {
 
   private long elapsedMillis(long startedAt) {
     return Math.max(0, (System.nanoTime() - startedAt) / 1_000_000);
-  }
-
-  private String filename(Path file) {
-    return file.getFileName().toString();
   }
 
   static String safeCause(RuntimeException exception, IngestionStage stage) {

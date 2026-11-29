@@ -182,10 +182,11 @@ class CandidateResumeProcessorTest {
               IngestionStage.QDRANT_WRITE,
               IngestionStage.FILE_MOVEMENT_HANDLED)) {
         String stageCode = stage.code();
-        assertTrue(logs.contains("file=jane.pdf stage=" + stageCode));
+        assertTrue(logs.contains("stage=" + stageCode));
         assertTrue(logs.contains("stage=" + stageCode + " outcome=succeeded"));
       }
-      assertTrue(logs.contains("file=jane.pdf stage=overall outcome=succeeded"));
+      assertTrue(logs.contains("stage=overall outcome=succeeded"));
+      assertFalse(logs.contains("jane.pdf"));
     } finally {
       logger.detachAppender(appender);
       appender.stop();

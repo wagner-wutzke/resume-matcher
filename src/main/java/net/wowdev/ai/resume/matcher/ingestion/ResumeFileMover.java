@@ -43,8 +43,7 @@ public class ResumeFileMover {
     } catch (IOException | RuntimeException exception) {
       String cause = ResumeIngestionException.FailureCause.FILE_MOVE_FAILED.code();
       log.warn(
-          "Resume ingestion file move failed file={} stage={} outcome={} cause={}",
-          source.getFileName(),
+          "Resume ingestion file move failed stage={} outcome={} cause={}",
           stage.code(),
           "failed",
           cause);

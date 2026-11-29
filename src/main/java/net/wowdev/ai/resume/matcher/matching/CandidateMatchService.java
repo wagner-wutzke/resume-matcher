@@ -19,6 +19,21 @@ public class CandidateMatchService {
 
   private static final Logger logger = LoggerFactory.getLogger(CandidateMatchService.class);
 
+  public static final String CHUNK_RANKING = "CHUNK-RANKING";
+  public static final String SKIPPED_EMPTY_POOL = "SKIPPED-EMPTY-POOL";
+  public static final String CANDIDATE_RESOLUTION = "CANDIDATE-RESOLUTION";
+  public static final String RESULT_AGGREGATION = "RESULT-AGGREGATION";
+  public static final String COMPLETED = "COMPLETED";
+  public static final String POSITION_LOAD = "POSITION-LOAD";
+  public static final String STORAGE_UNAVAILABLE = "STORAGE-UNAVAILABLE";
+  public static final String NOT_FOUND = "NOT-FOUND";
+  public static final String INVALID_RANKING_RESULT = "INVALID-RANKING-RESULT";
+  public static final String RESPONSE = "RESPONSE";
+  public static final String RANKING_FAILED = "RANKING-FAILED";
+  public static final String EMPTY = "EMPTY";
+  public static final String SEMANTIC_RETRIEVAL = "SEMANTIC-RETRIEVAL";
+  public static final String RETRIEVAL_UNAVAILABLE = "RETRIEVAL-UNAVAILABLE";
+
   private final JobOfferRepository jobOfferRepository;
   private final CandidateSemanticRetriever semanticRetriever;
   private final CandidatePoolResolver poolResolver;
@@ -43,32 +58,32 @@ public class CandidateMatchService {
     Set<String> retrievedEmails;
     try {
       retrievedEmails = semanticRetriever.retrieveCandidateEmails(semanticQuery(position));
-      logSuccess("semantic-retrieval", "completed");
+      logSuccess(SEMANTIC_RETRIEVAL, COMPLETED);
     } catch (RuntimeException exception) {
-      logFailure("semantic-retrieval", "retrieval-unavailable");
+      logFailure(SEMANTIC_RETRIEVAL, RETRIEVAL_UNAVAILABLE);
       throw new CandidateMatchingUnavailableException(exception);
     }
 
     List<Candidate> candidates;
     try {
       candidates = poolResolver.resolve(retrievedEmails);
-      logSuccess("candidate-resolution", candidates.isEmpty() ? "empty" : "completed");
+      logSuccess(CANDIDATE_RESOLUTION, candidates.isEmpty() ? EMPTY : COMPLETED);
     } catch (RuntimeException exception) {
-      logFailure("candidate-resolution", "storage-unavailable");
+      logFailure(CANDIDATE_RESOLUTION, STORAGE_UNAVAILABLE);
       throw new CandidateMatchingUnavailableException(exception);
     }
     if (candidates.isEmpty()) {
-      logSuccess("chunk-ranking", "skipped-empty-pool");
-      logSuccess("response", "empty");
+      logSuccess(CHUNK_RANKING, SKIPPED_EMPTY_POOL);
+      logSuccess(RESPONSE, EMPTY);
       return new CandidateMatchResponse(position.id(), List.of());
     }
 
     List<List<CandidateChunkRanking>> chunkRankings;
     try {
       chunkRankings = ranker.rankChunks(position, candidates);
-      logSuccess("chunk-ranking", "completed");
+      logSuccess(CHUNK_RANKING, COMPLETED);
     } catch (RuntimeException exception) {
-      logFailure("chunk-ranking", "ranking-failed");
+      logFailure(CHUNK_RANKING, RANKING_FAILED);
       throw new CandidateMatchingUnavailableException(exception);
     }
 
@@ -83,12 +98,12 @@ public class CandidateMatchService {
                           ranked.candidate(),
                           ranked.explanation()))
               .toList();
-      logSuccess("result-aggregation", "completed");
+      logSuccess(RESULT_AGGREGATION, COMPLETED);
       CandidateMatchResponse response = new CandidateMatchResponse(position.id(), items);
-      logSuccess("response", "completed");
+      logSuccess(RESPONSE, COMPLETED);
       return response;
     } catch (RuntimeException exception) {
-      logFailure("result-aggregation", "invalid-ranking-result");
+      logFailure(RESULT_AGGREGATION, INVALID_RANKING_RESULT);
       throw new CandidateMatchingUnavailableException(exception);
     }
   }
@@ -97,23 +112,24 @@ public class CandidateMatchService {
     try {
       var position = jobOfferRepository.findById(positionId);
       if (position.isEmpty()) {
-        logSuccess("position-load", "not-found");
+        logSuccess(POSITION_LOAD, NOT_FOUND);
         throw new JobOfferNotFoundException(positionId);
       }
-      logSuccess("position-load", "completed");
+      logSuccess(POSITION_LOAD, COMPLETED);
       return position.get();
     } catch (DataAccessException exception) {
-      logFailure("position-load", "storage-unavailable");
+      logFailure(POSITION_LOAD, STORAGE_UNAVAILABLE);
       throw new CandidateMatchingUnavailableException(exception);
     }
   }
 
   private void logSuccess(String stage, String outcome) {
-    logger.info("Candidate matching stage={} outcome={}", stage, outcome);
+    logger.info("Candidate matching stage = {}, outcome = {}", stage, outcome);
   }
 
   private void logFailure(String stage, String category) {
-    logger.warn("Candidate matching stage={} outcome={} category={}", stage, "failed", category);
+    logger.warn(
+        "Candidate matching stage = {}, outcome = {}, category = {}", stage, "FAILED", category);
   }
 
   private String semanticQuery(JobOffer position) {
