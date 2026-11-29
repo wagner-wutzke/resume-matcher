@@ -207,6 +207,10 @@ body {
 }
 
 .position-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   width: 100%;
   margin: 3px 0;
   padding: 14px 13px 14px 15px;
@@ -222,16 +226,28 @@ body {
 }
 
 .position-entry:hover {
-  background: #eaf0ff;
+  background: var(--royal-blue-soft);
+  border-left-color: transparent;
+  border-radius: 0;
   color: #273e91;
 }
 
 .position-entry.selected {
   background: var(--royal-blue-soft);
-  border-left-color: var(--royal-blue);
-  color: #203caa;
+  border-left-color: transparent;
+  border-radius: 0;
+  color: #243a6b;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgb(54 87 214 / 10%);
+  box-shadow: none;
+}
+
+.position-entry-summary {
+  min-width: 0;
+}
+
+.position-entry-id {
+  flex: 0 0 auto;
+  color: var(--royal-blue);
 }
 
 .position-entry:focus-visible {
@@ -283,53 +299,162 @@ body {
   line-height: 1.5;
 }
 
+.match-loading-overlay {
+  position: fixed;
+  z-index: 1050;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(25 41 75 / 28%);
+}
+
+.match-loading-panel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: min(320px, 100%);
+  padding: 22px 26px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 36px rgb(20 38 74 / 22%);
+  color: var(--ink);
+}
+
+.match-loading-panel p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.match-loading-gear {
+  flex: 0 0 auto;
+  color: var(--royal-blue);
+  font-size: 30px;
+  line-height: 1;
+  animation: match-loading-spin 1.5s linear infinite;
+}
+
+@keyframes match-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
 .match-list-title {
+  margin: 0;
+}
+
+.match-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-bottom: 16px;
 }
 
+.match-results-toggle {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: #243a6b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.match-results-toggle:focus-visible {
+  outline: 3px solid rgb(54 87 214 / 30%);
+  outline-offset: 2px;
+}
+
 .match-result-heading {
-  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
   font-size: 14px;
   font-weight: 700;
 }
 
+.match-result {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f1f3f5;
+}
+
 .match-explanation {
-  margin: 0 0 18px;
+  margin: 0;
   color: #514d58;
   font-size: 14px;
   line-height: 1.5;
 }
 
 .match-result-link {
+  min-width: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: #3657d6;
+  color: #243a6b;
   font: inherit;
   text-align: left;
-  text-decoration: underline;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.match-result-link:hover, .match-result-link:focus-visible {
+  color: #3657d6;
+  text-decoration: none;
+}
+
+.match-score-badge {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.match-score-green {
+  background: #d1e7dd;
+  color: #0f5132;
+}
+
+.match-score-yellow {
+  background: #fff3cd;
+  color: #664d03;
+}
+
+.match-score-orange {
+  background: #ffe5d0;
+  color: #984c0c;
+}
+
+.match-score-red {
+  background: #f8d7da;
+  color: #842029;
 }
 
 .details-panel-controls {
-  padding: 0 34px 12px;
-  background: #fff;
+  display: flex;
+  justify-content: flex-end;
 }
 
-.details-panel-toggle {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #3657d6;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
+.details-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 0 16px;
 }
 
-.details-panel-toggle:focus-visible {
-  outline: 3px solid rgb(54 87 214 / 30%);
-  outline-offset: 3px;
+.position-title {
+  min-width: 0;
+  margin: 0;
 }
 
 .match-result-link:focus-visible {
@@ -360,7 +485,7 @@ body {
 }
 
 .detail-title {
-  margin: 0 0 25px;
+  margin: 15px 0 25px;
   color: #243a6b;
   font-size: 24px;
   font-weight: 750;
@@ -431,7 +556,4 @@ body {
     padding: 24px 20px;
   }
 
-  .details-panel-controls {
-    padding: 0 20px 12px;
-  }
 }

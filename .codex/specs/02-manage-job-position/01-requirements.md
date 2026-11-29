@@ -24,8 +24,11 @@ panel.
 - [ ] Item 2: When a job offer is selected, display an **Edit** button above the Details panel. When
   no job offer is selected, hide the **Edit** button.
 - [ ] Item 3: Display a **New Job Offer** button above the Details panel at all times.
-- [ ] Item 4: Job offers are not to be displayed as buttons in the list. They are to shown in the
-  format: [jobTitle] - [company] - [jobId]
+- [ ] Item 4: Job offers are not to be displayed as buttons in the list. Show the job title and
+  company at the left of each row and the Job ID at the far right. Use royal blue for the Job ID.
+  The selected entry retains the list's background color, has square corners with no royal-blue
+  left accent, and uses font color `#243a6b`.
+  Hovered entries use the same background color with square corners and no royal-blue left accent.
 - [ ] Item 18: Assign every newly created job offer a unique sequential Job ID in the format
   **JD-########**, starting at **JD-00000001** when no generated IDs exist.
 
@@ -247,7 +250,11 @@ These scenarios must be validated and verified by the `@reviewer`.
 - **Given** one or more job offers are available
 - **When** the Open Positions list is displayed
 - **Then** each offer appears as a selectable non-button list entry with the text
-  `[jobTitle] - [company] - [jobId]`.
+  `[jobTitle] - [company]` at the left and `[jobId]` at the far right in royal blue.
+- **And** a selected entry uses the same background color as before, has no rounded corners or
+  royal-blue left accent, and uses font color `#243a6b`.
+- **And** a hovered entry uses the same background color, has no rounded corners, and has no
+  royal-blue left accent.
 
 ### AC20 — Required Years of Experience field
 

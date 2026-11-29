@@ -107,15 +107,20 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
   const elements = new Map([
     ["#position-list", new FakeElement()],
     ["#position-details", new FakeElement()],
+    ["#position-title", new FakeElement()],
+    ["#position-details-content", new FakeElement()],
     ["#position-details-controls", new FakeElement()],
     ["#toggle-position-details", new FakeElement()],
     ["#candidate-matches", new FakeElement()],
+    ["#match-loading-overlay", new FakeElement()],
     ["#find-matches", new FakeElement()],
     ["#match-status", new FakeElement()],
     ["#match-empty", new FakeElement()],
     ["#match-error", new FakeElement()],
     ["#retry-matches", new FakeElement()],
     ["#match-results-region", new FakeElement()],
+    ["#match-results-content", new FakeElement()],
+    ["#toggle-match-results", new FakeElement()],
     ["#match-results", new FakeElement()],
     ["#match-details", new FakeElement()],
     ["#back-to-match-results", new FakeElement()],
@@ -166,6 +171,10 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
     ["#retry-candidate-details", new FakeElement()],
     ["#candidates-tab", new FakeElement()],
   ]);
+  elements.get("#position-details").append(
+    elements.get("#position-title"),
+    elements.get("#position-details-content"),
+  );
   elements.get("#candidate-matches").hidden = true;
   elements.get("#match-empty").hidden = true;
   elements.get("#match-error").hidden = true;
@@ -243,7 +252,8 @@ test("renders offers and selected details as text", async () => {
 
   const list = elements.get("#position-list");
   assert.equal(list.children.length, 1);
-  assert.equal(list.children[0].textContent, "Backend Engineer - Example Company - BE-00100010");
+  assert.equal(list.children[0].attributes.get("aria-label"),
+    "Backend Engineer - Example Company - BE-00100010");
   assert.equal(list.children[0].tagName, "DIV");
   assert.equal(list.children[0].attributes.get("role"), "option");
   assert.equal(elements.get("#position-details").textContent, "");
@@ -274,7 +284,10 @@ test("uses the specified palette, page space, and responsive split layout", () =
   assert.match(styles, /\.position-list\s+\.position-entry\s*\{[^}]*border-bottom:\s*1px solid var\(--line\);/s);
   assert.match(styles, /\.match-results-list\s*\{[^}]*font-size:\s*14px;[^}]*line-height:\s*1\.5;/s);
   assert.match(styles, /\.app-header\s*\{[^}]*linear-gradient\(105deg, var\(--header-navy\), #263e70\)/s);
-  assert.match(styles, /\.position-entry\.selected\s*\{[^}]*border-left-color:\s*var\(--royal-blue\);/s);
+  assert.match(styles, /\.position-entry\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;/s);
+  assert.match(styles, /\.position-entry:hover\s*\{[^}]*background:\s*var\(--royal-blue-soft\);[^}]*border-left-color:\s*transparent;[^}]*border-radius:\s*0;/s);
+  assert.match(styles, /\.position-entry\.selected\s*\{[^}]*background:\s*var\(--royal-blue-soft\);[^}]*border-radius:\s*0;[^}]*color:\s*#243a6b;/s);
+  assert.match(styles, /\.position-entry-id\s*\{[^}]*color:\s*var\(--royal-blue\);/s);
   assert.match(styles, /\.detail-field\s*>\s*dt\s*\{[^}]*font-size:\s*14px;/s);
   assert.match(styles, /\.app-shell\s*\{[^}]*min-height:\s*100vh;/s);
   assert.match(styles, /@media\s*\(max-width:\s*700px\)[\s\S]*?grid-template-columns:\s*1fr;/);
@@ -295,9 +308,11 @@ test("provides accessible candidate pagination and retry regions without changin
 test("provides selected-position match controls, live states, result list, and details navigation", () => {
   assert.match(page, /id="candidate-matches"[^>]*aria-label="Matches for selected position"[^>]*hidden/);
   assert.match(page, /<div id="match-results-region" hidden>[\s\S]*?<h2 class="detail-title match-list-title">Matching Candidates<\/h2>/);
-  assert.match(page, /id="toggle-position-details" type="button"[\s\S]*?aria-controls="position-details"/);
+  assert.match(page, /id="position-title"/);
+  assert.match(page, /id="toggle-position-details" type="button"[\s\S]*?aria-controls="position-details-content"/);
   assert.match(page, /id="delete-job-offer" type="button" hidden>Delete<\/button>[\s\S]*?id="find-matches" type="button" hidden>[\s\S]*?Find Matches/);
-  assert.match(page, /id="match-status" role="status" aria-live="polite"/);
+  assert.match(page, /id="match-loading-overlay" role="status"[\s\S]*?id="match-status"/);
+  assert.match(page, /class="match-loading-gear" aria-hidden="true">⚙<\/span>/);
   assert.match(page, /id="match-empty" role="status" aria-live="polite" hidden/);
   assert.match(page, /id="match-error" role="alert" hidden/);
   assert.match(page, /id="retry-matches" type="button" hidden/);
@@ -368,8 +383,12 @@ test("requests matches for the selected position and renders ranked summaries as
   const resultList = elements.get("#match-results");
   assert.equal(resultList.children.length, 2);
   assert.deepEqual(
-    resultList.children.map((item) => item.children[0].textContent),
-    ["<img src=x onerror=alert(1)> - Engineer - 85% match", "Second Candidate - Engineer - 99% match"],
+    resultList.children.map((item) => item.children[0].children[0].textContent),
+    ["<img src=x onerror=alert(1)> - Engineer", "Second Candidate - Engineer"],
+  );
+  assert.deepEqual(
+    resultList.children.map((item) => item.children[0].children[1].textContent),
+    ["85% match", "99% match"],
   );
   assert.match(resultList.textContent, /<img src=x onerror=alert\(1\)>/);
   assert.match(resultList.textContent, /Evidence: relevant experience\./);
@@ -378,16 +397,18 @@ test("requests matches for the selected position and renders ranked summaries as
   assert.equal(elements.get("#match-results").attributes.get("aria-busy"), "false");
   const positionDetails = elements.get("#position-details");
   const toggleDetails = elements.get("#toggle-position-details");
-  assert.equal(positionDetails.hidden, true);
+  assert.equal(elements.get("#position-details-content").hidden, true);
+  assert.equal(elements.get("#position-title").textContent, "Backend Engineer");
   assert.equal(elements.get("#position-details-controls").hidden, false);
   assert.equal(toggleDetails.attributes.get("aria-expanded"), "false");
   assert.equal(toggleDetails.textContent, "Expand Job Offer Details");
   await toggleDetails.click();
-  assert.equal(positionDetails.hidden, false);
+  assert.equal(elements.get("#position-details-content").hidden, false);
+  assert.equal(elements.get("#position-title").textContent, "Backend Engineer");
   assert.equal(toggleDetails.attributes.get("aria-expanded"), "true");
   assert.equal(toggleDetails.textContent, "Collapse Job Offer Details");
   await toggleDetails.click();
-  assert.equal(positionDetails.hidden, true);
+  assert.equal(elements.get("#position-details-content").hidden, true);
   assert.equal(toggleDetails.attributes.get("aria-expanded"), "false");
 });
 
@@ -425,12 +446,23 @@ test("shows the matching title and list only after Find Matches completes", asyn
   const pendingMatchRequest = elements.get("#find-matches").click();
   await flushApp();
   assert.equal(elements.get("#match-status").textContent, "Finding matching candidates…");
+  assert.equal(elements.get("#match-loading-overlay").hidden, false);
   assert.equal(elements.get("#match-results-region").hidden, true);
 
   resolveMatchRequest({ ok: true, json: async () => ({ items: [] }) });
   await pendingMatchRequest;
   assert.equal(elements.get("#match-results-region").hidden, false);
   assert.equal(elements.get("#match-empty").hidden, false);
+  assert.equal(elements.get("#match-loading-overlay").hidden, true);
+  const matchResultsToggle = elements.get("#toggle-match-results");
+  assert.equal(matchResultsToggle.attributes.get("aria-expanded"), "true");
+  await matchResultsToggle.click();
+  assert.equal(elements.get("#match-results-region").hidden, false);
+  assert.equal(elements.get("#match-results-content").hidden, true);
+  assert.equal(matchResultsToggle.attributes.get("aria-expanded"), "false");
+  assert.equal(matchResultsToggle.textContent, "Expand Matching Candidates");
+  await matchResultsToggle.click();
+  assert.equal(elements.get("#match-results-content").hidden, false);
 });
 
 test("shows empty and retryable error states and retries the selected position", async () => {
@@ -452,7 +484,7 @@ test("shows empty and retryable error states and retries the selected position",
   await flushApp();
   assert.equal(elements.get("#match-empty").hidden, false);
   assert.equal(elements.get("#match-error").hidden, true);
-  assert.equal(elements.get("#position-details").hidden, true);
+  assert.equal(elements.get("#position-details-content").hidden, true);
 
   await elements.get("#find-matches").click();
   await flushApp();
@@ -460,7 +492,8 @@ test("shows empty and retryable error states and retries the selected position",
   assert.equal(elements.get("#match-error").hidden, false);
   assert.equal(elements.get("#retry-matches").hidden, false);
   assert.equal(elements.get("#match-results-region").hidden, true);
-  assert.equal(elements.get("#position-details").hidden, false);
+  assert.equal(elements.get("#position-details-content").hidden, false);
+  assert.equal(elements.get("#match-loading-overlay").hidden, true);
   assert.doesNotMatch(elements.get("#match-error").textContent, /PRIVATE/);
 
   await elements.get("#retry-matches").click();
@@ -1044,7 +1077,7 @@ test("renders supported plain-text formatting markers safely in position details
   await flushApp();
   elements.get("#position-list").children[0].click();
 
-  const detailFields = elements.get("#position-details").children[1].children;
+  const detailFields = elements.get("#position-details-content").children[0].children;
   const company = detailFields[0].children[1];
   const description = detailFields[1].children[1];
   assert.equal(company.textContent, "<b>Company</b>");
@@ -1080,8 +1113,10 @@ test("loads the catalog once and labels offers with title, company, and generate
   await flushApp();
 
   assert.deepEqual(requests, ["/api/job-offers"]);
-  assert.equal(elements.get("#position-list").children[0].textContent,
-    "Backend Engineer - Example Company - JD-00000001");
+  const entry = elements.get("#position-list").children[0];
+  assert.equal(entry.children[0].textContent, "Backend Engineer - Example Company");
+  assert.equal(entry.children[1].textContent, "JD-00000001");
+  assert.equal(entry.attributes.get("aria-label"), "Backend Engineer - Example Company - JD-00000001");
 });
 
 test("does not preselect a returned offer", async () => {
@@ -1353,7 +1388,8 @@ test("creates, selects, and displays the returned offer after a successful save"
   });
   const list = elements.get("#position-list");
   assert.equal(list.children.length, 1);
-  assert.equal(list.children[0].textContent, `${savedOffer.jobName} - ${savedOffer.company} - ${savedOffer.jobId}`);
+  assert.equal(list.children[0].attributes.get("aria-label"),
+    `${savedOffer.jobName} - ${savedOffer.company} - ${savedOffer.jobId}`);
   assert.equal(list.children[0].attributes.get("aria-selected"), "true");
   assert.match(elements.get("#position-details").textContent, /Platform Engineer/);
   assert.equal(elements.get("#job-offer-modal").hidden, true);
@@ -1389,7 +1425,7 @@ test("updates a selected offer and keeps it selected after a successful save", a
   assert.equal(requests[1].url, "/api/job-offers/offer-1");
   assert.equal(requests[1].options.method, "PUT");
   assert.equal(elements.get("#position-list").children.length, 1);
-  assert.equal(elements.get("#position-list").children[0].textContent,
+  assert.equal(elements.get("#position-list").children[0].attributes.get("aria-label"),
     `${updatedOffer.jobName} - ${updatedOffer.company} - ${updatedOffer.jobId}`);
   assert.equal(elements.get("#position-list").children[0].attributes.get("aria-selected"), "true");
   assert.match(elements.get("#position-details").textContent, /Platform Engineer/);

@@ -86,8 +86,10 @@ Delete the identified offer and return `204 No Content`, or `404 Not Found` if i
 ## 4. Open Positions List, Selection, and Details
 
 - Load the catalog once from `GET /api/job-offers` on page load.
-- Display each offer as a selectable, non-button list entry with the exact text format
-  `[jobTitle] - [company] - [jobId]`.
+- Display each offer as a selectable, non-button flex row with `[jobTitle] - [company]` on the
+  left and the Job ID aligned right in royal blue. Keep the selected background color; remove its
+  rounded corners and royal-blue left accent, and use selected text color `#243a6b`.
+  Give hovered entries that same background color, square corners, and no royal-blue left accent.
 - Separate Open Positions entries with a fine horizontal gray line.
 - Selecting an entry clears any previous selection and displays the selected offer's details.
 - Display Company above Job Description. Display the Job Name and the other existing offer details
@@ -149,7 +151,7 @@ requirement.
 | Requirement                                                                   | Design verification                                                                                                                     |
 |-------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
 | List/details selection and action visibility (Items 1–3, 16; AC01–AC03, AC12) | UI tests verify single selection, Details display, and New/Edit/Delete visibility.                                                      |
-| List label and semantics (list display Item 4; AC19)                           | Verify exact `[jobTitle] - [company] - [jobId]` text and selectable non-button list entries. |
+| List label and semantics (list display Item 4; AC19)                           | Verify selectable non-button rows, left title/company, right royal-blue Job ID, and selected-row styling. |
 | Form open/edit/validation (Items 5–7, 12–13, 19–20; AC04–AC07, AC15, AC20)   | Frontend tests cover modal fields, edit values, Years of Experience, allocation options, required validation, and Company placement.    |
 | Save outcomes (Items 8–11; AC08–AC11)                                         | API/UI tests cover successful and failed create/update and the resulting modal, list, and Details states.                               |
 | Delete outcomes (Items 16–17; AC12–AC14)                                      | API/UI tests cover Delete visibility, successful removal, failed deletion, and Details state.                                           |

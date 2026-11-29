@@ -82,27 +82,46 @@
                 </button>
               </div>
               <div class="alert alert-danger mx-4 mt-3" id="job-offer-delete-error" role="alert" hidden></div>
-              <div class="details-panel-controls" id="position-details-controls" hidden>
-                <button class="details-panel-toggle" id="toggle-position-details" type="button"
-                        aria-expanded="false" aria-controls="position-details">
-                  Expand Job Offer Details
-                </button>
-              </div>
               <section class="details-panel" id="position-details"
-                       aria-label="Selected position details" aria-live="polite"></section>
+                       aria-label="Selected position details" aria-live="polite">
+                <div class="details-panel-header">
+                  <h2 class="detail-title position-title" id="position-title"></h2>
+                  <div class="details-panel-controls" id="position-details-controls" hidden>
+                    <button class="match-results-toggle" id="toggle-position-details" type="button"
+                            aria-expanded="true" aria-controls="position-details-content">
+                      Collapse Job Offer Details
+                    </button>
+                  </div>
+                </div>
+                <div id="position-details-content"></div>
+              </section>
               <section class="details-panel" id="candidate-matches"
                        aria-label="Matches for selected position" hidden>
-                <p id="match-status" role="status" aria-live="polite" aria-atomic="true"></p>
+                <div class="match-loading-overlay" id="match-loading-overlay" role="status"
+                     aria-live="polite" aria-atomic="true" hidden>
+                  <div class="match-loading-panel">
+                    <span class="match-loading-gear" aria-hidden="true">⚙</span>
+                    <p id="match-status">Finding matching candidates…</p>
+                  </div>
+                </div>
                 <div id="match-error" role="alert" hidden></div>
                 <button class="btn job-offer-button" id="retry-matches" type="button" hidden>
                   Retry
                 </button>
                 <div id="match-results-region" hidden>
-                  <h2 class="detail-title match-list-title">Matching Candidates</h2>
-                  <p id="match-empty" role="status" aria-live="polite" hidden>
-                    No matching candidates found.
-                  </p>
-                  <ol class="match-results-list" id="match-results" aria-label="Ranked candidate matches" aria-busy="false"></ol>
+                  <div class="match-results-header">
+                    <h2 class="detail-title match-list-title">Matching Candidates</h2>
+                    <button class="match-results-toggle" id="toggle-match-results" type="button"
+                            aria-expanded="true" aria-controls="match-results-content">
+                      Collapse Matching Candidates
+                    </button>
+                  </div>
+                  <div id="match-results-content">
+                    <p id="match-empty" role="status" aria-live="polite" hidden>
+                      No matching candidates found.
+                    </p>
+                    <ol class="match-results-list" id="match-results" aria-label="Ranked candidate matches" aria-busy="false"></ol>
+                  </div>
                 </div>
                 <section id="match-details" aria-label="Candidate match details" aria-busy="false" hidden>
                   <button class="btn job-offer-button" id="back-to-match-results" type="button">

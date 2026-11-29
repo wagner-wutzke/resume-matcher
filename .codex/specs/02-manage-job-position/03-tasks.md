@@ -88,6 +88,9 @@
   job-offer buttons with a font size of `0.75rem` and height of `35px` (**AC17**).
 - [ ] **Task 5.4 — Set detail label typography:** Set `.detail-field > dt` to `14px` and verify the
   rule with a focused style test (**AC21**).
+- [x] **Task 5.5 — Style and align Open Positions list rows:** Render title/company at the left and
+  the royal-blue Job ID at the far right; apply the specified selected and hover background, corner,
+  accent, and text colors. Add UI and style checks (**AC19**).
 
 ## Phase 6: Acceptance Verification and Review
 

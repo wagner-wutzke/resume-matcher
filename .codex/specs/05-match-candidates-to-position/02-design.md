@@ -227,6 +227,15 @@ Extend the Open Positions experience in `static/app.js` and `static/index.html`:
    explanations. Render all values as text, not HTML. The percentage is display-only and does not
    alter order. For an empty `items` array, reveal the title and show an empty-result message without
    an error. Keep the titled result region hidden after a failed request.
+   Render each candidate as a separate light-gray rounded card. Align the un-underlined candidate
+   link at the left and a rounded percentage badge at the right of the same row. Use green, yellow,
+   orange, and red badge backgrounds for percentages `>=80`, `>=70`, `>=60`, and `<60`, respectively.
+   Add an accessible Matching Candidates toggle that collapses/expands only the result content,
+   leaving the title and toggle visible, and reflects its state with `aria-expanded` and
+   `aria-controls`.
+   While a match request is pending, show **Finding matching candidates…** in a centered overlay
+   panel with an animated decorative gear. Keep the message out of the bottom of the Open Positions
+   panel, announce it through a live region, and hide the overlay when the request settles.
 5. Selecting a result opens a dedicated match-details view. Fetch
    `GET /api/candidates/{candidate.id}` and render the Feature 04 details and experiences together
    with that result's explanation. Keep the result array in frontend state. A **Back to results**
@@ -240,8 +249,11 @@ Extend the Open Positions experience in `static/app.js` and `static/index.html`:
    results as current.
 8. Keep Job Offer Details expanded while a match request is running or has failed. After a
    successful response is rendered, including an empty successful response, collapse Job Offer
-   Details and expose an accessible expand/collapse control. Selecting another position resets the
-   panel to expanded.
+   Details content and expose an accessible button with the Matching Candidates toggle's appearance
+   in the same header row as the position title. Keep the position title visible when content is
+   collapsed. Align the button to the panel's right edge with the matching-results toggle; preserve the
+   **Expand Job Offer Details**/**Collapse Job Offer Details** label behavior and `aria-expanded`
+   state. Selecting another position resets the panel to expanded.
 
 Use semantic buttons/list markup and live regions for loading, empty, and error states. Preserve
 keyboard operation. Existing candidate details rendering conventions (text nodes, empty-value
@@ -266,7 +278,7 @@ placeholder, and empty-experience message) apply to the match-details view.
 |----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | AC01–AC02            | Controller/service tests verify selected position ID, missing-position response, and no retrieval for a missing position; UI tests verify selected-only action placement after Delete and exact `#198754` color. |
 | AC03                 | Retriever and service tests verify semantic-only retrieval, duplicate profile/experience hit deduplication, MongoDB resolution, and ignored Qdrant score/order data.                    |
-| AC04, AC12            | Prompt/validator tests verify evidence instructions and valid percentage bounds; API/UI tests verify the score field, clickable heading, result order, list title, typography, and details collapse control. |
+| AC04, AC12–AC14       | Prompt/validator tests verify evidence instructions and valid percentage bounds; UI tests verify score/link layout, card styling, threshold colors, accessible result collapse with its header retained, details-title/button alignment and visibility, list title, and typography. |
 | AC05                 | Configuration/service/ranker/aggregator tests verify limits, chunking, Virtual Threads, joins, ordering independent of percentages, and truncation.                                        |
 | AC06                 | Configuration tests verify zero, negative, non-integer, and valid values/defaults.                                                                                                      |
 | AC07                 | Service/UI tests verify empty successful results and no LLM call for an empty pool.                                                                                                     |

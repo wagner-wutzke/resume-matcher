@@ -162,7 +162,9 @@ modify candidate or position records.
 
 Provide an explicit **Find Matches** action only when a position is selected. Place it in the
 existing top job-offer action row immediately to the right of **Delete**, and style it with the exact
-color `#198754`. Show a loading state while the request is running. On success, display results in
+color `#198754`. While the request is running, display the loading text inside a centered page
+overlay panel with an animated gear indicator; do not show the loading text at the bottom of the Open
+Positions panel. On success, display results in
 ascending rank order. Each result has a clickable heading in the form
 `Candidate Name - Position - 85% match`; activating the heading opens that candidate's current
 match-details view. Do not display list-number markers or ordinal ranks in the result heading. Show
@@ -172,9 +174,18 @@ display-only and does not alter result order. Keep the **Matching Candidates** t
 hidden before a search and while it is running. Reveal the titled results region only after a
 successful response completes; keep it hidden after a failed search. After a successful search has
 loaded the result list, collapse the selected Job Offer Details panel and provide a control to
-expand or collapse it again. Keep Job Offer Details expanded while a search is running and after a
+expand or collapse it again. Render the control as a button using the same visual style as the
+Matching Candidates collapse button, right-aligned to the panel edge and aligned with that button.
+Keep its label toggling between **Expand Job Offer Details** and **Collapse Job Offer Details** with
+the expanded state. Keep Job Offer Details expanded while a search is running and after a
 failed search. A new request for another selected position replaces prior results and clears stale
 selection/details. If there are no matches, show the empty state and no stale results.
+Render each result as a separate light-gray container with small rounded corners. On its first line,
+place the clickable candidate link on the left and the match percentage badge at the far right.
+Remove the link underline and use a link color consistent with the application palette. Give the
+percentage badge small rounded corners and select its background by score: green for 80–100,
+yellow for 70–79, orange for 60–69, and red for 0–59. Make the Matching Candidates result content
+collapsible with an accessible control that exposes its expanded state.
 
 ### FR07 — Show match details
 
@@ -290,7 +301,10 @@ ranking. Matching failure must not prevent use of position management or the Can
 ### AC08 — Loading and changing positions
 
 - **Given** a match request is running
-- **Then** a loading state is displayed.
+- **Then** a centered overlay panel with an animated gear and the text **Finding matching
+  candidates…** is displayed.
+- **And** the loading text is not displayed at the bottom of the Open Positions panel.
+- **And** the loading state is announced accessibly to assistive technology.
 - **When** the selected position changes and a new request is made
 - **Then** prior results and candidate details are cleared or replaced, and only results for the
   current position are displayed.
@@ -335,6 +349,31 @@ ranking. Matching failure must not prevent use of position management or the Can
   request fails.
 - **And** the Matching Candidates title and list remain hidden until a successful Find Matches
   request completes, and remain hidden during loading and after a failure.
+
+### AC13 — Match result cards, score badges, and collapsible results
+
+- **Given** ranked matches are displayed
+- **Then** every result appears in its own light-gray container with small rounded corners.
+- **And** the candidate link and percentage badge share a line, with the percentage at the far right.
+- **And** the candidate link uses a design-consistent color and is not underlined.
+- **And** the percentage is shown in a small rounded badge with green background for scores at least
+  80, yellow for scores at least 70, orange for scores at least 60, and red for lower scores.
+- **And** the Matching Candidates content can be collapsed or expanded using an accessible control
+  whose state is exposed to assistive technology.
+
+### AC14 — Job Offer Details toggle button
+
+- **Given** a successful match result has been displayed
+- **Then** the Job Offer Details control is a button with the same appearance as the Matching
+  Candidates collapse button.
+- **And** the button is aligned to the far right edge of the panel, in line with the Matching
+  Candidates collapse button.
+- **And** its label and `aria-expanded` value update when the user expands or collapses Job Offer
+  Details.
+- **And** the control shares a header row with the selected position title and stays right-aligned
+  while the title remains visible in the collapsed state.
+- **And** the Matching Candidates heading and its expand/collapse button remain visible when the
+  matching result content is collapsed.
 
 ## 8. Error Cases
 

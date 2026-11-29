@@ -1,14 +1,18 @@
 const positionList = document.querySelector("#position-list");
-const positionDetails = document.querySelector("#position-details");
+const positionTitle = document.querySelector("#position-title");
+const positionDetailsContent = document.querySelector("#position-details-content");
 const positionDetailsControls = document.querySelector("#position-details-controls");
 const togglePositionDetailsButton = document.querySelector("#toggle-position-details");
 const candidateMatches = document.querySelector("#candidate-matches");
+const matchLoadingOverlay = document.querySelector("#match-loading-overlay");
 const findMatchesButton = document.querySelector("#find-matches");
 const matchStatus = document.querySelector("#match-status");
 const matchEmpty = document.querySelector("#match-empty");
 const matchError = document.querySelector("#match-error");
 const retryMatchesButton = document.querySelector("#retry-matches");
 const matchResultsRegion = document.querySelector("#match-results-region");
+const matchResultsContent = document.querySelector("#match-results-content");
+const toggleMatchResultsButton = document.querySelector("#toggle-match-results");
 const matchResultsList = document.querySelector("#match-results");
 const matchDetailsPanel = document.querySelector("#match-details");
 const backToMatchResultsButton = document.querySelector("#back-to-match-results");
@@ -390,12 +394,14 @@ function clearMatchResults() {
   matchResultsList.setAttribute("aria-busy", "false");
   matchResultsList.hidden = false;
   matchResultsRegion.hidden = true;
+  setMatchResultsExpanded(true);
   matchResultsList.replaceChildren();
   matchStatus.textContent = "";
   matchEmpty.hidden = true;
   matchError.textContent = "";
   matchError.hidden = true;
   retryMatchesButton.hidden = true;
+  matchLoadingOverlay.hidden = true;
   matchDetailsPanel.hidden = true;
   matchDetailsPanel.setAttribute("aria-busy", "false");
   matchDetailsContent.replaceChildren();
@@ -405,14 +411,24 @@ function clearMatchResults() {
   retryMatchDetailsButton.hidden = true;
   setPositionDetailsExpanded(true);
   positionDetailsControls.hidden = true;
+  positionTitle.textContent = "";
+  positionDetailsContent.replaceChildren();
 }
 
 function setPositionDetailsExpanded(expanded) {
-  positionDetails.hidden = !expanded;
+  positionDetailsContent.hidden = !expanded;
   togglePositionDetailsButton.textContent = expanded
     ? "Collapse Job Offer Details"
     : "Expand Job Offer Details";
   togglePositionDetailsButton.setAttribute("aria-expanded", String(expanded));
+}
+
+function setMatchResultsExpanded(expanded) {
+  matchResultsContent.hidden = !expanded;
+  toggleMatchResultsButton.textContent = expanded
+    ? "Collapse Matching Candidates"
+    : "Expand Matching Candidates";
+  toggleMatchResultsButton.setAttribute("aria-expanded", String(expanded));
 }
 
 function renderMatchResults(items) {
@@ -428,21 +444,28 @@ function renderMatchResults(items) {
     detailsButton.className = "match-result-link";
     detailsButton.setAttribute(
       "aria-label",
-      `View match details for ${candidateValue(summary.fullname)}`,
+      `View match details for ${candidateValue(summary.fullname)}, ${match.matchPercentage}% match`,
     );
-    setText(
-      detailsButton,
-      `${candidateValue(summary.fullname)} - ${candidateValue(summary.position)} - `
-        + `${match.matchPercentage}% match`,
-    );
+    setText(detailsButton, `${candidateValue(summary.fullname)} - ${candidateValue(summary.position)}`);
     detailsButton.addEventListener("click", () => loadMatchCandidateDetails(match));
+    const scoreBadge = document.createElement("span");
+    scoreBadge.className = `match-score-badge ${matchScoreClass(match.matchPercentage)}`;
+    setText(scoreBadge, `${match.matchPercentage}% match`);
     heading.append(detailsButton);
+    heading.append(scoreBadge);
     const explanation = document.createElement("p");
     explanation.className = "match-explanation";
     setText(explanation, match.explanation);
     item.append(heading, explanation);
     matchResultsList.append(item);
   });
+}
+
+function matchScoreClass(score) {
+  if (score >= 80) return "match-score-green";
+  if (score >= 70) return "match-score-yellow";
+  if (score >= 60) return "match-score-orange";
+  return "match-score-red";
 }
 
 function renderMatchCandidateDetails(candidate, match, position) {
@@ -588,9 +611,11 @@ async function loadMatches() {
   currentMatchResults = [];
   matchPositionId = positionId;
   matchResultsRegion.hidden = true;
+  setMatchResultsExpanded(true);
   matchResultsList.replaceChildren();
   matchResultsList.setAttribute("aria-busy", "true");
   matchStatus.textContent = "Finding matching candidates…";
+  matchLoadingOverlay.hidden = false;
   matchEmpty.hidden = true;
   matchError.textContent = "";
   matchError.hidden = true;
@@ -653,6 +678,7 @@ async function loadMatches() {
       matchRequestInFlight = false;
       findMatchesButton.disabled = false;
       matchResultsList.setAttribute("aria-busy", "false");
+      matchLoadingOverlay.hidden = true;
     }
   }
 }
@@ -668,12 +694,8 @@ function showPosition(position, selectedEntry) {
     entry.setAttribute("aria-selected", String(selected));
   });
 
-  positionDetails.replaceChildren();
-
-  const title = document.createElement("h2");
-  title.className = "detail-title";
-  setText(title, positionLabel(position));
-  positionDetails.append(title);
+  setText(positionTitle, positionLabel(position));
+  positionDetailsContent.replaceChildren();
 
   const details = document.createElement("dl");
   detailFields.forEach(([label, property, supportsFormatting]) => {
@@ -689,7 +711,7 @@ function showPosition(position, selectedEntry) {
     field.append(term, description);
     details.append(field);
   });
-  positionDetails.append(details);
+  positionDetailsContent.append(details);
 }
 
 function renderPositions(nextPositions) {
@@ -705,7 +727,14 @@ function renderPositions(nextPositions) {
     entry.setAttribute("aria-selected", "false");
     entry.tabIndex = 0;
     entry.dataset.jobOfferId = String(position.id ?? "");
-    setText(entry, positionListLabel(position));
+    entry.setAttribute("aria-label", positionListLabel(position));
+    const summary = document.createElement("span");
+    summary.className = "position-entry-summary";
+    setText(summary, `${positionLabel(position)} - ${position.company ?? ""}`);
+    const positionId = document.createElement("span");
+    positionId.className = "position-entry-id";
+    setText(positionId, position.jobId);
+    entry.append(summary, positionId);
     entry.addEventListener("click", () => showPosition(position, entry));
     entry.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -844,7 +873,8 @@ async function deleteSelectedOffer() {
   positions = positions.filter((position) => position.id !== selectedPosition.id);
   selectedPosition = null;
   renderPositions(positions);
-  positionDetails.replaceChildren();
+  positionTitle.textContent = "";
+  positionDetailsContent.replaceChildren();
   deleteError.hidden = true;
   deleteError.textContent = "";
 }
@@ -894,8 +924,11 @@ function showFormError(message) {
 newButton.addEventListener("click", openNewOfferForm);
 findMatchesButton.addEventListener("click", loadMatches);
 retryMatchesButton.addEventListener("click", loadMatches);
+toggleMatchResultsButton.addEventListener("click", () => {
+  setMatchResultsExpanded(matchResultsContent.hidden);
+});
 togglePositionDetailsButton.addEventListener("click", () => {
-  setPositionDetailsExpanded(positionDetails.hidden);
+  setPositionDetailsExpanded(positionDetailsContent.hidden);
 });
 backToMatchResultsButton.addEventListener("click", returnToMatchResults);
 retryMatchDetailsButton.addEventListener("click", () =>

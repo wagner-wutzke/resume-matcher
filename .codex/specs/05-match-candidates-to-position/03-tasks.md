@@ -136,3 +136,20 @@
   control that collapses Job Offer Details after successful matching and expands it on request. Keep
   the result region hidden after failures and keep the details panel expanded during loading and
   failures. Add focused UI tests (**FR06, AC12**).
+- [ ] **Task 7.3 — Style and collapse individual matching results:** Render each match in a light-gray
+  rounded card; align its candidate link and score badge on one line; remove link underlining; apply
+  the specified green/yellow/orange/red score thresholds; and add an accessible collapse control for
+  the Matching Candidates content. Add UI checks for layout semantics, percentage boundaries,
+  color classes, and expanded/collapsed state (**FR06, AC13**).
+- [ ] **Task 7.4 — Style and align the Job Offer Details toggle:** Render the existing
+  expand/collapse control as a button matching the Matching Candidates toggle; align both controls
+  to the right edge of the panel and preserve the existing label and `aria-expanded` behavior. Add
+  markup and UI verification for appearance, alignment, and state toggling (**FR06, AC14**).
+- [ ] **Task 7.5 — Keep panel titles visible beside their toggles:** Put the Job Offer Details toggle
+  on the selected position title row and keep the title outside the collapsible content. Keep the
+  Matching Candidates title and toggle outside its collapsible result content. Verify both headers
+  stay visible and aligned when their content is collapsed (**FR06, AC14**).
+- [ ] **Task 7.6 — Center the matching loading state:** Display the pending status in an accessible
+  centered overlay with an animated gear and hide it after success or failure. Remove the bottom
+  inline loading message. Add UI checks for visibility during a pending request and dismissal after
+  completion (**FR06, AC08**).
