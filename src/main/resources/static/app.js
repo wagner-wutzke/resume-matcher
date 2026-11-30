@@ -8,6 +8,8 @@ const matchLoadingOverlay = document.querySelector("#match-loading-overlay");
 const findMatchesButton = document.querySelector("#find-matches");
 const matchStatus = document.querySelector("#match-status");
 const matchEmpty = document.querySelector("#match-empty");
+const matchEmptyModal = document.querySelector("#match-empty-modal");
+const closeMatchEmptyModalButton = document.querySelector("#close-match-empty-modal");
 const matchError = document.querySelector("#match-error");
 const retryMatchesButton = document.querySelector("#retry-matches");
 const matchResultsRegion = document.querySelector("#match-results-region");
@@ -656,7 +658,8 @@ async function loadMatches() {
     matchStatus.textContent = "";
     matchResultsRegion.hidden = false;
     if (currentMatchResults.length === 0) {
-      matchEmpty.hidden = false;
+      matchEmpty.hidden = true;
+      bootstrap.Modal.getOrCreateInstance(matchEmptyModal).show();
     } else {
       renderMatchResults(currentMatchResults);
     }
@@ -922,6 +925,8 @@ function showFormError(message) {
 }
 
 newButton.addEventListener("click", openNewOfferForm);
+closeMatchEmptyModalButton.addEventListener("click", () =>
+  bootstrap.Modal.getOrCreateInstance(matchEmptyModal).hide());
 findMatchesButton.addEventListener("click", loadMatches);
 retryMatchesButton.addEventListener("click", loadMatches);
 toggleMatchResultsButton.addEventListener("click", () => {

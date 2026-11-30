@@ -225,8 +225,11 @@ Extend the Open Positions experience in `static/app.js` and `static/index.html`:
    successful response completes. Title the list **Matching Candidates**. Use the same 14px body
    typography and text color as the Job Description details field for result headings and
    explanations. Render all values as text, not HTML. The percentage is display-only and does not
-   alter order. For an empty `items` array, reveal the title and show an empty-result message without
-   an error. Keep the titled result region hidden after a failed request.
+   alter order. For an empty `items` array, reveal the titled result region without an inline empty message,
+   then show “No matching candidates found.” in a dedicated modal. Configure the modal with a static
+   backdrop and keyboard dismissal disabled; its only dismissal control is a small X button at the
+   top right. Keep Retry exclusive to request failures. Keep the titled result region hidden after a
+   failed request.
    Render each candidate as a separate light-gray rounded card. Align the un-underlined candidate
    link at the left and a rounded percentage badge at the right of the same row. Use green, yellow,
    orange, and red badge backgrounds for percentages `>=80`, `>=70`, `>=60`, and `<60`, respectively.

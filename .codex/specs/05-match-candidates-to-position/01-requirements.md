@@ -179,7 +179,10 @@ Matching Candidates collapse button, right-aligned to the panel edge and aligned
 Keep its label toggling between **Expand Job Offer Details** and **Collapse Job Offer Details** with
 the expanded state. Keep Job Offer Details expanded while a search is running and after a
 failed search. A new request for another selected position replaces prior results and clears stale
-selection/details. If there are no matches, show the empty state and no stale results.
+selection/details. If there are no matches, show the empty state in a modal dialog and no stale
+results. The modal can be dismissed only with its top-right X button; backdrop clicks and Escape
+must not dismiss it.
+Keep the Retry action reserved for failed searches.
 Render each result as a separate light-gray container with small rounded corners. On its first line,
 place the clickable candidate link on the left and the match percentage badge at the far right.
 Remove the link underline and use a link color consistent with the application palette. Give the
@@ -402,3 +405,14 @@ ranking. Matching failure must not prevent use of position management or the Can
   only, not a probability, and does not affect ranking or ordering.
 - The display limit applies after the LLM ranks the semantic candidate pool. The separate pool cap
   bounds the amount of candidate data sent to the LLM.
+
+### AC15 — Empty results modal
+
+- **Given** semantic retrieval resolves no eligible candidates and matching completes successfully
+- **When** the empty result is presented
+- **Then** show “No matching candidates found.” in a modal dialog.
+- **And** provide a small X close button in the modal’s top-right corner.
+- **And** clicking the backdrop or pressing Escape does not close the modal.
+- **And** clicking the X closes the modal.
+- **And** the retry action remains associated with matching failures only.
+

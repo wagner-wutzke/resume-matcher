@@ -116,6 +116,8 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
     ["#find-matches", new FakeElement()],
     ["#match-status", new FakeElement()],
     ["#match-empty", new FakeElement()],
+    ["#match-empty-modal", new FakeElement()],
+    ["#close-match-empty-modal", new FakeElement()],
     ["#match-error", new FakeElement()],
     ["#retry-matches", new FakeElement()],
     ["#match-results-region", new FakeElement()],
@@ -314,6 +316,8 @@ test("provides selected-position match controls, live states, result list, and d
   assert.match(page, /id="match-loading-overlay" role="status"[\s\S]*?id="match-status"/);
   assert.match(page, /class="match-loading-gear" aria-hidden="true">⚙<\/span>/);
   assert.match(page, /id="match-empty" role="status" aria-live="polite" hidden/);
+  assert.match(page, /id="match-empty-modal"[\s\S]*data-bs-backdrop="static" data-bs-keyboard="false"/);
+  assert.match(page, /id="close-match-empty-modal"[\s\S]*aria-label="Close"/);
   assert.match(page, /id="match-error" role="alert" hidden/);
   assert.match(page, /id="retry-matches" type="button" hidden/);
   assert.match(page, /<ol class="match-results-list" id="match-results" aria-label="Ranked candidate matches"/);
@@ -452,8 +456,11 @@ test("shows the matching title and list only after Find Matches completes", asyn
   resolveMatchRequest({ ok: true, json: async () => ({ items: [] }) });
   await pendingMatchRequest;
   assert.equal(elements.get("#match-results-region").hidden, false);
-  assert.equal(elements.get("#match-empty").hidden, false);
+  assert.equal(elements.get("#match-empty").hidden, true);
+  assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
   assert.equal(elements.get("#match-loading-overlay").hidden, true);
+  await elements.get("#close-match-empty-modal").click();
+  assert.equal(elements.get("#match-empty-modal").classList.contains("show"), false);
   const matchResultsToggle = elements.get("#toggle-match-results");
   assert.equal(matchResultsToggle.attributes.get("aria-expanded"), "true");
   await matchResultsToggle.click();
@@ -482,7 +489,8 @@ test("shows empty and retryable error states and retries the selected position",
 
   await elements.get("#find-matches").click();
   await flushApp();
-  assert.equal(elements.get("#match-empty").hidden, false);
+  assert.equal(elements.get("#match-empty").hidden, true);
+  assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
   assert.equal(elements.get("#match-error").hidden, true);
   assert.equal(elements.get("#position-details-content").hidden, true);
 
@@ -500,7 +508,8 @@ test("shows empty and retryable error states and retries the selected position",
   await flushApp();
   assert.equal(matchCalls, 3);
   assert.equal(elements.get("#match-error").hidden, true);
-  assert.equal(elements.get("#match-empty").hidden, false);
+  assert.equal(elements.get("#match-empty").hidden, true);
+  assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
 });
 
 test("clears a previous result set as soon as a new match request starts", async () => {
@@ -533,7 +542,8 @@ test("clears a previous result set as soon as a new match request starts", async
   assert.equal(elements.get("#match-status").textContent, "Finding matching candidates…");
   resolveSecondRequest({ ok: true, json: async () => ({ items: [] }) });
   await pendingRequest;
-  assert.equal(elements.get("#match-empty").hidden, false);
+  assert.equal(elements.get("#match-empty").hidden, true);
+  assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
 });
 
 test("prevents duplicate match requests and ignores a response after position changes", async () => {
