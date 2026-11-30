@@ -156,4 +156,4 @@
 
 ## Phase 8: Empty Results Modal
 
-- [x] **Task 8.1 — Show successful empty results in a dismissible modal:** Add a dedicated empty-results modal with the no-candidates message and a top-right X button. Prevent dismissal by backdrop and Escape, show it only after a successful empty response, and keep the retry action for failed searches. Update focused frontend tests for presentation and dismissal behavior (**FR06, FR08, AC07, AC10, AC15**).
+- [x] **Task 8.1 — Show successful empty results in a dismissible modal:** Add a dedicated empty-results modal with the no-candidates message and a top-right X button. Prevent dismissal by backdrop and Escape, show it only after a successful empty response, and keep the retry action for failed searches. Update focused frontend tests for presentation and dismissal behavior (**FR06, FR08, AC07, AC15**).

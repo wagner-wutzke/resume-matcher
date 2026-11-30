@@ -299,7 +299,7 @@ ranking. Matching failure must not prevent use of position management or the Can
 
 - **Given** semantic retrieval resolves no eligible candidates
 - **When** a match request completes successfully
-- **Then** an empty state is displayed without an error or stale results.
+- **Then** an empty result is displayed in the empty-results modal without an error or stale results.
 
 ### AC08 — Loading and changing positions
 
