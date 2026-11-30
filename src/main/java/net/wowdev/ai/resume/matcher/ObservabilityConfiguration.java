@@ -1,0 +1,67 @@
+package net.wowdev.ai.resume.matcher;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.LoggerContext;
+import io.micrometer.observation.ObservationFilter;
+import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender;
+import java.util.Set;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class ObservabilityConfiguration {
+
+  private static final Set<String> AI_OBSERVATION_NAMES =
+      Set.of("gen_ai.client.operation", "db.vector.client.operation");
+
+  @Bean
+  ObservationFilter aiObservationPrivacyFilter() {
+    return context -> {
+      if (AI_OBSERVATION_NAMES.contains(context.getName())) {
+        context.removeHighCardinalityKeyValues(
+            context.getHighCardinalityKeyValues().stream()
+                .map(keyValue -> keyValue.getKey())
+                .toArray(String[]::new));
+      }
+      return context;
+    };
+  }
+
+  @Bean
+  @ConditionalOnProperty(
+      name = "management.logging.export.enabled",
+      havingValue = "true",
+      matchIfMissing = true)
+  ApplicationRunner installOpenTelemetryLogAppender(OpenTelemetry openTelemetry) {
+    return arguments -> {
+      if (!(LoggerFactory.getILoggerFactory() instanceof LoggerContext loggerContext)) {
+        return;
+      }
+      Logger rootLogger = loggerContext.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+      boolean appenderExists =
+          rootLogger.iteratorForAppenders().hasNext() && hasOpenTelemetryAppender(rootLogger);
+      if (!appenderExists) {
+        OpenTelemetryAppender appender = new OpenTelemetryAppender();
+        appender.setName("OTEL");
+        appender.setContext(loggerContext);
+        appender.start();
+        rootLogger.addAppender(appender);
+      }
+      OpenTelemetryAppender.install(openTelemetry);
+    };
+  }
+
+  private boolean hasOpenTelemetryAppender(Logger logger) {
+    var appenders = logger.iteratorForAppenders();
+    while (appenders.hasNext()) {
+      if (appenders.next() instanceof OpenTelemetryAppender) {
+        return true;
+      }
+    }
+    return false;
+  }
+}

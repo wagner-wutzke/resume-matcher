@@ -2,8 +2,8 @@ spring:
   ai:
     chat:
       observations:
-        log-prompt: false
-        log-completion: false
+        log-prompt: ${CHAT_OBSERVATIONS_LOG_PROMPT:false}
+        log-completion: ${CHAT_OBSERVATIONS_LOG_COMPLETION:true}
         include-error-logging: false
       client:
         observations:
@@ -47,7 +47,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,prometheus,metrics
+        include: health,prometheus
   endpoint:
     health:
       probes:

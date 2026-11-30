@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import net.wowdev.ai.resume.matcher.repository.JobOfferRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -67,6 +68,7 @@ class OtlpExportIntegrationTest {
     reset(repository);
     assertThat(applicationContext.getBeansOfType(OtlpHttpLogRecordExporter.class)).isNotEmpty();
     mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    LoggerFactory.getLogger(OtlpExportIntegrationTest.class).info("OTLP log export test event");
 
     boolean allSignalsReceived = receiver.awaitAllSignals(Duration.ofSeconds(12));
     assertThat(allSignalsReceived).as("received OTLP paths: %s", receiver.receivedPaths()).isTrue();

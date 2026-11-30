@@ -156,9 +156,9 @@ class SpaApplicationTest {
     mockMvc.perform(get("/index.html?requestLabel=private-value")).andExpect(status().isOk());
 
     assertThat(tracer).isNotNull();
-    assertThat(meterRegistry.find("http.server.requests").meters()).isNotEmpty();
+    assertThat(meterRegistry.find("http.server.request.duration").meters()).isNotEmpty();
     assertThat(
-            meterRegistry.find("http.server.requests").meters().stream()
+            meterRegistry.find("http.server.request.duration").meters().stream()
                 .flatMap(meter -> meter.getId().getTags().stream())
                 .map(tag -> tag.getValue()))
         .doesNotContain("private-value");

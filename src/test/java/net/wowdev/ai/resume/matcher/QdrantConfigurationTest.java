@@ -4,17 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.qdrant.autoconfigure.QdrantVectorStoreAutoConfiguration;
+import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ClassPathResource;
 
 class QdrantConfigurationTest {
 
@@ -32,12 +32,10 @@ class QdrantConfigurationTest {
   }
 
   @Test
-  void shouldConfigureQdrantWithoutConnectingToIt() throws IOException {
-    Properties properties = new Properties();
-    try (InputStream stream =
-        getClass().getClassLoader().getResourceAsStream("application.properties__")) {
-      properties.load(stream);
-    }
+  void shouldConfigureQdrantWithoutConnectingToIt() {
+    YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
+    yaml.setResources(new ClassPathResource("application.yaml"));
+    Properties properties = yaml.getObject();
 
     assertEquals("qdrant", properties.getProperty("spring.ai.vectorstore.type"));
     assertEquals(

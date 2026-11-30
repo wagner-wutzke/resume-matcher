@@ -167,4 +167,58 @@
     </plugins>
   </build>
 
+  <profiles>
+    <profile>
+      <id>evaluation</id>
+      <properties>
+        <evaluation.profile.active>true</evaluation.profile.active>
+        <evaluation.dataset>classpath:evaluation/candidate-matching-v1.json</evaluation.dataset>
+        <evaluation.mode>full</evaluation.mode>
+        <evaluation.split>evaluation</evaluation.split>
+        <evaluation.retrieval-k>20</evaluation.retrieval-k>
+        <evaluation.ranking-k>10</evaluation.ranking-k>
+        <evaluation.relevance-threshold>1</evaluation.relevance-threshold>
+        <evaluation.report>target/evaluation/evaluation-report.json</evaluation.report>
+        <evaluation.qdrant.collection>candidate-matching-evaluation</evaluation.qdrant.collection>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <version>3.6.1</version>
+            <configuration>
+              <includes>
+                <include>**/*EvaluationIT.java</include>
+              </includes>
+              <systemPropertyVariables>
+                <evaluation.profile.active>${evaluation.profile.active}</evaluation.profile.active>
+                <evaluation.dataset>${evaluation.dataset}</evaluation.dataset>
+                <evaluation.mode>${evaluation.mode}</evaluation.mode>
+                <evaluation.split>${evaluation.split}</evaluation.split>
+                <evaluation.retrieval-k>${evaluation.retrieval-k}</evaluation.retrieval-k>
+                <evaluation.ranking-k>${evaluation.ranking-k}</evaluation.ranking-k>
+                <evaluation.relevance-threshold>${evaluation.relevance-threshold}</evaluation.relevance-threshold>
+                <evaluation.report>${evaluation.report}</evaluation.report>
+                <evaluation.qdrant.collection>${evaluation.qdrant.collection}</evaluation.qdrant.collection>
+                <spring.ai.vectorstore.qdrant.collection-name>${evaluation.qdrant.collection}</spring.ai.vectorstore.qdrant.collection-name>
+                <spring.ai.vectorstore.qdrant.initialize-schema>false</spring.ai.vectorstore.qdrant.initialize-schema>
+                <candidate.matching.pool-cap>${evaluation.retrieval-k}</candidate.matching.pool-cap>
+                <candidate.matching.max-results>${evaluation.ranking-k}</candidate.matching.max-results>
+              </systemPropertyVariables>
+            </configuration>
+            <executions>
+              <execution>
+                <goals>
+                  <goal>integration-test</goal>
+                  <goal>verify</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+
 </project>

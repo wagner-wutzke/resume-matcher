@@ -3,13 +3,14 @@ package net.wowdev.ai.resume.matcher;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.io.IOException;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.PropertySourcesPropertyResolver;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
+import org.springframework.core.io.ClassPathResource;
 
 class MongoConfigurationTest {
 
@@ -21,7 +22,7 @@ class MongoConfigurationTest {
   private static final String AUTHENTICATION_DATABASE = "spring.mongodb.authentication-database";
 
   @Test
-  void usesIndividualLocalDefaultsWhenEnvironmentVariablesAreNotSet() throws IOException {
+  void usesIndividualLocalDefaultsWhenEnvironmentVariablesAreNotSet() {
     var resolver = resolverForApplicationProperties(java.util.Map.of());
 
     assertEquals("localhost", resolver.getProperty(HOST));
@@ -34,7 +35,7 @@ class MongoConfigurationTest {
   }
 
   @Test
-  void resolvesIndividualSettingsFromEnvironmentWhenSet() throws IOException {
+  void resolvesIndividualSettingsFromEnvironmentWhenSet() {
     var resolver =
         resolverForApplicationProperties(
             java.util.Map.of(
@@ -55,15 +56,10 @@ class MongoConfigurationTest {
   }
 
   private PropertySourcesPropertyResolver resolverForApplicationProperties(
-      java.util.Map<String, Object> environment) throws IOException {
-    var properties = new Properties();
-    try (var input = getClass().getClassLoader().getResourceAsStream("application.properties__")) {
-      if (input == null) {
-        throw new IllegalStateException(
-            "application.properties__ is missing from the test classpath");
-      }
-      properties.load(input);
-    }
+      java.util.Map<String, Object> environment) {
+    YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
+    yaml.setResources(new ClassPathResource("application.yaml"));
+    Properties properties = yaml.getObject();
 
     var sources = new MutablePropertySources();
     sources.addLast(new MapPropertySource("application", toMap(properties)));

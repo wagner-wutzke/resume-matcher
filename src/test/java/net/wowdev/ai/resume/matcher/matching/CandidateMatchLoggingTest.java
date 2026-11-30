@@ -70,12 +70,12 @@ class CandidateMatchLoggingTest {
     service.findMatches("POSITION_ID_SECRET");
 
     assertThat(output.getAll())
-        .contains("stage=position-load outcome=completed")
-        .contains("stage=semantic-retrieval outcome=completed")
-        .contains("stage=candidate-resolution outcome=completed")
-        .contains("stage=chunk-ranking outcome=completed")
-        .contains("stage=result-aggregation outcome=completed")
-        .contains("stage=response outcome=completed");
+        .contains("Candidate matching stage = POSITION-LOAD, outcome = COMPLETED")
+        .contains("Candidate matching stage = SEMANTIC-RETRIEVAL, outcome = COMPLETED")
+        .contains("Candidate matching stage = CANDIDATE-RESOLUTION, outcome = COMPLETED")
+        .contains("Candidate matching stage = CHUNK-RANKING, outcome = COMPLETED")
+        .contains("Candidate matching stage = RESULT-AGGREGATION, outcome = COMPLETED")
+        .contains("Candidate matching stage = RESPONSE, outcome = COMPLETED");
     assertThat(output.getAll())
         .doesNotContain(
             "POSITION_ID_SECRET",
@@ -122,7 +122,8 @@ class CandidateMatchLoggingTest {
     }
 
     assertThat(output.getAll())
-        .contains("stage=semantic-retrieval outcome=failed category=retrieval-unavailable")
+        .contains(
+            "Candidate matching stage = SEMANTIC-RETRIEVAL, outcome = FAILED, category = RETRIEVAL-UNAVAILABLE")
         .doesNotContain("POSITION_ID_SECRET", "PROVIDER_RESPONSE_SECRET");
   }
 }
