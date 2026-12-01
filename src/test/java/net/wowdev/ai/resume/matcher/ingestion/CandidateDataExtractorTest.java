@@ -20,7 +20,8 @@ class CandidateDataExtractorTest {
   @Test
   void shouldRequestAndReturnOneJsonCandidateObject() {
     ChatModel chatModel = mock(ChatModel.class);
-    String json = "{\"email\":\"jane@example.com\",\"experiences\":[]}";
+    String json =
+        "{\"email\":\"jane@example.com\",\"certifications\":[\"AWS Certified\"],\"experiences\":[]}";
     when(chatModel.call(any(Prompt.class)))
         .thenReturn(
             new ChatResponse(java.util.List.of(new Generation(new AssistantMessage(json)))));
@@ -34,6 +35,10 @@ class CandidateDataExtractorTest {
         prompt.getValue().getContents().contains("clean resume text"));
     org.junit.jupiter.api.Assertions.assertTrue(
         prompt.getValue().getContents().contains("exactly one JSON object"));
+    org.junit.jupiter.api.Assertions.assertTrue(
+        prompt.getValue().getContents().contains("\"certifications\":[]"));
+    org.junit.jupiter.api.Assertions.assertTrue(
+        prompt.getValue().getContents().contains("experiences and certifications"));
   }
 
   @Test

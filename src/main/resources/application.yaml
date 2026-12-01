@@ -15,7 +15,7 @@ spring:
       observations:
         log-query-response: ${VECTORSTORE_LOG_QUERY_RESPONSE:false}
       qdrant:
-        initialize-schema: false
+        initialize-schema: true
         host: ${QDRANT_HOST:localhost}
         collection-name: ${QDRANT_COLLECTION:candidate-resumes}
         port: ${QDRANT_PORT:6334}

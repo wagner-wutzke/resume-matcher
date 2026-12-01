@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ThreadFactory;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,12 +19,7 @@ public class ResumeIngestionQueue implements AutoCloseable {
 
   public ResumeIngestionQueue(Consumer<Path> processor) {
     this.processor = processor;
-    ThreadFactory threadFactory =
-        task -> {
-          Thread thread = new Thread(task, "resume-ingestion-worker");
-          thread.setDaemon(true);
-          return thread;
-        };
+    var threadFactory = Thread.ofVirtual().name("resume-ingestion-worker").factory();
     this.worker = Executors.newSingleThreadExecutor(threadFactory);
   }
 

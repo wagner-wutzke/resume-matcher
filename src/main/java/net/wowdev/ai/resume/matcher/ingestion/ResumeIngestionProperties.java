@@ -3,9 +3,11 @@ package net.wowdev.ai.resume.matcher.ingestion;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+@Getter
 @Component
 public class ResumeIngestionProperties {
 
@@ -26,28 +28,8 @@ public class ResumeIngestionProperties {
       throw new IllegalStateException("Resume ingestion stability timeout must exceed interval");
     }
 
-    this.handledDirectory = this.inputDirectory.resolveSibling("handled");
-    this.errorDirectory = this.inputDirectory.resolveSibling("error");
-  }
-
-  public Path getInputDirectory() {
-    return inputDirectory;
-  }
-
-  public Duration getStabilityInterval() {
-    return stabilityInterval;
-  }
-
-  public Duration getStabilityTimeout() {
-    return stabilityTimeout;
-  }
-
-  public Path getHandledDirectory() {
-    return handledDirectory;
-  }
-
-  public Path getErrorDirectory() {
-    return errorDirectory;
+    this.handledDirectory = this.inputDirectory.resolve("handled");
+    this.errorDirectory = this.inputDirectory.resolve("error");
   }
 
   private static Path parseInputDirectory(String value) {
