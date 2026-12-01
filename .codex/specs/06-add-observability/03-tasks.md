@@ -55,9 +55,10 @@
 ## Phase 5: Acceptance Verification and Review
 
 - [x] **Task 5.1 — Verify privacy, failure isolation, and configuration portability:** Confirm
-  telemetry does not export protected values, endpoint absence/outage does not block startup or
-  business requests, and deployment values can be supplied externally. Run focused tests and
-  formatting checks (**BR04–BR07, NFR01–NFR05, AC03–AC05**).
+  that high-cardinality attributes outside the explicit AI trace allowlist are removed, document
+  the content-bearing allowlisted tool/vector attributes and backend access/retention implications,
+  and verify endpoint absence/outage does not block startup or business requests. Deployment values
+  can be supplied externally (**BR04–BR07, NFR01–NFR05, AC03–AC05**).
 - [ ] **Task 5.2 — Complete acceptance review:** Map AC01–AC07 to implementation evidence, record
   any unavailable instrumentation signals and limitations, and produce `04-review.md`. Update
   completion statuses only after verification (**all ACs**).

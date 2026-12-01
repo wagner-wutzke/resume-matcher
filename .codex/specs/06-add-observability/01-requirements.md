@@ -56,7 +56,10 @@ provisioning are not implied by this feature.
 - **BR03 — Correlation:** Logs emitted during a traced operation should carry the trace and span
   correlation identifiers when available, so a developer can relate logs to traces.
 - **BR04 — Privacy:** Telemetry must not include resume text, candidate or position personal data,
-  prompts, model responses, credentials, authorization headers, or raw request/response bodies.
+  credentials, authorization headers, or raw HTTP request/response bodies. For the named AI
+  observations only, the explicit trace attribute allowlist in `02-design.md` is permitted. This
+  allowlist includes tool-call arguments/results and vector query/response content; deployments
+  must treat traces carrying these attributes as potentially containing application content.
 - **BR05 — Configuration:** Collector endpoint and environment-specific telemetry settings must be
   configurable outside application code. Missing optional export configuration must not prevent
   the application from starting or serving normal requests.
@@ -94,7 +97,9 @@ conventions. Do not export sensitive values or raw request and response payloads
 
 Create and export distributed traces for incoming HTTP requests and supported instrumented
 framework or dependency operations. Trace context must propagate across supported application
-boundaries. Trace attributes must follow BR04 and BR07.
+boundaries. For `gen_ai.client.operation` and `db.vector.client.operation`, preserve only the
+high-cardinality attributes explicitly listed in `02-design.md`; remove other high-cardinality
+attributes. Trace attributes must otherwise follow BR04 and BR07.
 
 ### FR04 — Configure telemetry
 

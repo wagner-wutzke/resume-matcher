@@ -1,17 +1,19 @@
 spring:
+  application:
+    name: resume-matcher
   ai:
     chat:
       observations:
         log-prompt: ${CHAT_OBSERVATIONS_LOG_PROMPT:false}
-        log-completion: ${CHAT_OBSERVATIONS_LOG_COMPLETION:true}
-        include-error-logging: false
+        log-completion: ${CHAT_OBSERVATIONS_LOG_COMPLETION:false}
+        include-error-logging: true
       client:
         observations:
-          log-prompt: false
-          log-completion: false
+          log-prompt: ${CHAT_OBSERVATIONS_LOG_PROMPT:false}
+          log-completion: ${CHAT_OBSERVATIONS_LOG_COMPLETION:false}
     vectorstore:
       observations:
-        log-query-response: false
+        log-query-response: ${VECTORSTORE_LOG_QUERY_RESPONSE:false}
       qdrant:
         initialize-schema: false
         host: ${QDRANT_HOST:localhost}
@@ -31,7 +33,7 @@ spring:
         model: ${CANDIDATE_MATCHING_MODEL:gpt-6-luna}
     tools:
       observations:
-        include-content: false
+        include-content: true
   mongodb:
     database: ${MONGODB_DATABASE:resume_matcher}
     password: ${MONGODB_PASSWORD:secretpassword}
@@ -41,13 +43,12 @@ spring:
     username: ${MONGODB_USERNAME:admin}
   config:
     import: optional:file:.env[.properties]
-  application:
-    name: resume-matcher
+
 management:
   endpoints:
     web:
       exposure:
-        include: health,prometheus
+        include: health,info,prometheus,metrics
   endpoint:
     health:
       probes:
@@ -55,11 +56,10 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
-      environment: ${DEPLOYMENT_ENVIRONMENT:local}
+#      environment: ${DEPLOYMENT_ENVIRONMENT:local}
   otlp:
     metrics:
       export:
-        step: 10s
         url: http://localhost:4318/v1/metrics
   opentelemetry:
     logging:
@@ -70,8 +70,6 @@ management:
       export:
         otlp:
           endpoint: http://localhost:4318/v1/traces
-  observations:
-    conventions: open-telemetry
   tracing:
     sampling:
       probability: 1.0

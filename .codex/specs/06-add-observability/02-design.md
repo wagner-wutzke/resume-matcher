@@ -68,9 +68,29 @@ Dashboard queries must match these exported series. Verify panel expressions aga
 
 Create server spans for incoming HTTP requests and child observations for supported Spring AI,
 MongoDB, and HTTP client operations. Propagate W3C trace context through supported instrumented
-boundaries. Do not add spans or attributes containing request/response bodies, prompt text, model
-output, resume content, candidate data, or position data. Use normalized route templates instead of
-raw paths.
+boundaries. Use normalized route templates instead of raw paths. The observation filter applies an
+allowlist to high-cardinality attributes on `gen_ai.client.operation` and
+`db.vector.client.operation`: listed keys are retained for trace export and all other
+high-cardinality keys are removed. The allowlist is named `CHAT_USAGE_ATTRIBUTES` in
+`ObservabilityConfiguration` and contains:
+
+- Token usage: `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`,
+  `gen_ai.usage.total_tokens`, `gen_ai.usage.cache_read_input_tokens`, and
+  `gen_ai.usage.cache_write_input_tokens`.
+- Model/tool metadata: `spring.ai.model.request.tool.names`, `gen_ai.response.finish_reasons`,
+  `gen_ai.request.top_k`, `spring.ai.chat.client.conversation.id`,
+  `spring.ai.tool.definition.name`, and `spring.ai.tool.call.id`.
+- Tool content: `spring.ai.tool.call.arguments` and `spring.ai.tool.call.result`.
+- Vector store metadata/content: `db.collection.name`, `db.vector.query.content`,
+  `db.vector.field_name`, `db.vector.query.filter`, `db.search.similarity_metric`,
+  `db.vector.query.response.documents`, `db.vector.query.similarity_threshold`, and
+  `db.vector.query.top_k`.
+
+The tool arguments/results and vector query/response content may contain application data. Treat
+these traces as potentially content-bearing and restrict access and retention in the telemetry
+backend accordingly. This allowlist does not permit raw HTTP bodies, resume content, candidate or
+position data, credentials, or authorization headers. An allowlisted attribute appears only when
+the corresponding instrumentation supplies a value.
 
 ### 2.3 Logs
 

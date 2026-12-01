@@ -70,3 +70,14 @@ The Prometheus datasource scrape target is an external deployment prerequisite. 
 being emitted, so its absence from Grafana is explained by the empty datasource result. The chat
 dashboard query is an application artifact gap and must be corrected before approval. The existing
 full-suite failures recorded above remain unresolved.
+
+## 7. Follow-up: AI Trace Attribute Allowlist (2026-12-01)
+
+`ObservabilityConfiguration` now preserves every high-cardinality key in
+`CHAT_USAGE_ATTRIBUTES` on both `gen_ai.client.operation` and
+`db.vector.client.operation` observations, while continuing to remove other high-cardinality
+keys. The allowlist includes token usage attributes and also tool-call arguments/results and vector
+query/response content. These latter values can contain application content; the requirements and
+design now record that trace storage requires appropriately restricted access and retention.
+Allowlisted values are exported only when the corresponding instrumentation provides them. No
+tests were run for this follow-up.

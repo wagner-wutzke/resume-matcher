@@ -17,6 +17,29 @@ public class ObservabilityConfiguration {
 
   private static final Set<String> AI_OBSERVATION_NAMES =
       Set.of("gen_ai.client.operation", "db.vector.client.operation");
+  private static final Set<String> CHAT_USAGE_ATTRIBUTES =
+      Set.of(
+          "gen_ai.usage.input_tokens",
+          "gen_ai.usage.output_tokens",
+          "gen_ai.usage.total_tokens",
+          "gen_ai.usage.cache_read_input_tokens",
+          "gen_ai.usage.cache_write_input_tokens",
+          "spring.ai.model.request.tool.names",
+          "gen_ai.response.finish_reasons",
+          "gen_ai.request.top_k",
+          "spring.ai.chat.client.conversation.id",
+          "spring.ai.tool.definition.name",
+          "spring.ai.tool.call.id",
+          "spring.ai.tool.call.arguments",
+          "spring.ai.tool.call.result",
+          "db.collection.name",
+          "db.vector.query.content",
+          "db.vector.field_name",
+          "db.vector.query.filter",
+          "db.search.similarity_metric",
+          "db.vector.query.response.documents",
+          "db.vector.query.similarity_threshold",
+          "db.vector.query.top_k");
 
   @Bean
   ObservationFilter aiObservationPrivacyFilter() {
@@ -24,6 +47,7 @@ public class ObservabilityConfiguration {
       if (AI_OBSERVATION_NAMES.contains(context.getName())) {
         context.removeHighCardinalityKeyValues(
             context.getHighCardinalityKeyValues().stream()
+                .filter(keyValue -> !CHAT_USAGE_ATTRIBUTES.contains(keyValue.getKey()))
                 .map(keyValue -> keyValue.getKey())
                 .toArray(String[]::new));
       }
@@ -64,4 +88,5 @@ public class ObservabilityConfiguration {
     }
     return false;
   }
+
 }
