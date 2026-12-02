@@ -336,6 +336,11 @@ test("provides accessible candidate pagination and retry regions without changin
   assert.match(page, /id="retry-candidate-details" type="button" hidden/);
   assert.match(page, /id="positions-tab"/);
   assert.match(page, /id="position-list"/);
+  assert.ok(page.indexOf('id="positions-tab"') < page.indexOf('id="candidates-tab"'));
+  assert.match(page, /class="nav-link active" id="positions-tab"[\s\S]*?aria-selected="true">Open Positions/);
+  assert.match(page, /class="nav-link" id="candidates-tab"[\s\S]*?aria-selected="false">Candidates/);
+  assert.match(page, /class="tab-pane fade show active" id="positions-panel"/);
+  assert.match(page, /class="tab-pane fade" id="candidates-panel"/);
 });
 
 test("provides selected-position match controls, live states, result list, and details navigation", () => {

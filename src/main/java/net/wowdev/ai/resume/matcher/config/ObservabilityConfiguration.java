@@ -1,4 +1,4 @@
-package net.wowdev.ai.resume.matcher;
+package net.wowdev.ai.resume.matcher.config;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;

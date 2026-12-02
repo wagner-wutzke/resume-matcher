@@ -24,8 +24,7 @@ weights selects the default set.
 | `CandidateMatchController`          | Handles `POST /api/job-offers/{positionId}/matches` with no request body.                      | Accept optional rubric-weight request body; preserve path and response envelope.                                            |
 | `CandidateMatchService`             | Loads `JobOffer`, retrieves candidate emails, resolves MongoDB candidates, ranks, aggregates.  | Resolve and validate effective weights before retrieval; pass them through ranking and aggregation.                         |
 | `CandidateMatchPromptBuilder`       | Serializes position and structured candidate fields into the prompt.                           | Include effective weights in position ranking input; continue omitting email, source resume, and vector data.               |
-| `CandidateMatchRanker`              | Splits candidates by configured chunk size and ranks chunks concurrently with Virtual Threads. | Keep execution model; validate rubric response against IDs and effective weights.                                           |
-| `CandidateRankingResponseValidator` | Validates candidate IDs, local ranks, percentage, and explanation.                             | Validate exact rubric schema, raw scores, weights, citations, and any model arithmetic.                                     |
+| `CandidateMatchRanker`              | Splits candidates by configured chunk size and ranks chunks concurrently with Virtual Threads. | Keep execution model; deserialize the rubric response through `ChatClient` typed structured output.                          |
 | `CandidateMatchAggregator`          | Filters below 60%, merges normalized chunk-local ranks, assigns final ranks and result limit.  | Read the configured threshold, globally sort by rubric total and specified tie-breaks, assign contiguous ranks, then limit. |
 | Match DTOs                          | Return rank, percentage, candidate summary, and explanation.                                   | Add weighted total and four-criterion breakdown.                                                                            |
 | `static/app.js` and `index.html`    | Render ranked results and match details, with safe text rendering.                             | Show weighted total and rubric evidence in the existing result/details views.                                               |
@@ -88,7 +87,7 @@ storage failures continue to use the existing controlled matching-unavailable er
 ### 3.2 Weight propagation
 
 Create one immutable effective-weight value for the request. Pass the same validated values through
-the service, prompt builder/ranker, response validator, aggregation, and response mapping. Do not
+the service, prompt builder/ranker, aggregation, and response mapping. Do not
 read weights from model output as authoritative. The prompt input includes the effective weights so
 the model can label each criterion and calculate expected arithmetic consistently.
 
@@ -233,7 +232,7 @@ and use defaults until a separate UI requirement exists.
 | Acceptance criteria | Design verification                                                                                                                                                                                                                                                                       |
 |---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | AC01–AC02           | Weight resolver tests cover no-body defaults, a valid supplied set, missing/extra keys, invalid values, and non-100 sums. Controller/service tests verify invalid weights fail before retrieval with a controlled response. |
-| AC03–AC04           | Prompt and validator tests cover independent rubric fields, evidence citations, the exact unknown sentinel, and zero-score citation constraints.                                                                                                                                          |
+| AC03–AC04           | Prompt and ranker tests cover independent rubric fields, typed structured output, evidence citations, and the exact unknown sentinel.                                                                                                                                                       |
 | AC05                | Calculation tests verify one-decimal half-up criterion rounding, total calculation, bounds, and rejection of inconsistent model arithmetic.                                                                                                                                               |
 | AC06                | Aggregator tests cover global sorting across chunks, each tie-break, candidate ID fallback, contiguous ranks, and independence from percentage/retrieval/chunk order.                                                                                                                     |
 | AC07, AC13          | Configuration tests cover default, valid overrides, and invalid startup values. Aggregator tests cover integer percentages, below-minimum omission, inclusive boundary, and empty successful output when all candidates are filtered.                                                     |

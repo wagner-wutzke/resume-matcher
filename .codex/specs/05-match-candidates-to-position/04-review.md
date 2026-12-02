@@ -34,7 +34,7 @@ The earlier discrepancy is resolved.
 | AC01 | `CandidateMatchServiceTest`, `CandidateMatchControllerTest`; UI request test verifies the selected position path. |
 | AC02 | `CandidateMatchServiceTest`, `CandidateMatchControllerTest`; UI test confirms no request without a selected position. |
 | AC03 | `QdrantCandidateSemanticRetrieverTest`, `CandidatePoolResolverTest`; adapter test reverses hit order and verifies no score/text access. |
-| AC04 | `CandidateMatchPromptBuilderTest` and `CandidateRankingResponseValidatorTest` cover evidence instructions and percentage bounds; DTO/controller tests cover API propagation; UI tests verify weighted-total `% match` badges, safe text rendering, candidate-details navigation, and ordinal result order. |
+| AC04 | `CandidateMatchPromptBuilderTest` and `CandidateMatchRankerTest` cover evidence instructions, typed structured output, and percentage bounds; DTO/controller tests cover API propagation; UI tests verify weighted-total `% match` badges, safe text rendering, candidate-details navigation, and ordinal result order. |
 | AC05 | `CandidateMatchingPropertiesTest`, `CandidateMatchRankerTest`, and `CandidateMatchAggregatorTest` cover chunking, Virtual Threads, joining, normalized ordering, candidate-ID ties, percentage independence, and truncation. |
 | AC06 | `CandidateMatchingPropertiesTest` covers defaults, overrides, and invalid values. |
 | AC07 | `CandidateMatchServiceTest` and UI empty-result test. |
@@ -52,8 +52,8 @@ specified LLM-estimated approach; no additional grounding rule is required by th
 - `mvn -q verify`: 207 Java tests passed; no failures or errors.
 - `node --test src/test/js/app.test.mjs`: 46 UI tests passed.
 - `mvn -q spotless:check`: passed.
-- JaCoCo line coverage for Feature 05 matching classes and matching controller/advice is at least
-  90%; the lowest is `CandidateRankingResponseValidator` at 90.2% (`CandidateMatchRanker`: 91.5%).
+- JaCoCo coverage recorded in this review predates the typed structured-output change; rerun
+  coverage after the current ranker update before using those class-level figures.
 
 ## Match-percentage re-review (Task 6.5)
 

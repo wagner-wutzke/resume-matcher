@@ -20,16 +20,16 @@
 
     <section class="workspace" aria-label="Recruitment workspace">
       <nav class="nav nav-tabs app-tabs" role="tablist" aria-label="Workspace sections">
-        <button class="nav-link active" id="candidates-tab" data-bs-toggle="tab"
-                data-bs-target="#candidates-panel" type="button" role="tab"
-                aria-controls="candidates-panel" aria-selected="true">Candidates</button>
-        <button class="nav-link" id="positions-tab" data-bs-toggle="tab"
+        <button class="nav-link active" id="positions-tab" data-bs-toggle="tab"
                 data-bs-target="#positions-panel" type="button" role="tab"
-                aria-controls="positions-panel" aria-selected="false">Open Positions</button>
+                aria-controls="positions-panel" aria-selected="true">Open Positions</button>
+        <button class="nav-link" id="candidates-tab" data-bs-toggle="tab"
+                data-bs-target="#candidates-panel" type="button" role="tab"
+                aria-controls="candidates-panel" aria-selected="false">Candidates</button>
       </nav>
 
       <div class="tab-content workspace-content">
-        <section class="tab-pane fade show active" id="candidates-panel" role="tabpanel"
+        <section class="tab-pane fade" id="candidates-panel" role="tabpanel"
                  aria-labelledby="candidates-tab" tabindex="0">
           <div class="split-view">
             <aside class="list-panel" aria-label="Candidates list">
@@ -65,7 +65,7 @@
           </div>
         </section>
 
-        <section class="tab-pane fade" id="positions-panel" role="tabpanel"
+        <section class="tab-pane fade show active" id="positions-panel" role="tabpanel"
                  aria-labelledby="positions-tab" tabindex="0">
           <div class="split-view">
             <aside class="list-panel" aria-label="Open positions list">

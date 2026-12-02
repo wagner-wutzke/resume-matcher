@@ -1,4 +1,4 @@
-package net.wowdev.ai.resume.matcher.ingestion;
+package net.wowdev.ai.resume.matcher.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
