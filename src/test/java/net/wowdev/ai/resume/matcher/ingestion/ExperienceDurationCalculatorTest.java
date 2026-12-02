@@ -70,8 +70,7 @@ class ExperienceDurationCalculatorTest {
   @Test
   void shouldUseExplicitResumeTotalWhenExperiencePeriodsAreUnusable() {
     assertEquals(
-        "8 years",
-        calculator.calculate(List.of(experience("dates not provided")), "8 years"));
+        "8 years", calculator.calculate(List.of(experience("dates not provided")), "8 years"));
   }
 
   @Test

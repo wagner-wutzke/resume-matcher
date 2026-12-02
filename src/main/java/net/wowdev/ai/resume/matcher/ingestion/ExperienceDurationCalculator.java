@@ -17,8 +17,17 @@ public class ExperienceDurationCalculator {
   private static final String YEAR = "[0-9]{4}";
   private static final String MONTH_NUMBER = "(?:0?[1-9]|1[0-2])";
   private static final String MONTH_DATE =
-      "(?:[A-Za-z]{3,9}\\s+" + YEAR + "|" + MONTH_NUMBER + "(?:/| - )" + YEAR
-          + "|" + YEAR + "-" + MONTH_NUMBER + ")";
+      "(?:[A-Za-z]{3,9}\\s+"
+          + YEAR
+          + "|"
+          + MONTH_NUMBER
+          + "(?:/| - )"
+          + YEAR
+          + "|"
+          + YEAR
+          + "-"
+          + MONTH_NUMBER
+          + ")";
   private static final String END_MARKER = "(?:present|today|current|now|ongoing)";
   private static final Pattern YEAR_RANGE =
       Pattern.compile(

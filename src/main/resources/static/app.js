@@ -5,12 +5,15 @@ const positionDetailsControls = document.querySelector("#position-details-contro
 const togglePositionDetailsButton = document.querySelector("#toggle-position-details");
 const candidateMatches = document.querySelector("#candidate-matches");
 const matchLoadingOverlay = document.querySelector("#match-loading-overlay");
+const matchLoadingPanel = document.querySelector(".match-loading-panel");
+const matchLoadingGear = document.querySelector(".match-loading-gear");
+const closeMatchLoadingButton = document.querySelector("#close-match-loading");
 const findMatchesButton = document.querySelector("#find-matches");
 const matchStatus = document.querySelector("#match-status");
 const matchEmpty = document.querySelector("#match-empty");
 const matchEmptyModal = document.querySelector("#match-empty-modal");
 const closeMatchEmptyModalButton = document.querySelector("#close-match-empty-modal");
-const matchError = document.querySelector("#match-error");
+const retryMatchesButton = document.querySelector("#retry-matches");
 const matchResultsRegion = document.querySelector("#match-results-region");
 const matchResultsContent = document.querySelector("#match-results-content");
 const toggleMatchResultsButton = document.querySelector("#toggle-match-results");
@@ -422,9 +425,11 @@ function clearMatchResults() {
   setMatchResultsExpanded(true);
   matchResultsList.replaceChildren();
   matchStatus.textContent = "";
-  matchError.textContent = "";
-  matchError.hidden = true;
   matchLoadingOverlay.hidden = true;
+  matchLoadingPanel.classList.remove("is-error");
+  matchLoadingGear.hidden = false;
+  retryMatchesButton.hidden = true;
+  retryMatchesButton.disabled = false;
   matchDetailsPanel.hidden = true;
   matchDetailsPanel.setAttribute("aria-busy", "false");
   matchDetailsContent.replaceChildren();
@@ -467,13 +472,13 @@ function renderMatchResults(items) {
     detailsButton.className = "match-result-link";
     detailsButton.setAttribute(
       "aria-label",
-      `View match details for ${candidateValue(summary.fullname)}, ${match.matchPercentage}% match`,
+      `View match details for ${candidateValue(summary.fullname)}, weighted total ${candidateValue(match.weightedTotalScore)}% match`,
     );
     setText(detailsButton, `${candidateValue(summary.fullname)} - ${candidateValue(summary.position)}`);
     detailsButton.addEventListener("click", () => loadMatchCandidateDetails(match));
     const scoreBadge = document.createElement("span");
     scoreBadge.className = `match-score-badge ${matchScoreClass(match.matchPercentage)}`;
-    setText(scoreBadge, `${match.matchPercentage}% match`);
+    setText(scoreBadge, `${candidateValue(match.weightedTotalScore)}% match`);
     heading.append(detailsButton);
     heading.append(scoreBadge);
     const explanation = document.createElement("p");
@@ -496,11 +501,20 @@ function renderMatchCandidateDetails(candidate, match, position) {
   const title = document.createElement("h2");
   title.className = "detail-title";
   setText(title, candidateValue(candidate.fullname));
-  matchDetailsContent.append(title);
 
   const positionContext = document.createElement("p");
   setText(positionContext, `Match for ${positionLabel(position)} · ${candidateValue(position.company)}`);
-  matchDetailsContent.append(positionContext);
+  matchDetailsContent.append(title, positionContext);
+
+  const scoreSummary = document.createElement("p");
+  scoreSummary.className = "match-score-summary";
+  setText(
+    scoreSummary,
+    `Match percentage: ${candidateValue(match.matchPercentage)}% · Weighted total: ${candidateValue(match.weightedTotalScore)}/100`,
+  );
+  matchDetailsContent.append(scoreSummary);
+
+  appendRubricBreakdown(matchDetailsContent, match.rubricBreakdown);
 
   const explanationHeading = document.createElement("h3");
   explanationHeading.className = "h5";
@@ -554,6 +568,37 @@ function renderMatchCandidateDetails(candidate, match, position) {
     experienceList.append(item);
   });
   matchDetailsContent.append(experienceList);
+}
+
+function appendRubricBreakdown(container, rubricBreakdown) {
+  const heading = document.createElement("h3");
+  heading.className = "h5 mt-4";
+  setText(heading, "Rubric breakdown");
+  container.append(heading);
+
+  const criteria = [
+    ["Required skills", rubricBreakdown?.requiredSkills],
+    ["Years of experience", rubricBreakdown?.yearsOfExperience],
+    ["Professional experience", rubricBreakdown?.professionalExperience],
+    ["Certifications", rubricBreakdown?.certifications],
+  ];
+  criteria.forEach(([label, criterion]) => {
+    const section = document.createElement("section");
+    section.className = "match-rubric-criterion";
+    const criterionHeading = document.createElement("h4");
+    criterionHeading.className = "h6";
+    setText(criterionHeading, label);
+    const details = document.createElement("dl");
+    details.className = "match-rubric-fields";
+    [
+      ["Weight", `${candidateValue(criterion?.weight)}%`],
+      ["Raw score", candidateValue(criterion?.rawScore)],
+      ["Weighted score", candidateValue(criterion?.weightedScore)],
+      ["Citation", candidateValue(criterion?.citation)],
+    ].forEach(([fieldLabel, value]) => appendCandidateField(details, fieldLabel, value));
+    section.append(criterionHeading, details);
+    container.append(section);
+  });
 }
 
 function isCurrentMatchDetailsRequest(requestGeneration, positionId, match) {
@@ -626,7 +671,7 @@ function returnToMatchResults() {
   matchResultsList.hidden = false;
 }
 
-async function loadMatches() {
+async function loadMatches(isRetry = false) {
   if (!selectedPosition || matchRequestInFlight) return;
 
   const positionId = String(selectedPosition.id ?? "");
@@ -640,9 +685,11 @@ async function loadMatches() {
   matchResultsList.setAttribute("aria-busy", "true");
   matchStatus.textContent = "Finding matching candidates…";
   matchLoadingOverlay.hidden = false;
+  matchLoadingPanel.classList.remove("is-error");
+  matchLoadingGear.hidden = false;
+  retryMatchesButton.hidden = true;
+  retryMatchesButton.disabled = true;
   matchEmpty.hidden = true;
-  matchError.textContent = "";
-  matchError.hidden = true;
   matchDetailsPanel.hidden = true;
   positionDetailsControls.hidden = true;
   setPositionDetailsExpanded(true);
@@ -655,6 +702,7 @@ async function loadMatches() {
   matchDetailsError.hidden = true;
   retryMatchDetailsButton.hidden = true;
   findMatchesButton.disabled = true;
+  let keepLoadingPanelOpen = false;
 
   try {
     const response = await fetch(
@@ -677,6 +725,8 @@ async function loadMatches() {
     currentMatchResults = result.items;
     matchPositionId = positionId;
     matchStatus.textContent = "";
+    matchLoadingPanel.classList.remove("is-error");
+    retryMatchesButton.hidden = true;
     if (currentMatchResults.length === 0) {
       matchEmpty.hidden = false;
       bootstrap.Modal.getOrCreateInstance(matchEmptyModal).show();
@@ -693,15 +743,18 @@ async function loadMatches() {
     currentMatchResults = [];
     matchPositionId = null;
     matchResultsList.replaceChildren();
-    matchStatus.textContent = "";
-    matchError.textContent = "Unable to find matches.";
-    matchError.hidden = false;
+    matchStatus.textContent = "Unable to find matches.";
+    matchLoadingPanel.classList.add("is-error");
+    matchLoadingGear.hidden = true;
+    retryMatchesButton.hidden = false;
+    keepLoadingPanelOpen = true;
   } finally {
     if (requestGeneration === matchRequestGeneration) {
       matchRequestInFlight = false;
       findMatchesButton.disabled = false;
+      retryMatchesButton.disabled = false;
       matchResultsList.setAttribute("aria-busy", "false");
-      matchLoadingOverlay.hidden = true;
+      matchLoadingOverlay.hidden = !keepLoadingPanelOpen;
     }
   }
 }
@@ -947,7 +1000,20 @@ function showFormError(message) {
 newButton.addEventListener("click", openNewOfferForm);
 closeMatchEmptyModalButton.addEventListener("click", () =>
   bootstrap.Modal.getOrCreateInstance(matchEmptyModal).hide());
+closeMatchLoadingButton.addEventListener("click", () => {
+  matchRequestGeneration += 1;
+  matchRequestInFlight = false;
+  findMatchesButton.disabled = false;
+  retryMatchesButton.disabled = false;
+  retryMatchesButton.hidden = true;
+  matchLoadingPanel.classList.remove("is-error");
+  matchLoadingGear.hidden = false;
+  matchStatus.textContent = "";
+  matchResultsList.setAttribute("aria-busy", "false");
+  matchLoadingOverlay.hidden = true;
+});
 findMatchesButton.addEventListener("click", loadMatches);
+retryMatchesButton.addEventListener("click", () => loadMatches(true));
 toggleMatchResultsButton.addEventListener("click", () => {
   setMatchResultsExpanded(matchResultsContent.hidden);
 });

@@ -21,11 +21,28 @@ public record Candidate(
     List<String> certifications) {
 
   public Candidate(
-      String id, String email, String fullname, String country, String city, String position,
-      String skills, String allocation, String yearsOfExperience,
+      String id,
+      String email,
+      String fullname,
+      String country,
+      String city,
+      String position,
+      String skills,
+      String allocation,
+      String yearsOfExperience,
       List<CandidateExperience> experiences) {
-    this(id, email, fullname, country, city, position, skills, allocation, yearsOfExperience,
-        experiences, List.of());
+    this(
+        id,
+        email,
+        fullname,
+        country,
+        city,
+        position,
+        skills,
+        allocation,
+        yearsOfExperience,
+        experiences,
+        List.of());
   }
 
   public Candidate {

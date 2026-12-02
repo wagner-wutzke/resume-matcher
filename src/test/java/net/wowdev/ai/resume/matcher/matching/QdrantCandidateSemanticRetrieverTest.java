@@ -20,7 +20,7 @@ class QdrantCandidateSemanticRetrieverTest {
 
   private final VectorStore vectorStore = mock(VectorStore.class);
   private final CandidateMatchingProperties properties =
-      new CandidateMatchingProperties("10", "17", "10");
+      new CandidateMatchingProperties("10", "17", "10", "60");
   private final QdrantCandidateSemanticRetriever retriever =
       new QdrantCandidateSemanticRetriever(vectorStore, properties);
 

@@ -114,11 +114,11 @@
 - [x] **Task 6.2 — Return match percentages in the API:** Add `matchPercentage` to each API match item
   and update DTO mapping/serialization and controller tests. Keep the existing candidate summary and
   explanation fields and do not expose raw model output (**FR05, AC04, AC11**).
-- [x] **Task 6.3 — Display the percentage in the result heading:** Render each clickable result
-  heading as `Candidate Name - Position - P% match`, without a visible ordinal rank or list-number
-  marker. Preserve result order regardless of percentage values, and open the current candidate
-  details view from the heading. Add UI tests for the exact heading, safe text rendering, navigation,
-  and unchanged order (**FR06, AC04–AC05, AC11**).
+- [x] **Task 6.3 — Display the match score in each result:** Render the candidate name and position
+  with a right-aligned badge formatted as `weightedTotalScore% match`, without a visible ordinal
+  rank or list-number marker. Use `matchPercentage` for the badge color thresholds and preserve
+  result order independently of that percentage. Open candidate details from the heading. Add UI
+  tests for score formatting, safe text rendering, navigation, and unchanged order (**FR06, AC04–AC05, AC11**).
 - [x] **Task 6.4 — Re-verify percentage and ranking boundaries:** Test that match percentages do not
   affect within-chunk ranking, normalized cross-chunk ordering, candidate-ID ties, final ranks, or
   display-limit selection. Re-run relevant backend/UI suites, coverage checks, and formatting; update
@@ -162,4 +162,10 @@
 
 ## Phase 8: Empty Results Modal
 
-- [x] **Task 8.1 — Show successful empty results in a dismissible modal:** Add a dedicated empty-results modal with the centered red no-candidates message and a top-right X button. Keep the modal free of a gear indicator; prevent dismissal by backdrop and Escape, show it only after a successful empty response (including when all candidates score below 60), and retry failures through **Find Matches** without a separate retry button. Update focused frontend tests for presentation and dismissal behavior (**FR06, FR08, AC07, AC15–AC16**).
+- [x] **Task 8.1 — Show successful empty results in a dismissible modal:** 
+  Add a dedicated empty-results modal with the centered red no-candidates message and a 
+  top-right X button. Keep the modal free of a gear indicator; prevent dismissal by backdrop and 
+  Escape, show it only after a successful empty response (including when all candidates score 
+  below 60), and retry failures through **Find Matches** without a separate retry button. 
+  Update focused frontend tests for presentation and dismissal behavior (**FR06, FR08, AC07, 
+  AC15–AC16**).

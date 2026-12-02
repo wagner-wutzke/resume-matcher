@@ -9,34 +9,30 @@ import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.math.BigDecimal;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.JobOffer;
-import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CandidateMatchRanker {
 
-  private final ChatModel chatModel;
+  private final ChatClient chatClient;
   private final CandidateMatchPromptBuilder promptBuilder;
-  private final CandidateRankingResponseValidator responseValidator;
   private final CandidateMatchingProperties properties;
 
   public CandidateMatchRanker(
-      ChatModel chatModel,
+      ChatClient.Builder chatClientBuilder,
       CandidateMatchPromptBuilder promptBuilder,
-      CandidateRankingResponseValidator responseValidator,
       CandidateMatchingProperties properties) {
-    this.chatModel = chatModel;
+    this.chatClient = chatClientBuilder.build();
     this.promptBuilder = promptBuilder;
-    this.responseValidator = responseValidator;
     this.properties = properties;
   }
 
   public List<List<CandidateChunkRanking>> rankChunks(
-      JobOffer position, List<Candidate> candidates) {
+      JobOffer position, List<Candidate> candidates, RubricWeights rubricWeights) {
     List<List<Candidate>> chunks = partition(candidates);
     if (chunks.isEmpty()) {
       return List.of();
@@ -50,7 +46,7 @@ public class CandidateMatchRanker {
         List<Candidate> chunk = chunks.get(index);
         futures.add(
             completionService.submit(
-                () -> new ChunkResult(chunkIndex, rankChunk(position, chunk))));
+                () -> new ChunkResult(chunkIndex, rankChunk(position, chunk, rubricWeights))));
       }
 
       List<List<CandidateChunkRanking>> results =
@@ -66,22 +62,35 @@ public class CandidateMatchRanker {
         throw new CandidateChunkRankingException();
       } catch (ExecutionException | CancellationException exception) {
         cancel(futures);
-        throw new CandidateChunkRankingException();
+        Throwable cause = exception.getCause() == null ? exception : exception.getCause();
+        throw new CandidateChunkRankingException(cause);
       }
       return results.stream().map(List::copyOf).toList();
     }
   }
 
-  private List<CandidateChunkRanking> rankChunk(JobOffer position, List<Candidate> chunk) {
-    String promptText = promptBuilder.build(position, chunk);
-    ChatResponse response = chatModel.call(new Prompt(promptText));
-    if (response == null
-        || response.getResult() == null
-        || response.getResult().getOutput() == null
-        || response.getResult().getOutput().getText() == null) {
+  private List<CandidateChunkRanking> rankChunk(
+      JobOffer position, List<Candidate> chunk, RubricWeights rubricWeights) {
+    String promptText = promptBuilder.build(position, chunk, rubricWeights);
+    RankingResponse response =
+        chatClient.prompt().user(promptText).call().entity(RankingResponse.class);
+    if (response == null || response.items() == null) {
       throw new CandidateChunkRankingException();
     }
-    return responseValidator.validate(response.getResult().getOutput().getText(), chunk);
+    return response.items().stream()
+        .map(
+            item ->
+                new CandidateChunkRanking(
+                    item.candidateId(),
+                    0,
+                    item.matchPercentage(),
+                    item.explanation(),
+                    new CandidateRubricScore(
+                        item.weightedTotalScore() == null
+                            ? BigDecimal.ZERO
+                            : item.weightedTotalScore(),
+                        item.rubricBreakdown())))
+        .toList();
   }
 
   private List<List<Candidate>> partition(List<Candidate> candidates) {
@@ -98,4 +107,13 @@ public class CandidateMatchRanker {
   }
 
   private record ChunkResult(int index, List<CandidateChunkRanking> rankings) {}
+
+  record RankingResponse(List<RankingItem> items) {}
+
+  record RankingItem(
+      String candidateId,
+      BigDecimal weightedTotalScore,
+      int matchPercentage,
+      RubricBreakdown rubricBreakdown,
+      String explanation) {}
 }
