@@ -2,6 +2,7 @@ package net.wowdev.ai.resume.matcher.matching;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -26,7 +27,8 @@ class CandidateMatchLoggingTest {
     CandidateSemanticRetriever semanticRetriever = mock(CandidateSemanticRetriever.class);
     CandidateRepository candidateRepository = mock(CandidateRepository.class);
     CandidateMatchRanker ranker = mock(CandidateMatchRanker.class);
-    CandidateMatchingProperties properties = new CandidateMatchingProperties("10", "50", "10");
+    CandidateMatchingProperties properties =
+        new CandidateMatchingProperties("10", "50", "10", "60");
     CandidatePoolResolver resolver = new CandidatePoolResolver(candidateRepository, properties);
     CandidateMatchAggregator aggregator = new CandidateMatchAggregator(properties);
     JobOffer position =
@@ -57,17 +59,18 @@ class CandidateMatchLoggingTest {
         .thenReturn(Set.of("EMAIL_SECRET@example.com"));
     when(candidateRepository.findByEmail("email_secret@example.com"))
         .thenReturn(Optional.of(candidate));
-    when(ranker.rankChunks(position, List.of(candidate)))
-        .thenReturn(
-            List.of(
-                List.of(
-                    new CandidateChunkRanking(
-                        "CANDIDATE_ID_SECRET", 1, 90, "MODEL_EXPLANATION_SECRET"))));
+    when(ranker.rankChunks(eq(position), eq(List.of(candidate)), any(RubricWeights.class)))
+        .thenReturn(List.of(List.of(ranking("CANDIDATE_ID_SECRET", "MODEL_EXPLANATION_SECRET"))));
 
     CandidateMatchService service =
         new CandidateMatchService(
-            jobOfferRepository, semanticRetriever, resolver, ranker, aggregator);
-    service.findMatches("POSITION_ID_SECRET");
+            jobOfferRepository,
+            semanticRetriever,
+            resolver,
+            ranker,
+            aggregator,
+            new RubricWeightsResolver());
+    service.findMatches("POSITION_ID_SECRET", null);
 
     assertThat(output.getAll())
         .contains("Candidate matching stage = POSITION-LOAD, outcome = COMPLETED")
@@ -98,7 +101,8 @@ class CandidateMatchLoggingTest {
     CandidateSemanticRetriever semanticRetriever = mock(CandidateSemanticRetriever.class);
     CandidateRepository candidateRepository = mock(CandidateRepository.class);
     CandidateMatchRanker ranker = mock(CandidateMatchRanker.class);
-    CandidateMatchingProperties properties = new CandidateMatchingProperties("10", "50", "10");
+    CandidateMatchingProperties properties =
+        new CandidateMatchingProperties("10", "50", "10", "60");
     when(jobOfferRepository.findById("POSITION_ID_SECRET"))
         .thenReturn(
             Optional.of(
@@ -113,10 +117,11 @@ class CandidateMatchLoggingTest {
             semanticRetriever,
             new CandidatePoolResolver(candidateRepository, properties),
             ranker,
-            new CandidateMatchAggregator(properties));
+            new CandidateMatchAggregator(properties),
+            new RubricWeightsResolver());
 
     try {
-      service.findMatches("POSITION_ID_SECRET");
+      service.findMatches("POSITION_ID_SECRET", null);
     } catch (CandidateMatchingUnavailableException ignored) {
       // Expected dependency failure; only sanitized logging is under test.
     }
@@ -125,5 +130,30 @@ class CandidateMatchLoggingTest {
         .contains(
             "Candidate matching stage = SEMANTIC-RETRIEVAL, outcome = FAILED, category = RETRIEVAL-UNAVAILABLE")
         .doesNotContain("POSITION_ID_SECRET", "PROVIDER_RESPONSE_SECRET");
+  }
+
+  private CandidateChunkRanking ranking(String candidateId, String explanation) {
+    RubricBreakdown breakdown =
+        new RubricBreakdown(
+            new RubricCriterionScore(
+                new java.math.BigDecimal("40"), 5, new java.math.BigDecimal("40.0"), "Skills"),
+            new RubricCriterionScore(
+                new java.math.BigDecimal("15"), 5, new java.math.BigDecimal("15.0"), "Experience"),
+            new RubricCriterionScore(
+                new java.math.BigDecimal("30"),
+                5,
+                new java.math.BigDecimal("30.0"),
+                "Work history"),
+            new RubricCriterionScore(
+                new java.math.BigDecimal("15"),
+                5,
+                new java.math.BigDecimal("15.0"),
+                "Certification"));
+    return new CandidateChunkRanking(
+        candidateId,
+        1,
+        90,
+        explanation,
+        new CandidateRubricScore(new java.math.BigDecimal("100.0"), breakdown));
   }
 }

@@ -11,8 +11,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class CandidateMatchAggregator {
 
-  private static final int MINIMUM_MATCH_PERCENTAGE = 60;
-
   private final CandidateMatchingProperties properties;
 
   public CandidateMatchAggregator(CandidateMatchingProperties properties) {
@@ -31,7 +29,7 @@ public class CandidateMatchAggregator {
         candidatesById.put(candidate.id(), candidate);
       }
       for (CandidateChunkRanking ranking : chunk) {
-        if (ranking.matchPercentage() < MINIMUM_MATCH_PERCENTAGE) {
+        if (ranking.matchPercentage() < properties.getMinimumMatchPercentage()) {
           continue;
         }
         Candidate candidate = candidatesById.get(ranking.candidateId());
@@ -40,14 +38,25 @@ public class CandidateMatchAggregator {
                 candidate,
                 ranking.explanation(),
                 ranking.matchPercentage(),
-                normalizedRank(ranking.rank(), chunkSize)));
+                ranking.rubricScore()));
       }
       candidateOffset += chunkSize;
     }
 
     rankedCandidates.sort(
-        Comparator.comparingDouble(RankedCandidateWithScore::normalizedRank)
+        Comparator.comparing(
+                (RankedCandidateWithScore result) -> result.rubricScore().weightedTotalScore())
             .reversed()
+            .thenComparing(
+                Comparator.comparingInt(
+                        (RankedCandidateWithScore result) ->
+                            result.rubricScore().rubricBreakdown().requiredSkills().rawScore())
+                    .reversed())
+            .thenComparing(
+                Comparator.comparingInt(
+                        (RankedCandidateWithScore result) ->
+                            result.rubricScore().rubricBreakdown().yearsOfExperience().rawScore())
+                    .reversed())
             .thenComparing(result -> result.candidate().id()));
 
     List<RankedCandidate> limitedResults = new ArrayList<>();
@@ -57,18 +66,18 @@ public class CandidateMatchAggregator {
       RankedCandidateWithScore result = rankedCandidates.get(index);
       limitedResults.add(
           new RankedCandidate(
-              result.candidate(), index + 1, result.matchPercentage(), result.explanation()));
+              result.candidate(),
+              index + 1,
+              result.matchPercentage(),
+              result.explanation(),
+              result.rubricScore()));
     }
     return List.copyOf(limitedResults);
   }
 
-  private double normalizedRank(int rank, int chunkSize) {
-    if (chunkSize == 1) {
-      return 1;
-    }
-    return (double) (chunkSize - rank) / (chunkSize - 1);
-  }
-
   private record RankedCandidateWithScore(
-      Candidate candidate, String explanation, int matchPercentage, double normalizedRank) {}
+      Candidate candidate,
+      String explanation,
+      int matchPercentage,
+      CandidateRubricScore rubricScore) {}
 }

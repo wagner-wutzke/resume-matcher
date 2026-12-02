@@ -24,6 +24,8 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.core.io.ClassPathResource;
 
 class CandidateMatchRankerTest {
@@ -32,8 +34,6 @@ class CandidateMatchRankerTest {
   private final CandidateMatchPromptBuilder promptBuilder =
       new CandidateMatchPromptBuilder(
           objectMapper, new ClassPathResource("prompts/rank-candidates.st"));
-  private final CandidateRankingResponseValidator responseValidator =
-      new CandidateRankingResponseValidator(objectMapper);
 
   @Test
   void shouldRunOneVirtualThreadPerChunkAndJoinResultsInChunkOrder() throws Exception {
@@ -54,7 +54,8 @@ class CandidateMatchRankerTest {
             });
     CandidateMatchRanker ranker = ranker(chatModel, 2);
 
-    List<List<CandidateChunkRanking>> result = ranker.rankChunks(position(), candidates(5));
+    List<List<CandidateChunkRanking>> result =
+        ranker.rankChunks(position(), candidates(5), defaultWeights());
 
     assertThat(calls).hasValue(3);
     assertThat(virtualThreads).containsOnly(true);
@@ -97,7 +98,7 @@ class CandidateMatchRankerTest {
             });
     CandidateMatchRanker ranker = ranker(chatModel, 1);
 
-    assertThatThrownBy(() -> ranker.rankChunks(position(), candidates(3)))
+    assertThatThrownBy(() -> ranker.rankChunks(position(), candidates(3), defaultWeights()))
         .isInstanceOf(CandidateChunkRankingException.class)
         .hasMessage("Candidate chunk ranking failed");
     assertThat(interruptedWorkers).hasValue(2);
@@ -108,7 +109,7 @@ class CandidateMatchRankerTest {
     ChatModel chatModel = mock(ChatModel.class);
     CandidateMatchRanker ranker = ranker(chatModel, 2);
 
-    assertThat(ranker.rankChunks(position(), List.of())).isEmpty();
+    assertThat(ranker.rankChunks(position(), List.of(), defaultWeights())).isEmpty();
 
     verifyNoInteractions(chatModel);
   }
@@ -119,7 +120,7 @@ class CandidateMatchRankerTest {
     when(chatModel.call(any(Prompt.class))).thenReturn(null);
     CandidateMatchRanker ranker = ranker(chatModel, 2);
 
-    assertThatThrownBy(() -> ranker.rankChunks(position(), candidates(1)))
+    assertThatThrownBy(() -> ranker.rankChunks(position(), candidates(1), defaultWeights()))
         .isInstanceOf(CandidateChunkRankingException.class)
         .hasMessage("Candidate chunk ranking failed");
   }
@@ -130,13 +131,24 @@ class CandidateMatchRankerTest {
     JsonNode context =
         objectMapper.readTree(contents.substring(contents.indexOf(marker) + marker.length()));
     ArrayNode candidates = (ArrayNode) context.path("candidates");
+    JsonNode weights = context.path("position").path("criterionWeights");
     ObjectNode response = objectMapper.createObjectNode();
     ArrayNode items = response.putArray("items");
     for (int index = 0; index < candidates.size(); index++) {
       ObjectNode item = items.addObject();
       item.put("candidateId", candidates.get(index).path("candidateId").asText());
-      item.put("rank", index + 1);
       item.put("matchPercentage", 90 - index * 10);
+      item.put("weightedTotalScore", 0.0);
+      ObjectNode breakdown = item.putObject("rubricBreakdown");
+      for (String criterion :
+          List.of(
+              "requiredSkills", "yearsOfExperience", "professionalExperience", "certifications")) {
+        ObjectNode criterionScore = breakdown.putObject(criterion);
+        criterionScore.set("weight", weights.path(criterion).deepCopy());
+        criterionScore.put("rawScore", 0);
+        criterionScore.put("weightedScore", 0.0);
+        criterionScore.put("citation", "No evidence provided.");
+      }
       item.put("explanation", "Evidence: relevant experience. Gaps: none established.");
     }
     return new ChatResponse(
@@ -144,11 +156,19 @@ class CandidateMatchRankerTest {
   }
 
   private CandidateMatchRanker ranker(ChatModel chatModel, int chunkSize) {
+    when(chatModel.getOptions()).thenReturn(OpenAiChatOptions.builder().build());
     return new CandidateMatchRanker(
-        chatModel,
+        ChatClient.builder(chatModel),
         promptBuilder,
-        responseValidator,
-        new CandidateMatchingProperties("10", "50", String.valueOf(chunkSize)));
+        new CandidateMatchingProperties("10", "50", String.valueOf(chunkSize), "60"));
+  }
+
+  private RubricWeights defaultWeights() {
+    return new RubricWeights(
+        new java.math.BigDecimal("40"),
+        new java.math.BigDecimal("15"),
+        new java.math.BigDecimal("30"),
+        new java.math.BigDecimal("15"));
   }
 
   private JobOffer position() {

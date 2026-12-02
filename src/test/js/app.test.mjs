@@ -113,12 +113,15 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
     ["#toggle-position-details", new FakeElement()],
     ["#candidate-matches", new FakeElement()],
     ["#match-loading-overlay", new FakeElement()],
+    [".match-loading-panel", new FakeElement()],
+    [".match-loading-gear", new FakeElement()],
+    ["#close-match-loading", new FakeElement()],
     ["#find-matches", new FakeElement()],
     ["#match-status", new FakeElement()],
     ["#match-empty", new FakeElement()],
     ["#match-empty-modal", new FakeElement()],
     ["#close-match-empty-modal", new FakeElement()],
-    ["#match-error", new FakeElement()],
+    ["#retry-matches", new FakeElement()],
     ["#match-results-region", new FakeElement()],
     ["#match-results-content", new FakeElement()],
     ["#toggle-match-results", new FakeElement()],
@@ -178,7 +181,6 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
   );
   elements.get("#candidate-matches").hidden = true;
   elements.get("#match-empty").hidden = true;
-  elements.get("#match-error").hidden = true;
   elements.get("#match-results-region").hidden = true;
   elements.get("#match-details").hidden = true;
   elements.get("#match-details-error").hidden = true;
@@ -229,6 +231,35 @@ function position(id) {
     yearsOfExperience: 5,
     location: "Dublin",
     allocation: "Remote",
+  };
+}
+
+function rubricBreakdown() {
+  return {
+    requiredSkills: {
+      weight: 40,
+      rawScore: 5,
+      weightedScore: 40.0,
+      citation: "skills: Java and Spring",
+    },
+    yearsOfExperience: {
+      weight: 15,
+      rawScore: 4,
+      weightedScore: 12.0,
+      citation: "yearsOfExperience: 8 years",
+    },
+    professionalExperience: {
+      weight: 30,
+      rawScore: 4,
+      weightedScore: 24.0,
+      citation: "Backend Engineer: built APIs",
+    },
+    certifications: {
+      weight: 15,
+      rawScore: 3,
+      weightedScore: 9.0,
+      citation: "AWS Certified Developer",
+    },
   };
 }
 
@@ -283,6 +314,7 @@ test("uses the specified palette, page space, and responsive split layout", () =
   assert.match(styles, /\.candidate-list\s+\[role="listitem"\]\s*\{[^}]*border-bottom:\s*1px solid var\(--line\);/s);
   assert.match(styles, /\.position-list\s+\.position-entry\s*\{[^}]*border-bottom:\s*1px solid var\(--line\);/s);
   assert.match(styles, /\.match-results-list\s*\{[^}]*font-size:\s*14px;[^}]*line-height:\s*1\.5;/s);
+  assert.match(styles, /\.match-rubric-criterion\s*\{/);
   assert.match(styles, /\.match-empty-modal-body p\s*\{[^}]*color:\s*#dc3545;[^}]*text-align:\s*center;/s);
   assert.match(styles, /\.app-header\s*\{[^}]*linear-gradient\(105deg, var\(--header-navy\), #263e70\)/s);
   assert.match(styles, /\.position-entry\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;/s);
@@ -313,7 +345,9 @@ test("provides selected-position match controls, live states, result list, and d
   assert.match(page, /id="toggle-position-details" type="button"[\s\S]*?aria-controls="position-details-content"/);
   assert.match(page, /id="delete-job-offer" type="button" hidden>Delete<\/button>[\s\S]*?id="find-matches" type="button" hidden>[\s\S]*?Find Matches/);
   assert.match(page, /id="match-loading-overlay" role="status"[\s\S]*?id="match-status"/);
+  assert.match(page, /id="close-match-loading"[^>]*aria-label="Close match dialog">×<\/button>/);
   assert.match(page, /class="match-loading-gear" aria-hidden="true">⚙<\/span>/);
+  assert.match(page, /id="match-status"[\s\S]*?id="retry-matches" type="button" hidden>[\s\S]*?Retry/);
   assert.match(page, /id="match-empty-modal"[\s\S]*data-bs-backdrop="static" data-bs-keyboard="false"/);
   assert.match(page, /id="close-match-empty-modal"[\s\S]*aria-label="Close"/);
   assert.match(page, /id="match-empty-modal"[\s\S]*class="modal-body match-empty-modal-body"[\s\S]*id="match-empty" role="status" aria-live="polite"/);
@@ -321,8 +355,7 @@ test("provides selected-position match controls, live states, result list, and d
   const jobOfferModalStart = page.indexOf('id="job-offer-modal"');
   assert.doesNotMatch(page.slice(emptyModalStart, jobOfferModalStart), /match-loading-gear/);
   assert.doesNotMatch(page, /class="match-loading-gear is-stopped"/);
-  assert.doesNotMatch(page, /id="retry-matches"/);
-  assert.match(page, /id="match-error" role="alert" hidden/);
+  assert.doesNotMatch(page, /id="match-error"/);
   assert.match(page, /<ol class="match-results-list" id="match-results" aria-label="Ranked candidate matches"/);
   assert.match(page, /id="match-details" aria-label="Candidate match details"[^>]*hidden/);
   assert.match(page, /id="back-to-match-results" type="button"[\s\S]*?Back to results/);
@@ -346,6 +379,7 @@ test("requests matches for the selected position and renders ranked summaries as
             {
               rank: 1,
               matchPercentage: 85,
+              weightedTotalScore: 77.4,
               candidate: {
                 id: "candidate-1",
                 fullname: "<img src=x onerror=alert(1)>",
@@ -354,11 +388,13 @@ test("requests matches for the selected position and renders ranked summaries as
                 country: "Ireland",
                 yearsOfExperience: "5 years",
               },
+              rubricBreakdown: rubricBreakdown(),
               explanation: "Evidence: relevant experience.",
             },
             {
               rank: 2,
               matchPercentage: 99,
+              weightedTotalScore: 91.5,
               candidate: {
                 id: "candidate-2",
                 fullname: "Second Candidate",
@@ -367,6 +403,7 @@ test("requests matches for the selected position and renders ranked summaries as
                 country: "Ireland",
                 yearsOfExperience: "3 years",
               },
+              rubricBreakdown: rubricBreakdown(),
               explanation: "Evidence: related experience.",
             },
           ],
@@ -395,8 +432,10 @@ test("requests matches for the selected position and renders ranked summaries as
   );
   assert.deepEqual(
     resultList.children.map((item) => item.children[0].children[1].textContent),
-    ["85% match", "99% match"],
+    ["77.4% match", "91.5% match"],
   );
+  assert.match(resultList.children[0].children[0].children[0].attributes.get("aria-label"), /77\.4/);
+  assert.match(resultList.textContent, /77\.4% match/);
   assert.match(resultList.textContent, /<img src=x onerror=alert\(1\)>/);
   assert.match(resultList.textContent, /Evidence: relevant experience\./);
   assert.equal(resultList.children[0].children[0].children[0].innerHTML, "");
@@ -467,7 +506,7 @@ test("shows the no-match modal after Find Matches completes with an empty result
   assert.equal(elements.get("#match-results-region").hidden, true);
 });
 
-test("shows empty results in the modal and reports matching errors without a retry button", async () => {
+test("keeps the panel open after a matching error and retries the match request", async () => {
   let matchCalls = 0;
   const elements = runApp(async (url) => {
     if (url === "/api/job-offers") return { ok: true, json: async () => [position("position-1")] };
@@ -487,26 +526,49 @@ test("shows empty results in the modal and reports matching errors without a ret
   assert.equal(elements.get("#match-empty").hidden, false);
   assert.equal(elements.get("#match-results-region").hidden, true);
   assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
-  assert.equal(elements.get("#match-error").hidden, true);
   assert.equal(elements.get("#position-details-content").hidden, true);
   await elements.get("#close-match-empty-modal").click();
 
   await elements.get("#find-matches").click();
   await flushApp();
-  assert.equal(elements.get("#match-error").textContent, "Unable to find matches.");
-  assert.equal(elements.get("#match-error").hidden, false);
+  assert.equal(elements.get("#match-status").textContent, "Unable to find matches.");
+  assert.equal(elements.get(".match-loading-panel").classList.contains("is-error"), true);
+  assert.equal(elements.get(".match-loading-gear").hidden, true);
+  assert.equal(elements.get("#retry-matches").hidden, false);
+  assert.equal(elements.get("#retry-matches").disabled, false);
   assert.equal(elements.get("#match-results-region").hidden, true);
   assert.equal(elements.get("#position-details-content").hidden, false);
-  assert.equal(elements.get("#match-loading-overlay").hidden, true);
-  assert.doesNotMatch(elements.get("#match-error").textContent, /PRIVATE/);
+  assert.equal(elements.get("#match-loading-overlay").hidden, false);
+  assert.doesNotMatch(elements.get("#match-status").textContent, /PRIVATE/);
 
-  await elements.get("#find-matches").click();
+  const pendingRetry = elements.get("#retry-matches").click();
+  assert.equal(elements.get("#retry-matches").hidden, true);
+  assert.equal(elements.get("#match-loading-overlay").hidden, false);
+  assert.equal(elements.get(".match-loading-gear").hidden, false);
+  assert.equal(elements.get("#match-status").textContent, "Finding matching candidates…");
+  await pendingRetry;
   await flushApp();
   assert.equal(matchCalls, 3);
-  assert.equal(elements.get("#match-error").hidden, true);
+  assert.equal(elements.get("#match-loading-overlay").hidden, true);
   assert.equal(elements.get("#match-empty").hidden, false);
   assert.equal(elements.get("#match-results-region").hidden, true);
   assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
+});
+
+test("closes the match dialog with its top-right X", async () => {
+  const elements = runApp(async (url) => {
+    if (url === "/api/job-offers") return { ok: true, json: async () => [position("position-1")] };
+    if (url.endsWith("/matches")) return { ok: false, json: async () => ({}) };
+    return { ok: true, json: async () => ({ items: [], page: 0, totalPages: 0 }) };
+  }, {}, true);
+  await flushApp();
+  elements.get("#position-list").children[0].click();
+  await elements.get("#find-matches").click();
+  assert.equal(elements.get("#match-loading-overlay").hidden, false);
+  assert.equal(elements.get("#match-status").textContent, "Unable to find matches.");
+  await elements.get("#close-match-loading").click();
+  assert.equal(elements.get("#match-loading-overlay").hidden, true);
+  assert.equal(elements.get("#match-status").textContent, "");
 });
 
 test("clears a previous result set as soon as a new match request starts", async () => {
@@ -599,6 +661,8 @@ test("prevents duplicate match requests and ignores a response after position ch
 
 test("loads structured match details with the position explanation and returns without rerunning", async () => {
   const requests = [];
+  const matchRubric = rubricBreakdown();
+  matchRubric.requiredSkills.citation = "<script>citation data</script>";
   const elements = runApp(async (url, options) => {
     requests.push({ url, options });
     if (url === "/api/job-offers") return { ok: true, json: async () => [position("position-1")] };
@@ -610,6 +674,8 @@ test("loads structured match details with the position explanation and returns w
           items: [{
             rank: 1,
             matchPercentage: 88,
+            weightedTotalScore: 85.0,
+            rubricBreakdown: matchRubric,
             candidate: { id: "candidate-1", fullname: "Jane Doe", position: "Engineer" },
             explanation: "Evidence: Java delivery. Gaps: no cloud work reported.",
           }],
@@ -655,6 +721,18 @@ test("loads structured match details with the position explanation and returns w
   const detailsText = elements.get("#match-details-content").textContent;
   assert.match(detailsText, /Jane Doe/);
   assert.match(detailsText, /Match for Backend Engineer · Example Company/);
+  assert.match(detailsText, /Match percentage: 88% · Weighted total: 85\/100/);
+  assert.match(detailsText, /Rubric breakdown/);
+  assert.match(detailsText, /Required skills/);
+  assert.match(detailsText, /Years of experience/);
+  assert.match(detailsText, /Professional experience/);
+  assert.match(detailsText, /Certifications/);
+  assert.match(detailsText, /Weight40%/);
+  assert.match(detailsText, /Raw score5/);
+  assert.match(detailsText, /Weighted score40/);
+  assert.match(detailsText, /<script>citation data<\/script>/);
+  assert.equal(elements.get("#match-details-content").children.some((child) => child.html !== ""), false);
+  assert.ok(detailsText.indexOf("Rubric breakdown") < detailsText.indexOf("Evidence: Java delivery"));
   assert.match(detailsText, /Evidence: Java delivery\. Gaps: no cloud work reported\./);
   assert.match(detailsText, /jane@example\.com/);
   assert.match(detailsText, /Certifications/);

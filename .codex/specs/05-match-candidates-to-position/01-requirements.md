@@ -171,12 +171,13 @@ existing top job-offer action row immediately to the right of **Delete**, and st
 color `#198754`. While the request is running, display the loading text inside a centered page
 overlay panel with an animated gear indicator; do not show the loading text at the bottom of the Open
 Positions panel. On success, display results in
-ascending rank order. Each result has a clickable heading in the form
-`Candidate Name - Position - 85% match`; activating the heading opens that candidate's current
-match-details view. Do not display list-number markers or ordinal ranks in the result heading. Show
-the concise explanation below the heading. Use the same 14px body typography and text color as the
-Job Description details field. Label the list **Matching Candidates**. The percentage is
-display-only and does not alter result order. Keep the **Matching Candidates** title and result list
+ascending rank order. Each result has a clickable candidate name and position; activating it opens
+that candidate's current match-details view. Display a right-aligned score badge formatted as
+`weightedTotalScore% match`, and show the concise explanation below the heading. Do not display
+list-number markers or ordinal ranks in the result heading. Use the same 14px body typography and
+text color as the Job Description details field. Label the list **Matching Candidates**. The badge
+value is `weightedTotalScore`; its color follows the `matchPercentage` thresholds, which remains
+display-only for ordering. Keep the **Matching Candidates** title and result list
 hidden before a search and while it is running. Reveal the titled results region only after a
 successful response completes; keep it hidden after a failed search. After a successful search has
 loaded the result list, collapse the selected Job Offer Details panel and provide a control to
@@ -192,10 +193,11 @@ modal can be dismissed only with its top-right X button; backdrop clicks and Esc
 dismiss it. Do not show a retry button for empty results or matching failures; a new attempt is
 initiated with **Find Matches**.
 Render each result as a separate light-gray container with small rounded corners. On its first line,
-place the clickable candidate link on the left and the match percentage badge at the far right.
+place the clickable candidate link on the left and the weighted total badge at the far right.
 Remove the link underline and use a link color consistent with the application palette. Give the
-percentage badge small rounded corners and select its background by score: green for 80–100,
-yellow for 70–79, and orange for 60–69. Scores below 60 are excluded by BR11. Make the Matching
+badge small rounded corners and select its background from `matchPercentage`: green for 80–100,
+yellow for 70–79, and orange for 60–69. `weightedTotalScore` is the displayed badge value. Candidates
+with `matchPercentage` below 60 are excluded by BR11. Make the Matching
 Candidates result content collapsible with an accessible control that exposes its expanded state.
 
 ### FR07 — Show match details
@@ -269,11 +271,10 @@ failure must not prevent use of position management or the Candidates tab.
 - **Then** each result has a unique contiguous one-based rank, candidate summary, and concise
   evidence-based explanation.
 - **And** results are displayed from rank 1 upward.
-- **And** every result heading displays the candidate name, candidate position, and integer match
-  percentage in the form `Candidate Name - Position - 85% match`, without an ordinal rank or list
-  number marker.
+- **And** every result displays the candidate name and position with a right-aligned badge formatted
+  as `weightedTotalScore% match`, without an ordinal rank or list number marker.
 - **And** activating the heading opens the existing match-details view for that candidate.
-- **And** the percentage is grounded in the supplied structured candidate and position evidence,
+- **And** `matchPercentage` is grounded in the supplied structured candidate and position evidence,
   uncalibrated, and not a probability.
 - **And** the percentage does not affect the ordinal rank or result order.
 - **And** each explanation identifies relevant supporting evidence and gaps against the position
@@ -368,11 +369,11 @@ failure must not prevent use of position management or the Candidates tab.
 
 - **Given** ranked matches are displayed
 - **Then** every result appears in its own light-gray container with small rounded corners.
-- **And** the candidate link and percentage badge share a line, with the percentage at the far right.
+- **And** the candidate link and weighted total badge share a line, with the badge at the far right.
 - **And** the candidate link uses a design-consistent color and is not underlined.
-- **And** the percentage is shown in a small rounded badge with green background for scores at least
-  80, yellow for scores at least 70, and orange for scores from 60 through 69. Scores below 60 are
-  excluded under BR11 and are not displayed.
+- **And** `weightedTotalScore% match` is shown in a small rounded badge. Its background uses
+  `matchPercentage`: green for values at least 80, yellow for values at least 70, and orange for
+  values from 60 through 69. Candidates below 60 are excluded under BR11.
 - **And** the Matching Candidates content can be collapsed or expanded using an accessible control
   whose state is exposed to assistive technology.
 

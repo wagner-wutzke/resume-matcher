@@ -29,6 +29,7 @@ class CandidateMatchingPropertiesTest {
           assertThat(properties.getMaxResults()).isEqualTo(10);
           assertThat(properties.getPoolCap()).isEqualTo(20);
           assertThat(properties.getChunkSize()).isEqualTo(10);
+          assertThat(properties.getMinimumMatchPercentage()).isEqualTo(60);
         });
   }
 
@@ -38,7 +39,8 @@ class CandidateMatchingPropertiesTest {
         .withPropertyValues(
             "candidate.matching.max-results=7",
             "candidate.matching.pool-cap=35",
-            "candidate.matching.chunk-size=5")
+            "candidate.matching.chunk-size=5",
+            "candidate.matching.minimum-match-percentage=72")
         .run(
             context -> {
               assertThat(context).hasNotFailed();
@@ -47,6 +49,7 @@ class CandidateMatchingPropertiesTest {
               assertThat(properties.getMaxResults()).isEqualTo(7);
               assertThat(properties.getPoolCap()).isEqualTo(35);
               assertThat(properties.getChunkSize()).isEqualTo(5);
+              assertThat(properties.getMinimumMatchPercentage()).isEqualTo(72);
             });
   }
 
@@ -64,6 +67,39 @@ class CandidateMatchingPropertiesTest {
                       .hasRootCauseMessage(propertyName + " must be a positive integer");
                 });
       }
+    }
+  }
+
+  @Test
+  void shouldAcceptZeroAndOneHundredAsMinimumMatchPercentages() {
+    for (String value : List.of("0", "100")) {
+      contextRunner
+          .withPropertyValues("candidate.matching.minimum-match-percentage=" + value)
+          .run(
+              context -> {
+                assertThat(context).hasNotFailed();
+                assertThat(
+                        context
+                            .getBean(CandidateMatchingProperties.class)
+                            .getMinimumMatchPercentage())
+                    .isEqualTo(Integer.parseInt(value));
+              });
+    }
+  }
+
+  @Test
+  void shouldRejectInvalidMinimumMatchPercentages() {
+    String propertyName = "candidate.matching.minimum-match-percentage";
+    for (String value : List.of("invalid", "-1", "101", "60.5")) {
+      contextRunner
+          .withPropertyValues(propertyName + "=" + value)
+          .run(
+              context -> {
+                assertThat(context).hasFailed();
+                assertThat(context.getStartupFailure())
+                    .hasRootCauseInstanceOf(IllegalStateException.class)
+                    .hasRootCauseMessage(propertyName + " must be an integer from 0 through 100");
+              });
     }
   }
 

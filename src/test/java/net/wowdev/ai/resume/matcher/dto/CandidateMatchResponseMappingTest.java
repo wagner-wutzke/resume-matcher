@@ -5,7 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
 import java.util.List;
+import net.wowdev.ai.resume.matcher.matching.CandidateRubricScore;
+import net.wowdev.ai.resume.matcher.matching.RubricBreakdown;
+import net.wowdev.ai.resume.matcher.matching.RubricCriterionScore;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.CandidateExperience;
 import org.junit.jupiter.api.Test;
@@ -21,7 +25,8 @@ class CandidateMatchResponseMappingTest {
         new CandidateMatchResponse(
             "position-1",
             List.of(
-                CandidateMatchItemResponse.from(1, 85, candidate, "Evidence: Java experience.")));
+                CandidateMatchItemResponse.from(
+                    1, 85, rubricScore(), candidate, "Evidence: Java experience.")));
 
     JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(response));
     JsonNode item = json.path("items").get(0);
@@ -29,6 +34,20 @@ class CandidateMatchResponseMappingTest {
     assertThat(json.path("positionId").asText()).isEqualTo("position-1");
     assertThat(item.path("rank").asInt()).isEqualTo(1);
     assertThat(item.path("matchPercentage").asInt()).isEqualTo(85);
+    assertThat(item.path("weightedTotalScore").decimalValue()).isEqualByComparingTo("85.0");
+    assertThat(item.path("rubricBreakdown").size()).isEqualTo(4);
+    assertThat(item.path("rubricBreakdown").path("requiredSkills").path("weight").asInt())
+        .isEqualTo(40);
+    assertThat(item.path("rubricBreakdown").path("requiredSkills").path("rawScore").asInt())
+        .isEqualTo(5);
+    assertThat(
+            item.path("rubricBreakdown")
+                .path("requiredSkills")
+                .path("weightedScore")
+                .decimalValue())
+        .isEqualByComparingTo("40.0");
+    assertThat(item.path("rubricBreakdown").path("requiredSkills").path("citation").asText())
+        .isEqualTo("skills: Java, Spring");
     assertThat(item.path("candidate").path("id").asText()).isEqualTo("candidate-1");
     assertThat(item.path("candidate").path("fullname").asText()).isEqualTo("Jane Doe");
     assertThat(item.path("explanation").asText()).isEqualTo("Evidence: Java experience.");
@@ -41,7 +60,8 @@ class CandidateMatchResponseMappingTest {
   @Test
   void shouldCopyItemsAndDefaultNullItemsToEmpty() {
     CandidateMatchItemResponse item =
-        CandidateMatchItemResponse.from(1, 85, candidate(), "Evidence: Java experience.");
+        CandidateMatchItemResponse.from(
+            1, 85, rubricScore(), candidate(), "Evidence: Java experience.");
     CandidateMatchResponse response = new CandidateMatchResponse("position-1", List.of(item));
     CandidateMatchResponse emptyResponse = new CandidateMatchResponse("position-1", null);
 
@@ -81,5 +101,21 @@ class CandidateMatchResponseMappingTest {
         List.of(
             new CandidateExperience(
                 "Engineer", "Example Co.", "2021 – Present", "Built services", "Improved uptime")));
+  }
+
+  private CandidateRubricScore rubricScore() {
+    RubricBreakdown breakdown =
+        new RubricBreakdown(
+            criterion("40", 5, "40.0", "skills: Java, Spring"),
+            criterion("15", 4, "12.0", "yearsOfExperience: 8 years and 0 months"),
+            criterion("30", 4, "24.0", "experience: built APIs"),
+            criterion("15", 3, "9.0", "certifications: AWS Developer"));
+    return new CandidateRubricScore(new BigDecimal("85.0"), breakdown);
+  }
+
+  private RubricCriterionScore criterion(
+      String weight, int rawScore, String weightedScore, String citation) {
+    return new RubricCriterionScore(
+        new BigDecimal(weight), rawScore, new BigDecimal(weightedScore), citation);
   }
 }

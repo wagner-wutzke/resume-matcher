@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.wowdev.ai.resume.matcher.dto.CandidateMatchItemResponse;
+import net.wowdev.ai.resume.matcher.dto.CandidateMatchRequest;
 import net.wowdev.ai.resume.matcher.dto.CandidateMatchResponse;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.JobOffer;
@@ -39,22 +40,26 @@ public class CandidateMatchService {
   private final CandidatePoolResolver poolResolver;
   private final CandidateMatchRanker ranker;
   private final CandidateMatchAggregator aggregator;
+  private final RubricWeightsResolver rubricWeightsResolver;
 
   public CandidateMatchService(
       JobOfferRepository jobOfferRepository,
       CandidateSemanticRetriever semanticRetriever,
       CandidatePoolResolver poolResolver,
       CandidateMatchRanker ranker,
-      CandidateMatchAggregator aggregator) {
+      CandidateMatchAggregator aggregator,
+      RubricWeightsResolver rubricWeightsResolver) {
     this.jobOfferRepository = jobOfferRepository;
     this.semanticRetriever = semanticRetriever;
     this.poolResolver = poolResolver;
     this.ranker = ranker;
     this.aggregator = aggregator;
+    this.rubricWeightsResolver = rubricWeightsResolver;
   }
 
-  public CandidateMatchResponse findMatches(String positionId) {
+  public CandidateMatchResponse findMatches(String positionId, CandidateMatchRequest request) {
     JobOffer position = loadPosition(positionId);
+    RubricWeights rubricWeights = rubricWeightsResolver.resolve(request);
     Set<String> retrievedEmails;
     try {
       retrievedEmails = semanticRetriever.retrieveCandidateEmails(semanticQuery(position));
@@ -80,7 +85,7 @@ public class CandidateMatchService {
 
     List<List<CandidateChunkRanking>> chunkRankings;
     try {
-      chunkRankings = ranker.rankChunks(position, candidates);
+      chunkRankings = ranker.rankChunks(position, candidates, rubricWeights);
       logSuccess(CHUNK_RANKING, COMPLETED);
     } catch (RuntimeException exception) {
       logFailure(CHUNK_RANKING, RANKING_FAILED);
@@ -95,6 +100,7 @@ public class CandidateMatchService {
                       CandidateMatchItemResponse.from(
                           ranked.rank(),
                           ranked.matchPercentage(),
+                          ranked.rubricScore(),
                           ranked.candidate(),
                           ranked.explanation()))
               .toList();
