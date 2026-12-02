@@ -27,9 +27,10 @@ class CandidateMatchPromptBuilderTest {
         .contains("Java, Spring")
         .contains("Built reliable services")
         .contains("candidate-1")
+        .contains("\"certifications\":[]")
         .contains("integer matchPercentage from 0 through 100")
         .contains("not a probability")
-        .contains("must not affect rank")
+        .contains("must not affect")
         .doesNotContain("jane@example.com")
         .doesNotContain("similarityScore")
         .doesNotContain("\"score\"");

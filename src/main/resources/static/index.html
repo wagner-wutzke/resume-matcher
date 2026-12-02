@@ -106,9 +106,6 @@
                   </div>
                 </div>
                 <div id="match-error" role="alert" hidden></div>
-                <button class="btn job-offer-button" id="retry-matches" type="button" hidden>
-                  Retry
-                </button>
                 <div id="match-results-region" hidden>
                   <div class="match-results-header">
                     <h2 class="detail-title match-list-title">Matching Candidates</h2>
@@ -118,9 +115,6 @@
                     </button>
                   </div>
                   <div id="match-results-content">
-                    <p id="match-empty" role="status" aria-live="polite" hidden>
-                      No matching candidates found.
-                    </p>
                     <ol class="match-results-list" id="match-results" aria-label="Ranked candidate matches" aria-busy="false"></ol>
                   </div>
                 </div>
@@ -147,9 +141,12 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h2 class="modal-title fs-5" id="match-empty-modal-title">No matching candidates found.</h2>
+          <h2 class="modal-title fs-5" id="match-empty-modal-title">Candidate matches</h2>
           <button class="btn-close" id="close-match-empty-modal" type="button"
                   aria-label="Close"></button>
+        </div>
+        <div class="modal-body match-empty-modal-body">
+          <p id="match-empty" role="status" aria-live="polite">No matching candidates found.</p>
         </div>
       </div>
     </div>

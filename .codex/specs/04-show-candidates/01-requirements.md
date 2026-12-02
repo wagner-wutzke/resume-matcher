@@ -26,7 +26,7 @@ defined by this feature and must not expose resume source text, LLM prompts, or 
 - Retrieve candidate records from the application persistence layer.
 - Display candidate summaries in the Candidates tab.
 - Paginate candidate summaries, with no more than 15 candidates per page.
-- Display the selected candidate's structured details and work experiences.
+- Display the selected candidate's structured details, certifications, and work experiences.
 - Represent loading, empty, and retrieval-failure states in the Candidates tab.
 
 ### Out of Scope
@@ -47,9 +47,10 @@ defined by this feature and must not expose resume source text, LLM prompts, or 
 - **BR04 — Candidate summary:** Each list entry displays only the candidate's full name and
   position in the format `[name] - [position]`. Missing values display as an em dash (`—`).
 - **BR05 — Candidate details:** The detail panel displays email, full name, country, city,
-  position, skills, allocation, derived years of experience, and all reported work experiences.
-  Each experience displays title, company, period, responsibilities, and achievements. Missing
-  scalar values display as an em dash; an empty experience list is identified as having no reported
+  position, skills, allocation, derived years of experience, all reported certifications, and all
+  reported work experiences. Each experience displays title, company, period, responsibilities,
+  and achievements. Missing scalar values display as an em dash; an empty certification list is
+  identified as “No reported certifications.” and an empty experience list as having no reported
   experience.
 - **BR06 — Read-only display:** Candidate data in this feature is read-only. Selecting, paging, or
   viewing details does not modify candidate records.
@@ -145,7 +146,7 @@ different candidate.
 - **When** the user selects that candidate
 - **Then** the selected entry is indicated and that candidate's details appear in the right-hand
   panel.
-- **And** the details contain the fields and experiences defined by BR05.
+- **And** the details contain the fields, certifications, and experiences defined by BR05.
 - **And** the details are loaded for the selected candidate ID.
 
 ### AC04 — Change selection
@@ -160,11 +161,13 @@ different candidate.
 - **When** the Candidates tab is opened
 - **Then** a clear empty state is displayed with no page navigation or candidate details.
 
-### AC06 — Missing values and experiences
+### AC06 — Missing values, certifications, and experiences
 
-- **Given** a candidate has missing optional values or no reported experiences
+- **Given** a candidate has missing optional values, no reported certifications, or no reported
+  experiences
 - **When** the candidate details are displayed
-- **Then** missing scalar values use the BR05 placeholder and the empty experience state is shown.
+- **Then** missing scalar values use the BR05 placeholder, and the empty certification and
+  experience states are shown when their lists are empty.
 
 ### AC07 — List retrieval failure
 

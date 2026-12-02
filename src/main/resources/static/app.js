@@ -11,7 +11,6 @@ const matchEmpty = document.querySelector("#match-empty");
 const matchEmptyModal = document.querySelector("#match-empty-modal");
 const closeMatchEmptyModalButton = document.querySelector("#close-match-empty-modal");
 const matchError = document.querySelector("#match-error");
-const retryMatchesButton = document.querySelector("#retry-matches");
 const matchResultsRegion = document.querySelector("#match-results-region");
 const matchResultsContent = document.querySelector("#match-results-content");
 const toggleMatchResultsButton = document.querySelector("#toggle-match-results");
@@ -256,6 +255,29 @@ function appendCandidateField(list, label, value) {
   list.append(field);
 }
 
+function appendCertifications(container, certifications) {
+  const heading = document.createElement("h3");
+  heading.className = "h5 mt-4";
+  setText(heading, "Certifications");
+  container.append(heading);
+  const values = Array.isArray(certifications)
+    ? certifications.map((value) => String(value).trim()).filter(Boolean)
+    : [];
+  if (values.length === 0) {
+    const empty = document.createElement("p");
+    setText(empty, "No reported certifications.");
+    container.append(empty);
+    return;
+  }
+  const list = document.createElement("ul");
+  values.forEach((value) => {
+    const item = document.createElement("li");
+    setText(item, value);
+    list.append(item);
+  });
+  container.append(list);
+}
+
 function renderCandidateDetails(candidate) {
   candidateDetailsContent.replaceChildren();
   const title = document.createElement("h2");
@@ -275,6 +297,7 @@ function renderCandidateDetails(candidate) {
     ["Years of experience", candidate.yearsOfExperience],
   ].forEach(([label, value]) => appendCandidateField(fields, label, value));
   candidateDetailsContent.append(fields);
+  appendCertifications(candidateDetailsContent, candidate.certifications);
 
   const experienceHeading = document.createElement("h3");
   experienceHeading.className = "h5 mt-4";
@@ -399,10 +422,8 @@ function clearMatchResults() {
   setMatchResultsExpanded(true);
   matchResultsList.replaceChildren();
   matchStatus.textContent = "";
-  matchEmpty.hidden = true;
   matchError.textContent = "";
   matchError.hidden = true;
-  retryMatchesButton.hidden = true;
   matchLoadingOverlay.hidden = true;
   matchDetailsPanel.hidden = true;
   matchDetailsPanel.setAttribute("aria-busy", "false");
@@ -500,6 +521,7 @@ function renderMatchCandidateDetails(candidate, match, position) {
     ["Years of experience", candidate.yearsOfExperience],
   ].forEach(([label, value]) => appendCandidateField(fields, label, value));
   matchDetailsContent.append(fields);
+  appendCertifications(matchDetailsContent, candidate.certifications);
 
   const experienceHeading = document.createElement("h3");
   experienceHeading.className = "h5 mt-4";
@@ -621,7 +643,6 @@ async function loadMatches() {
   matchEmpty.hidden = true;
   matchError.textContent = "";
   matchError.hidden = true;
-  retryMatchesButton.hidden = true;
   matchDetailsPanel.hidden = true;
   positionDetailsControls.hidden = true;
   setPositionDetailsExpanded(true);
@@ -656,11 +677,11 @@ async function loadMatches() {
     currentMatchResults = result.items;
     matchPositionId = positionId;
     matchStatus.textContent = "";
-    matchResultsRegion.hidden = false;
     if (currentMatchResults.length === 0) {
-      matchEmpty.hidden = true;
+      matchEmpty.hidden = false;
       bootstrap.Modal.getOrCreateInstance(matchEmptyModal).show();
     } else {
+      matchResultsRegion.hidden = false;
       renderMatchResults(currentMatchResults);
     }
     positionDetailsControls.hidden = false;
@@ -673,9 +694,8 @@ async function loadMatches() {
     matchPositionId = null;
     matchResultsList.replaceChildren();
     matchStatus.textContent = "";
-    matchError.textContent = "Unable to find matches. Please retry.";
+    matchError.textContent = "Unable to find matches.";
     matchError.hidden = false;
-    retryMatchesButton.hidden = false;
   } finally {
     if (requestGeneration === matchRequestGeneration) {
       matchRequestInFlight = false;
@@ -928,7 +948,6 @@ newButton.addEventListener("click", openNewOfferForm);
 closeMatchEmptyModalButton.addEventListener("click", () =>
   bootstrap.Modal.getOrCreateInstance(matchEmptyModal).hide());
 findMatchesButton.addEventListener("click", loadMatches);
-retryMatchesButton.addEventListener("click", loadMatches);
 toggleMatchResultsButton.addEventListener("click", () => {
   setMatchResultsExpanded(matchResultsContent.hidden);
 });

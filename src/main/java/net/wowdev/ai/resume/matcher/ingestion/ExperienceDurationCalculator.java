@@ -14,12 +14,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class ExperienceDurationCalculator {
 
-  private static final String YEAR = "\\d{4}";
-  private static final String MONTH_DATE = "(?:[A-Za-z]{3,9}\\s+\\d{4}|\\d{1,2}/\\d{4})";
+  private static final String YEAR = "[0-9]{4}";
+  private static final String MONTH_NUMBER = "(?:0?[1-9]|1[0-2])";
+  private static final String MONTH_DATE =
+      "(?:[A-Za-z]{3,9}\\s+" + YEAR + "|" + MONTH_NUMBER + "(?:/| - )" + YEAR
+          + "|" + YEAR + "-" + MONTH_NUMBER + ")";
   private static final String END_MARKER = "(?:present|today|current|now|ongoing)";
   private static final Pattern YEAR_RANGE =
       Pattern.compile(
-          "^(\\d{4})\\s*(?:[-–—]|to|until)\\s*(\\d{4}|" + END_MARKER + ")$",
+          "^(" + YEAR + ")\\s*(?:[-–—]|to|until)\\s*(" + YEAR + "|" + END_MARKER + ")$",
           Pattern.CASE_INSENSITIVE);
   private static final Pattern MONTH_RANGE =
       Pattern.compile(
@@ -48,11 +51,23 @@ public class ExperienceDurationCalculator {
   }
 
   public String calculate(List<CandidateExperience> experiences) {
+    return calculate(experiences, "");
+  }
+
+  public String calculate(List<CandidateExperience> experiences, String fallback) {
     long totalMonths = 0;
+    boolean hasUsablePeriod = false;
     if (experiences != null) {
       for (CandidateExperience experience : experiences) {
-        totalMonths += durationMonths(experience.period()).orElse(0);
+        OptionalLong duration = durationMonths(experience.period());
+        if (duration.isPresent()) {
+          hasUsablePeriod = true;
+          totalMonths += duration.getAsLong();
+        }
       }
+    }
+    if (!hasUsablePeriod && fallback != null && !fallback.isBlank()) {
+      return fallback.strip();
     }
     long years = totalMonths / 12;
     long months = totalMonths % 12;
@@ -96,8 +111,14 @@ public class ExperienceDurationCalculator {
   private Optional<YearMonth> parseMonthDate(String value) {
     String normalized = value.strip();
     try {
-      if (normalized.matches("\\d{1,2}/\\d{4}")) {
-        String[] parts = normalized.split("/");
+      if (normalized.matches(YEAR + "-" + MONTH_NUMBER)) {
+        String[] parts = normalized.split("-");
+        int year = Integer.parseInt(parts[0]);
+        int month = Integer.parseInt(parts[1]);
+        return Optional.of(YearMonth.of(year, month));
+      }
+      if (normalized.matches("\\d{1,2}(?:/| - )\\d{4}")) {
+        String[] parts = normalized.split("/| - ");
         int month = Integer.parseInt(parts[0]);
         int year = Integer.parseInt(parts[1]);
         if (month < 1 || month > 12) {

@@ -1,39 +1,39 @@
 spring:
   application:
     name: resume-matcher
+  profiles:
+    active: local
   ai:
     chat:
       observations:
-        log-prompt: ${CHAT_OBSERVATIONS_LOG_PROMPT:false}
-        log-completion: ${CHAT_OBSERVATIONS_LOG_COMPLETION:false}
+        log-prompt: ${CHAT_OBSERVATIONS_LOG_PROMPT:true}
+        log-completion: ${CHAT_OBSERVATIONS_LOG_COMPLETION:true}
         include-error-logging: true
       client:
         observations:
-          log-prompt: ${CHAT_OBSERVATIONS_LOG_PROMPT:false}
-          log-completion: ${CHAT_OBSERVATIONS_LOG_COMPLETION:false}
+          log-prompt: ${CHAT_OBSERVATIONS_LOG_PROMPT:true}
+          log-completion: ${CHAT_OBSERVATIONS_LOG_COMPLETION:true}
+
+    model:
+      embedding: openai
     vectorstore:
-      observations:
-        log-query-response: ${VECTORSTORE_LOG_QUERY_RESPONSE:false}
+      type: qdrant
       qdrant:
         initialize-schema: true
         host: ${QDRANT_HOST:localhost}
         collection-name: ${QDRANT_COLLECTION:candidate-resumes}
         port: ${QDRANT_PORT:6334}
-      type: qdrant
-    model:
-      audio:
-        transcription: none
-        speech: none
-      moderation: none
-      embedding: openai
-      image: none
+      observations:
+        log-query-response: ${VECTORSTORE_LOG_QUERY_RESPONSE:true}
     openai:
       api-key: ${OPENAI_API_KEY}
       chat:
         model: ${CANDIDATE_MATCHING_MODEL:gpt-6-luna}
+        # temperature: 0.7
     tools:
       observations:
         include-content: true
+
   mongodb:
     database: ${MONGODB_DATABASE:resume_matcher}
     password: ${MONGODB_PASSWORD:secretpassword}
@@ -56,7 +56,7 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
-#      environment: ${DEPLOYMENT_ENVIRONMENT:local}
+      environment: ${DEPLOYMENT_ENVIRONMENT:local}
   otlp:
     metrics:
       export:
@@ -94,4 +94,11 @@ logging:
   level:
     org:
       springframework:
-        ai: DEBUG
+        ai: INFO
+
+    net:
+      wowdev:
+        ai:
+          resume:
+            matcher:
+              ingestion: DEBUG

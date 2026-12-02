@@ -90,6 +90,7 @@ public class MongoCandidateRepository implements CandidateRepository {
         candidate.skills(),
         candidate.allocation(),
         candidate.yearsOfExperience(),
-        candidate.experiences());
+        candidate.experiences(),
+        candidate.certifications());
   }
 }

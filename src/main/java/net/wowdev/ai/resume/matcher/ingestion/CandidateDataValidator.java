@@ -24,6 +24,7 @@ public class CandidateDataValidator {
   private static final String ALLOCATION_FIELD = "allocation";
   private static final String YEARS_OF_EXPERIENCE_FIELD = "yearsOfExperience";
   private static final String EXPERIENCES_FIELD = "experiences";
+  private static final String CERTIFICATIONS_FIELD = "certifications";
   private static final String TITLE_FIELD = "title";
   private static final String COMPANY_FIELD = "company";
   private static final String PERIOD_FIELD = "period";
@@ -46,7 +47,8 @@ public class CandidateDataValidator {
           SKILLS_FIELD,
           ALLOCATION_FIELD,
           YEARS_OF_EXPERIENCE_FIELD,
-          EXPERIENCES_FIELD);
+          EXPERIENCES_FIELD,
+          CERTIFICATIONS_FIELD);
   private static final Set<String> EXPERIENCE_FIELDS =
       Set.of(TITLE_FIELD, COMPANY_FIELD, PERIOD_FIELD, RESPONSIBILITIES_FIELD, ACHIEVEMENTS_FIELD);
 
@@ -78,12 +80,31 @@ public class CandidateDataValidator {
           scalar(root, SKILLS_FIELD),
           scalar(root, ALLOCATION_FIELD),
           scalar(root, YEARS_OF_EXPERIENCE_FIELD),
-          experiences(root));
+          experiences(root),
+          stringList(root, CERTIFICATIONS_FIELD));
     } catch (ResumeIngestionException exception) {
       throw exception;
     } catch (Exception exception) {
       throw invalidResponse();
     }
+  }
+
+  private List<String> stringList(JsonNode root, String name) {
+    JsonNode values = root.get(name);
+    if (values == null) {
+      return List.of();
+    }
+    if (!values.isArray()) {
+      throw invalidResponse();
+    }
+    List<String> result = new ArrayList<>();
+    for (JsonNode value : values) {
+      if (!value.isTextual()) {
+        throw invalidResponse();
+      }
+      result.add(value.textValue());
+    }
+    return List.copyOf(result);
   }
 
   private List<CandidateExperience> experiences(JsonNode root) {

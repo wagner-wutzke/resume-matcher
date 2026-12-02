@@ -74,6 +74,7 @@ public class CandidateMatchPromptBuilder {
     node.put("city", valueOrEmpty(candidate.city()));
     node.put("position", valueOrEmpty(candidate.position()));
     node.put("skills", valueOrEmpty(candidate.skills()));
+    node.set("certifications", objectMapper.valueToTree(candidate.certifications()));
     node.put("allocation", valueOrEmpty(candidate.allocation()));
     node.put("yearsOfExperience", valueOrEmpty(candidate.yearsOfExperience()));
     ArrayNode experiences = objectMapper.createArrayNode();

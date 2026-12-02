@@ -21,6 +21,16 @@ class CandidateDataValidatorTest {
     assertEquals("", candidate.skills());
     assertEquals("", candidate.yearsOfExperience());
     assertEquals(List.of(), candidate.experiences());
+    assertEquals(List.of(), candidate.certifications());
+  }
+
+  @Test
+  void shouldAcceptCertificationArray() {
+    Candidate candidate =
+        validator.validate(
+            "{\"email\":\"jane@example.com\",\"certifications\":[\"AWS Certified\",\"PMP\"]}");
+
+    assertEquals(List.of("AWS Certified", "PMP"), candidate.certifications());
   }
 
   @Test
@@ -52,6 +62,7 @@ class CandidateDataValidatorTest {
   @Test
   void shouldRejectWrongTypesUnknownFieldsAndInvalidExperienceEntries() {
     assertInvalid("{\"email\":\"jane@example.com\",\"city\":7}");
+    assertInvalid("{\"email\":\"jane@example.com\",\"certifications\":\"AWS\"}");
     assertInvalid("{\"email\":\"jane@example.com\",\"other\":\"value\"}");
     assertInvalid("{\"email\":\"jane@example.com\",\"experiences\":[\"Engineer\"]}");
     assertInvalid("{\"email\":\"jane@example.com\",\"experiences\":[{\"title\":false}]}");

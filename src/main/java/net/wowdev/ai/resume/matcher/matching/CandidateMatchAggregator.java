@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class CandidateMatchAggregator {
 
+  private static final int MINIMUM_MATCH_PERCENTAGE = 60;
+
   private final CandidateMatchingProperties properties;
 
   public CandidateMatchAggregator(CandidateMatchingProperties properties) {
@@ -29,6 +31,9 @@ public class CandidateMatchAggregator {
         candidatesById.put(candidate.id(), candidate);
       }
       for (CandidateChunkRanking ranking : chunk) {
+        if (ranking.matchPercentage() < MINIMUM_MATCH_PERCENTAGE) {
+          continue;
+        }
         Candidate candidate = candidatesById.get(ranking.candidateId());
         rankedCandidates.add(
             new RankedCandidateWithScore(

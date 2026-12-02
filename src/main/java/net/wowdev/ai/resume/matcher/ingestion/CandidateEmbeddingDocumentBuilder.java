@@ -69,7 +69,10 @@ public class CandidateEmbeddingDocumentBuilder {
         + "\nallocation: "
         + candidate.allocation()
         + "\nyearsOfExperience: "
-        + candidate.yearsOfExperience();
+        + candidate.yearsOfExperience()
+        + (candidate.certifications().isEmpty()
+            ? ""
+            : "\ncertifications: " + String.join(", ", candidate.certifications()));
   }
 
   private String experienceText(CandidateExperience experience) {

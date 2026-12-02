@@ -17,7 +17,16 @@ public record Candidate(
     String skills,
     String allocation,
     String yearsOfExperience,
-    List<CandidateExperience> experiences) {
+    List<CandidateExperience> experiences,
+    List<String> certifications) {
+
+  public Candidate(
+      String id, String email, String fullname, String country, String city, String position,
+      String skills, String allocation, String yearsOfExperience,
+      List<CandidateExperience> experiences) {
+    this(id, email, fullname, country, city, position, skills, allocation, yearsOfExperience,
+        experiences, List.of());
+  }
 
   public Candidate {
     email = normalizeEmail(email);
@@ -29,6 +38,7 @@ public record Candidate(
     allocation = valueOrEmpty(allocation);
     yearsOfExperience = valueOrEmpty(yearsOfExperience);
     experiences = experiences == null ? List.of() : List.copyOf(experiences);
+    certifications = certifications == null ? List.of() : List.copyOf(certifications);
   }
 
   public static String normalizeEmail(String email) {

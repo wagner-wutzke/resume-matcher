@@ -20,13 +20,13 @@ class CandidateMatchAggregatorTest {
 
     List<RankedCandidate> result = aggregator.aggregate(candidates, chunkRankings);
 
-    assertThat(result).extracting(RankedCandidate::rank).containsExactly(1, 2, 3, 4, 5);
+    assertThat(result).extracting(RankedCandidate::rank).containsExactly(1, 2, 3);
     assertThat(result)
         .extracting(item -> item.candidate().id())
-        .containsExactly("b", "z", "a", "c", "m");
+        .containsExactly("a", "c", "m");
     assertThat(result)
         .extracting(RankedCandidate::matchPercentage)
-        .containsExactly(0, 5, 99, 100, 100);
+        .containsExactly(99, 100, 100);
   }
 
   @Test
@@ -38,8 +38,8 @@ class CandidateMatchAggregatorTest {
 
     List<RankedCandidate> result = aggregator.aggregate(candidates, chunkRankings);
 
-    assertThat(result).extracting(RankedCandidate::rank).containsExactly(1, 2);
-    assertThat(result).extracting(item -> item.candidate().id()).containsExactly("later", "solo");
+    assertThat(result).extracting(RankedCandidate::rank).containsExactly(1);
+    assertThat(result).extracting(item -> item.candidate().id()).containsExactly("later");
   }
 
   @Test
@@ -54,9 +54,38 @@ class CandidateMatchAggregatorTest {
 
     List<RankedCandidate> result = aggregator.aggregate(candidates, chunkRankings);
 
+    assertThat(result).extracting(RankedCandidate::rank).containsExactly(1);
+    assertThat(result).extracting(item -> item.candidate().id()).containsExactly("second");
+    assertThat(result).extracting(RankedCandidate::matchPercentage).containsExactly(100);
+  }
+
+  @Test
+  void shouldIncludeExactlySixtyPercentAndExcludeLowerScoresBeforeApplyingLimit() {
+    CandidateMatchAggregator aggregator = aggregator(2);
+    List<Candidate> candidates =
+        List.of(candidate("below"), candidate("threshold"), candidate("high"));
+    List<List<CandidateChunkRanking>> chunkRankings =
+        List.of(
+            List.of(ranking("below", 1, 59), ranking("threshold", 2, 60)),
+            List.of(ranking("high", 1, 90)));
+
+    List<RankedCandidate> result = aggregator.aggregate(candidates, chunkRankings);
+
     assertThat(result).extracting(RankedCandidate::rank).containsExactly(1, 2);
-    assertThat(result).extracting(item -> item.candidate().id()).containsExactly("first", "third");
-    assertThat(result).extracting(RankedCandidate::matchPercentage).containsExactly(1, 0);
+    assertThat(result).extracting(item -> item.candidate().id()).containsExactly("high", "threshold");
+    assertThat(result).extracting(RankedCandidate::matchPercentage).containsExactly(90, 60);
+  }
+
+  @Test
+  void shouldReturnNoMatchesWhenEveryCandidateScoresBelowSixtyPercent() {
+    CandidateMatchAggregator aggregator = aggregator(10);
+    List<Candidate> candidates = List.of(candidate("first"), candidate("second"));
+    List<List<CandidateChunkRanking>> chunkRankings =
+        List.of(List.of(ranking("first", 1, 59), ranking("second", 2, 40)));
+
+    List<RankedCandidate> result = aggregator.aggregate(candidates, chunkRankings);
+
+    assertThat(result).isEmpty();
   }
 
   private CandidateMatchAggregator aggregator(int maxResults) {

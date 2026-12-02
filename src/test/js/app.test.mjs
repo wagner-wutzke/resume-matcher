@@ -119,7 +119,6 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
     ["#match-empty-modal", new FakeElement()],
     ["#close-match-empty-modal", new FakeElement()],
     ["#match-error", new FakeElement()],
-    ["#retry-matches", new FakeElement()],
     ["#match-results-region", new FakeElement()],
     ["#match-results-content", new FakeElement()],
     ["#toggle-match-results", new FakeElement()],
@@ -180,7 +179,6 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
   elements.get("#candidate-matches").hidden = true;
   elements.get("#match-empty").hidden = true;
   elements.get("#match-error").hidden = true;
-  elements.get("#retry-matches").hidden = true;
   elements.get("#match-results-region").hidden = true;
   elements.get("#match-details").hidden = true;
   elements.get("#match-details-error").hidden = true;
@@ -285,6 +283,7 @@ test("uses the specified palette, page space, and responsive split layout", () =
   assert.match(styles, /\.candidate-list\s+\[role="listitem"\]\s*\{[^}]*border-bottom:\s*1px solid var\(--line\);/s);
   assert.match(styles, /\.position-list\s+\.position-entry\s*\{[^}]*border-bottom:\s*1px solid var\(--line\);/s);
   assert.match(styles, /\.match-results-list\s*\{[^}]*font-size:\s*14px;[^}]*line-height:\s*1\.5;/s);
+  assert.match(styles, /\.match-empty-modal-body p\s*\{[^}]*color:\s*#dc3545;[^}]*text-align:\s*center;/s);
   assert.match(styles, /\.app-header\s*\{[^}]*linear-gradient\(105deg, var\(--header-navy\), #263e70\)/s);
   assert.match(styles, /\.position-entry\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;/s);
   assert.match(styles, /\.position-entry:hover\s*\{[^}]*background:\s*var\(--royal-blue-soft\);[^}]*border-left-color:\s*transparent;[^}]*border-radius:\s*0;/s);
@@ -315,11 +314,15 @@ test("provides selected-position match controls, live states, result list, and d
   assert.match(page, /id="delete-job-offer" type="button" hidden>Delete<\/button>[\s\S]*?id="find-matches" type="button" hidden>[\s\S]*?Find Matches/);
   assert.match(page, /id="match-loading-overlay" role="status"[\s\S]*?id="match-status"/);
   assert.match(page, /class="match-loading-gear" aria-hidden="true">⚙<\/span>/);
-  assert.match(page, /id="match-empty" role="status" aria-live="polite" hidden/);
   assert.match(page, /id="match-empty-modal"[\s\S]*data-bs-backdrop="static" data-bs-keyboard="false"/);
   assert.match(page, /id="close-match-empty-modal"[\s\S]*aria-label="Close"/);
+  assert.match(page, /id="match-empty-modal"[\s\S]*class="modal-body match-empty-modal-body"[\s\S]*id="match-empty" role="status" aria-live="polite"/);
+  const emptyModalStart = page.indexOf('id="match-empty-modal"');
+  const jobOfferModalStart = page.indexOf('id="job-offer-modal"');
+  assert.doesNotMatch(page.slice(emptyModalStart, jobOfferModalStart), /match-loading-gear/);
+  assert.doesNotMatch(page, /class="match-loading-gear is-stopped"/);
+  assert.doesNotMatch(page, /id="retry-matches"/);
   assert.match(page, /id="match-error" role="alert" hidden/);
-  assert.match(page, /id="retry-matches" type="button" hidden/);
   assert.match(page, /<ol class="match-results-list" id="match-results" aria-label="Ranked candidate matches"/);
   assert.match(page, /id="match-details" aria-label="Candidate match details"[^>]*hidden/);
   assert.match(page, /id="back-to-match-results" type="button"[\s\S]*?Back to results/);
@@ -431,7 +434,7 @@ test("does not request matches until a position is selected", async () => {
   assert.equal(requests.some((url) => url.endsWith("/matches")), false);
 });
 
-test("shows the matching title and list only after Find Matches completes", async () => {
+test("shows the no-match modal after Find Matches completes with an empty result", async () => {
   let resolveMatchRequest;
   const elements = runApp((url) => {
     if (url === "/api/job-offers") {
@@ -455,24 +458,16 @@ test("shows the matching title and list only after Find Matches completes", asyn
 
   resolveMatchRequest({ ok: true, json: async () => ({ items: [] }) });
   await pendingMatchRequest;
-  assert.equal(elements.get("#match-results-region").hidden, false);
-  assert.equal(elements.get("#match-empty").hidden, true);
+  assert.equal(elements.get("#match-results-region").hidden, true);
+  assert.equal(elements.get("#match-empty").hidden, false);
   assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
   assert.equal(elements.get("#match-loading-overlay").hidden, true);
   await elements.get("#close-match-empty-modal").click();
   assert.equal(elements.get("#match-empty-modal").classList.contains("show"), false);
-  const matchResultsToggle = elements.get("#toggle-match-results");
-  assert.equal(matchResultsToggle.attributes.get("aria-expanded"), "true");
-  await matchResultsToggle.click();
-  assert.equal(elements.get("#match-results-region").hidden, false);
-  assert.equal(elements.get("#match-results-content").hidden, true);
-  assert.equal(matchResultsToggle.attributes.get("aria-expanded"), "false");
-  assert.equal(matchResultsToggle.textContent, "Expand Matching Candidates");
-  await matchResultsToggle.click();
-  assert.equal(elements.get("#match-results-content").hidden, false);
+  assert.equal(elements.get("#match-results-region").hidden, true);
 });
 
-test("shows empty and retryable error states and retries the selected position", async () => {
+test("shows empty results in the modal and reports matching errors without a retry button", async () => {
   let matchCalls = 0;
   const elements = runApp(async (url) => {
     if (url === "/api/job-offers") return { ok: true, json: async () => [position("position-1")] };
@@ -489,26 +484,28 @@ test("shows empty and retryable error states and retries the selected position",
 
   await elements.get("#find-matches").click();
   await flushApp();
-  assert.equal(elements.get("#match-empty").hidden, true);
+  assert.equal(elements.get("#match-empty").hidden, false);
+  assert.equal(elements.get("#match-results-region").hidden, true);
   assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
   assert.equal(elements.get("#match-error").hidden, true);
   assert.equal(elements.get("#position-details-content").hidden, true);
+  await elements.get("#close-match-empty-modal").click();
 
   await elements.get("#find-matches").click();
   await flushApp();
-  assert.equal(elements.get("#match-error").textContent, "Unable to find matches. Please retry.");
+  assert.equal(elements.get("#match-error").textContent, "Unable to find matches.");
   assert.equal(elements.get("#match-error").hidden, false);
-  assert.equal(elements.get("#retry-matches").hidden, false);
   assert.equal(elements.get("#match-results-region").hidden, true);
   assert.equal(elements.get("#position-details-content").hidden, false);
   assert.equal(elements.get("#match-loading-overlay").hidden, true);
   assert.doesNotMatch(elements.get("#match-error").textContent, /PRIVATE/);
 
-  await elements.get("#retry-matches").click();
+  await elements.get("#find-matches").click();
   await flushApp();
   assert.equal(matchCalls, 3);
   assert.equal(elements.get("#match-error").hidden, true);
-  assert.equal(elements.get("#match-empty").hidden, true);
+  assert.equal(elements.get("#match-empty").hidden, false);
+  assert.equal(elements.get("#match-results-region").hidden, true);
   assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
 });
 
@@ -542,7 +539,7 @@ test("clears a previous result set as soon as a new match request starts", async
   assert.equal(elements.get("#match-status").textContent, "Finding matching candidates…");
   resolveSecondRequest({ ok: true, json: async () => ({ items: [] }) });
   await pendingRequest;
-  assert.equal(elements.get("#match-empty").hidden, true);
+  assert.equal(elements.get("#match-empty").hidden, false);
   assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
 });
 
@@ -632,6 +629,7 @@ test("loads structured match details with the position explanation and returns w
           skills: "Java, Spring",
           allocation: "Remote",
           yearsOfExperience: "5 years",
+          certifications: ["AWS Certified Developer"],
           experiences: [{
             title: "Backend Engineer",
             company: "Example Ltd.",
@@ -659,6 +657,8 @@ test("loads structured match details with the position explanation and returns w
   assert.match(detailsText, /Match for Backend Engineer · Example Company/);
   assert.match(detailsText, /Evidence: Java delivery\. Gaps: no cloud work reported\./);
   assert.match(detailsText, /jane@example\.com/);
+  assert.match(detailsText, /Certifications/);
+  assert.match(detailsText, /AWS Certified Developer/);
   assert.match(detailsText, /Java, Spring/);
   assert.match(detailsText, /Example Ltd\./);
   assert.match(detailsText, /Built APIs/);
@@ -912,7 +912,7 @@ test("keeps Open Positions usable when candidate list loading fails", async () =
   assert.equal(elements.get("#position-details").textContent.includes("Example Co."), true);
 });
 
-test("loads and renders selected candidate details and structured experiences as text", async () => {
+test("loads and renders selected candidate details, certifications, and structured experiences as text", async () => {
   const unsafeText = "<script>candidate data</script>";
   const candidate = {
     id: "candidate-1",
@@ -924,6 +924,7 @@ test("loads and renders selected candidate details and structured experiences as
     skills: "Java",
     allocation: "Remote",
     yearsOfExperience: "5 years",
+    certifications: [" AWS Certified Developer ", " ", "Kubernetes Administrator"],
     experiences: [{
       title: "Developer",
       company: "Example Co.",
@@ -957,6 +958,10 @@ test("loads and renders selected candidate details and structured experiences as
   assert.match(details.textContent, /jane@example.com/);
   assert.match(details.textContent, /Brazil/);
   assert.match(details.textContent, /Java/);
+  assert.match(details.textContent, /Certifications/);
+  assert.match(details.textContent, /AWS Certified Developer/);
+  assert.match(details.textContent, /Kubernetes Administrator/);
+  assert.doesNotMatch(details.textContent, /No reported certifications/);
   assert.match(details.textContent, /Example Co\./);
   assert.match(details.textContent, /Improved reliability/);
   assert.match(details.textContent, /<script>candidate data<\/script>/);
@@ -1025,7 +1030,7 @@ test("shows empty experience state and retries failed candidate details", async 
   assert.equal(elements.get("#candidate-details-error").hidden, true);
 });
 
-test("shows placeholders for missing detail fields and empty experience values", async () => {
+test("shows placeholders for missing detail fields, certifications, and experience values", async () => {
   const elements = runApp(async (url) => {
     if (url.startsWith("/api/candidates/")) {
       return {
@@ -1046,6 +1051,8 @@ test("shows placeholders for missing detail fields and empty experience values",
   assert.match(detailText, /Full name—/);
   assert.match(detailText, /Company—/);
   assert.match(detailText, /Period—/);
+  assert.match(detailText, /Certifications/);
+  assert.match(detailText, /No reported certifications\./);
 });
 
 test("clears a missing candidate and refreshes the current list page", async () => {

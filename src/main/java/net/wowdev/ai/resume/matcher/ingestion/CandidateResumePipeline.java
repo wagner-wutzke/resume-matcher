@@ -66,7 +66,9 @@ public class CandidateResumePipeline {
           stageLogger.execute(
               pdfFile,
               STAGES.get(activeStage),
-              () -> durationCalculator.calculate(extractedCandidate.experiences()));
+              () ->
+                  durationCalculator.calculate(
+                      extractedCandidate.experiences(), extractedCandidate.yearsOfExperience()));
       return withDerivedExperience(extractedCandidate, yearsOfExperience);
     } catch (RuntimeException exception) {
       for (int index = activeStage + 1; index < STAGES.size(); index++) {
@@ -96,6 +98,7 @@ public class CandidateResumePipeline {
         candidate.skills(),
         candidate.allocation(),
         yearsOfExperience,
-        candidate.experiences());
+        candidate.experiences(),
+        candidate.certifications());
   }
 }

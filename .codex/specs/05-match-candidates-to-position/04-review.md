@@ -88,3 +88,17 @@ The pool-cap default is aligned across the specification, design, task list, con
 default-value test. The match-percentage revision satisfies its prompt, validation, API, display,
 ordering-independence, and privacy requirements. The two improvement notes above are non-blocking
 clarifications and do not require changes to the current implementation. Feature 05 is approved.
+
+## Follow-up review — empty results and cutoff (2026-12-01)
+
+- **Result:** Approved for the reviewed corrections.
+- The design now keeps the Matching Candidates region hidden when the match response is empty,
+  consistent with the frontend behavior and UI test.
+- The aggregator test verifies that a pool where every match percentage is below 60 returns no
+  candidates. The mixed-score test verifies that 60 is included and lower scores are omitted.
+- The UI markup test verifies that the empty-results modal contains no loading gear. The separate
+  loading overlay retains its gear.
+- Focused verification passed: `mvn -q -Dtest=CandidateMatchAggregatorTest test`,
+  `node --test src/test/js/app.test.mjs` (47 tests), and `git diff --check`.
+- No further gaps were found in these corrections. The feature remains in progress while other
+  unchecked tasks remain.

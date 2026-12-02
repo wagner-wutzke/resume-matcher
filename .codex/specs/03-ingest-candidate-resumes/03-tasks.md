@@ -39,18 +39,19 @@
   configured Spring AI chat model and parse one structured result without selecting a model
   provider. Add adapter tests with mocked model responses (**FR05, AC05**).
 - [x] **Task 2.4 — Validate and normalize candidate data:** Normalize optional scalar fields and
-  nested experience fields to empty strings, missing experiences to an empty list, and email to
-  trimmed lowercase. Reject malformed JSON, invalid email, wrong types, or invalid experience
+  nested experience fields to empty strings, missing certifications and experiences to empty
+  lists, and email to trimmed lowercase. Reject malformed JSON, invalid email, wrong types, or invalid experience
   entries. Add valid/invalid schema tests (**FR06, BR03–BR04, AC05, AC07, AC15**).
 - [x] **Task 2.5 — Calculate total experience:** Parse supported year-only, month/year, and ongoing
-  periods; calculate elapsed durations, sum overlapping periods independently, and format zero
-  when no usable periods exist. Add tests for processing date, month precision, overlaps, and no
-  periods (**BR05, AC06**).
+  periods, including `MMM YYYY`, `MM/YYYY`, `MM - YYYY`, and `YYYY-MM`; calculate elapsed
+  durations, sum overlapping periods independently, and use an explicitly stated total only when
+  no period can be parsed. Add tests for processing date, supported formats, month boundaries,
+  overlaps, and no-period fallback (**BR05, AC06**).
 
 ## Phase 3: Qdrant Document Construction and Persistence
 
 - [x] **Task 3.1 — Build profile and experience embedding documents:** Format profile text with
-  email and the approved profile fields; format a separate document for each experience. Attach
+  email, certifications when present, and the approved profile fields; format a separate document for each experience. Attach
   the exact FR08 metadata, including combined location and empty-string fallbacks. Add document
   builder tests (**FR08, AC10, AC24**).
 - [x] **Task 3.2 — Implement Qdrant write and replacement operations:** Store profile/experience

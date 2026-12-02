@@ -335,6 +335,24 @@ body {
   animation: match-loading-spin 1.5s linear infinite;
 }
 
+.match-loading-gear.is-stopped {
+  animation: none;
+}
+
+.match-empty-modal-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+
+.match-empty-modal-body p {
+  margin: 0;
+  font-weight: 600;
+  color: #dc3545;
+  text-align: center;
+}
+
 @keyframes match-loading-spin {
   to { transform: rotate(360deg); }
 }

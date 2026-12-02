@@ -52,7 +52,7 @@ subfolders are output locations and are not themselves watched as input folders.
   this application instance, including when the filesystem reports duplicate events.
 - **BR03 — Required identity:** A candidate must have a syntactically valid email address to be
   persisted. Missing optional scalar fields are stored as empty strings, and missing experiences
-  are stored as an empty list.
+  and certifications are stored as empty lists.
 - **BR04 — Email uniqueness and replacement:** Normalize email by trimming surrounding whitespace
   and converting it to lowercase before comparison or storage.
   At most one candidate record and one current set of candidate embeddings may exist for a
@@ -63,8 +63,11 @@ subfolders are output locations and are not themselves watched as input folders.
   the date when that resume is processed. When a period contains only years, calculate end year
   minus start year and report zero months; when start and end months are available, calculate
   elapsed months (end month minus start month, combined with the year difference). Include the full
-  duration of every reported experience, including time overlapping with another experience. If no
-  usable period is available, store `"0 years and 0 months"`.
+  duration of every reported experience, including time overlapping with another experience.
+  Recognize month/year dates formatted as `MMM YYYY`, `MM/YYYY`, `MM - YYYY`, or `YYYY-MM`, where
+  the month is 1–12 and the year has four digits. If at least one period is usable, use the sum of
+  usable periods. If none is usable, preserve a non-blank `yearsOfExperience` value explicitly
+  stated in the resume; otherwise store `"0 years and 0 months"`.
 - **BR06 — Successful handling:** A PDF is successful only when extraction, structured-data
   validation, MongoDB persistence, Qdrant embedding storage, and the move to `handled` complete.
 - **BR07 — Failed handling:** A failure at any processing stage prevents the file from being
@@ -133,6 +136,7 @@ Send the cleaned text to the configured LLM and request one JSON object with thi
   "skills": "AWS CDK, Terraform, CloudFormation, Lambda, ECS Fargate, EKS",
   "allocation": "Remote",
   "yearsOfExperience": "12 years and 0 months",
+  "certifications": ["AWS Certified Developer"],
   "experiences": [
     {
       "title": "AWS Cloud Developer",
@@ -146,33 +150,37 @@ Send the cleaned text to the configured LLM and request one JSON object with thi
 ```
 
 The top-level fields are `email`, `fullname`, `country`, `city`, `position`, `skills`,
-`allocation`, `yearsOfExperience`, and `experiences`. Each experience has `title`, `company`,
-`period`, `responsibilities`, and `achievements`. Use an empty string for a missing optional scalar
-field and an empty array when no experiences are found. Do not invent candidate facts. Derive
-`yearsOfExperience` from the reported experience periods according to BR05. For the example's
-periods, using 2026 as the processing year, the derived total is 12 years and 0 months.
+`allocation`, `yearsOfExperience`, `certifications`, and `experiences`. Each certification is a
+string. Each experience has `title`, `company`, `period`, `responsibilities`, and `achievements`.
+Use an empty string for a missing optional scalar field and empty arrays when no certifications or
+experiences are found. Do not invent candidate facts. Derive `yearsOfExperience` from the
+reported experience periods according to BR05; use an explicitly stated total only if no period
+can be parsed. For the example's periods, using 2026 as the processing year, the derived total is
+12 years and 0 months.
 
 ### FR06 — Validate structured data
 
 Accept the LLM result only if it is parseable as one JSON object matching the specified field
-shape, every scalar field is a string, `experiences` is an array of objects with the specified
-string fields, and `email` is a valid non-empty email after trimming. Missing optional scalar
-values must be normalized to empty strings and missing experiences to an empty array before
-validation. Reject malformed JSON, wrong field types, invalid email, or an invalid experience
-entry. Do not persist or create embeddings from a rejected response.
+shape, every scalar field is a string, `certifications` is an array of strings, `experiences` is an
+array of objects with the specified string fields, and `email` is a valid non-empty email after
+trimming. Missing optional scalar values must be normalized to empty strings and missing
+certifications and experiences to empty arrays before validation. Reject malformed JSON, wrong
+field types, invalid email, or an invalid experience entry. Do not persist or create embeddings
+from a rejected response.
 
 ### FR07 — Persist candidate data in MongoDB
 
-Persist all structured fields, including the nested experience records. Before persistence, find a
-candidate using the normalized email defined by BR04. Replace the existing record for that email
-when present; otherwise create a record. Enforce email uniqueness in storage so concurrent
-ingestion cannot create duplicate candidates.
+Persist all structured fields, including certifications and nested experience records. Before
+persistence, find a candidate using the normalized email defined by BR04. Replace the existing
+record for that email when present; otherwise create a record. Enforce email uniqueness in storage
+so concurrent ingestion cannot create duplicate candidates.
 
 ### FR08 — Create and store candidate embeddings
 
 Create one profile embedding from `email`, `fullname`, `country`, `city`, `position`, `skills`,
-`allocation`, and `yearsOfExperience`. Create one separate embedding for each work experience from
-`title`, `company`, `period`, `responsibilities`, and `achievements`. Store the embeddings in
+`allocation`, `yearsOfExperience`, and any extracted certifications. Create one separate embedding
+for each work experience from `title`, `company`, `period`, `responsibilities`, and `achievements`.
+Store the embeddings in
 Qdrant. If there are no experiences, store only the profile embedding. Include these metadata
 values on every embedding document:
 
@@ -257,9 +265,10 @@ and indicate that manual recovery is required.
 
 - **Given** cleaned resume text
 - **When** the configured LLM extracts candidate data
-- **Then** the result contains the specified top-level fields and experience shape as JSON.
+- **Then** the result contains the specified top-level fields, certification string array, and
+  experience shape as JSON.
 - **And** unavailable optional scalar values are represented as empty strings, and unavailable
-  experiences as an empty array, rather than fabricated facts.
+  experiences and certifications as empty arrays, rather than fabricated facts.
 
 ### AC06 — Experience total
 
@@ -269,7 +278,11 @@ and indicate that manual recovery is required.
   processing date, year-only periods contribute end year minus start year with zero months,
   month-level dates use elapsed duration (January 2020 to January 2021 is 12 months), and
   overlapping periods are included individually.
-- **And** if no usable period is available, the result is `"0 years and 0 months"`.
+- **And** if no usable period and no explicitly stated total are available, the result is
+  `"0 years and 0 months"`.
+- **And** if no period is usable but the resume explicitly states a total, that total is retained.
+- **And** month/year formats `MMM YYYY`, `MM/YYYY`, `MM - YYYY`, and `YYYY-MM` are recognized
+  for valid months 1–12 and four-digit years.
 
 ### AC07 — Invalid or unreadable input handling
 

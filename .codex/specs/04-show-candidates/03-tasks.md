@@ -46,7 +46,8 @@
   retryable list-error states. Add focused UI behavior tests
   (**BR02, BR04, BR07, FR01–FR03, FR05–FR06, NFR01–NFR03, AC01–AC02, AC05, AC07, AC11**).
 - [x] **Task 2.3 — Load and render selected candidate details:** Request details by candidate ID;
-  render the BR05 fields and experiences with missing-value and empty-experience states; clear
+  render the BR05 fields, certifications, and experiences with missing-value, empty-certification,
+  and empty-experience states; clear
   prior details on selection/page changes; ignore stale asynchronous responses; and handle retry,
   retrieval failure, and not-found refresh behavior. Add focused UI behavior tests (**BR03, BR05–BR06,
   FR02–FR04, FR06–FR07, NFR01, NFR03, AC03–AC04, AC06, AC08–AC09, AC11**).

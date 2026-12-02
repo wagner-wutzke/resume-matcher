@@ -23,7 +23,8 @@ The processing pipeline is:
 1. Wait for file readiness using the configured stability interval and timeout.
 2. Extract PDF pages, join their text, and normalize whitespace.
 3. Ask the configured Spring AI chat model for the structured candidate result.
-4. Normalize and validate the result, including the required email and derived experience total.
+4. Normalize and validate the result, including the required email, certification list, and
+   derived experience total (with the extracted explicit-total fallback when no periods parse).
 5. Capture the current MongoDB candidate and Qdrant points for compensation.
 6. Replace candidate data in MongoDB and profile/experience documents in Qdrant.
 7. Move the PDF to `handled`.
@@ -87,6 +88,7 @@ Add a MongoDB `Candidate` document in a `candidates` collection:
 | `email` | String | Trimmed and lowercased before persistence; unique index. |
 | `fullname`, `country`, `city`, `position`, `skills`, `allocation` | String | Store empty strings when missing. |
 | `yearsOfExperience` | String | Derived and formatted as `N year(s) and M month(s)`. |
+| `certifications` | List of strings | Empty list when none are reported. |
 | `experiences` | List of embedded experience values | Empty list when none; each value has `title`, `company`, `period`, `responsibilities`, and `achievements` strings. |
 
 Create a MongoDB unique index on the normalized `email`. Ensure index creation happens before
@@ -108,22 +110,27 @@ OCR.
 
 Pass the cleaned text to the configured Spring AI chat model with a structured-output converter
 for the FR05 object. Require a single parseable JSON object; reject invalid JSON, invalid email,
-incorrect scalar/list/object types, or malformed experience entries. Normalize email before using
-it. Normalize absent optional scalar fields (including absent fields within an experience) to
-empty strings and absent experiences to an empty list. Do not accept an LLM-supplied total as
-authoritative; calculate it from the parsed `period` values.
+incorrect scalar/list/object types, or malformed experience entries. Validate `certifications` as
+an array of strings. Normalize email before using it. Normalize absent optional scalar fields
+(including absent fields within an experience) to empty strings and absent certifications and
+experiences to empty lists. Calculate `yearsOfExperience` from parsed `period` values whenever any
+are usable. Only when none parse, retain the extracted value that the prompt requires to be an
+explicit resume statement; otherwise use `0 years and 0 months`.
 
-Parse calendar-year ranges and month/year ranges when recognizable. Treat `Present`, `Today`, and
-equivalent end markers as the processing date. For year-only ranges, use end year minus start year
-and zero months. For month-level ranges, calculate elapsed months. Sum each experience duration
-independently, including overlaps. Ignore periods that cannot be parsed for the total while
-retaining their extracted text; if none are usable, set `yearsOfExperience` to
-`0 years and 0 months`. Format the result with singular/plural unit labels.
+Parse four-digit calendar-year ranges and month/year ranges when recognizable. Month/year values
+support `MMM YYYY`, `MM/YYYY`, `MM - YYYY`, and `YYYY-MM`, with valid month numbers 1–12. Treat
+`Present`, `Today`, and equivalent end markers as the processing date. For year-only ranges, use
+end year minus start year and zero months. For month-level ranges, calculate elapsed months. Sum
+each experience duration independently, including overlaps. Ignore periods that cannot be parsed
+for the total while retaining their extracted text. If no periods parse, preserve a non-blank
+explicit `yearsOfExperience` value from the resume; if none was stated, use `0 years and 0 months`.
+Format calculated totals with singular/plural unit labels.
 
 ## 5. Qdrant Documents and Metadata
 
 Create a profile document with these text fields in a stable labeled format: `email`, `fullname`,
-`country`, `city`, `position`, `skills`, `allocation`, and `yearsOfExperience`. Create one
+`country`, `city`, `position`, `skills`, `allocation`, and `yearsOfExperience`; append a labeled
+certifications field when certifications are present. Create one
 additional document per experience, containing `title`, `company`, `period`, `responsibilities`,
 and `achievements`. With no experiences, create only the profile document.
 
@@ -213,10 +220,10 @@ Do not expose an API error contract because this feature has no public ingestion
 | AC02 | Watcher test for lowercase/uppercase PDF create events and non-PDF ignore. |
 | AC03 | Queue/in-flight test for duplicate events on one normalized path. |
 | AC04 | PDF extractor and cleaner tests for page order and whitespace rules. |
-| AC05 | LLM adapter/validator tests for JSON shape, missing optional values, and no invented defaults. |
-| AC06 | Experience calculator tests for year-only, month-level, ongoing, overlapping, and no-period cases. |
+| AC05 | LLM adapter/validator tests for JSON shape, certification string arrays, missing optional values, and no invented defaults. |
+| AC06 | Experience calculator tests for year-only, supported month/year formats, valid month/year boundaries, ongoing, overlapping, unparseable periods, and explicit-total fallback. |
 | AC07 | Pipeline tests for unreadable/empty PDFs and malformed LLM output; assert no store writes. |
-| AC08 | Mongo repository/service test for all structured fields and nested experiences. |
+| AC08 | Mongo repository/service test for all structured fields, certifications, and nested experiences. |
 | AC09 | Mongo tests for normalized email replacement, retained identifier, and unique-index violation. |
 | AC10 | Vector-store test for profile/experience count, metadata values, and empty experiences. |
 | AC11 | Qdrant integration-adapter test that old email-filtered points are replaced. |

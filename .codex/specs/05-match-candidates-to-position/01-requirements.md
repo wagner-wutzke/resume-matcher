@@ -60,7 +60,7 @@ responses, or embedding vectors to the UI or application logs.
   fields are loaded from MongoDB; vector payloads are not displayed as candidate records.
 - **BR03 — Candidate deduplication:** A candidate may have profile and multiple experience vectors.
   Treat all hits with the same normalized email as one candidate and provide the candidate's
-  structured profile and experiences to ranking at most once.
+  structured profile, certifications, and experiences to ranking at most once.
 - **BR04 — Ranking:** Rank retrieved candidates from best fit to least fit using only the selected
   position requirements and structured candidate data. Prioritize evidence for required
   qualifications, followed by relevant experience; use the remaining position fields as additional
@@ -94,11 +94,15 @@ responses, or embedding vectors to the UI or application logs.
   performs retrieval and ranking; prior results must not be presented as results for a different
   position.
 - **BR09 — Match details:** Selecting a ranked candidate opens a dedicated match-details view for
-  that candidate and the position used for matching. Display the candidate's structured details and
-  experiences defined by Feature 04, together with the match explanation, supporting evidence, and
-  gaps.
+  that candidate and the position used for matching. Display the candidate's structured details,
+  certifications, and experiences defined by Feature 04, together with the match explanation,
+  supporting evidence, and gaps.
 - **BR10 — Privacy:** Do not log candidate values, position text, prompts, model responses, or
   vector data. Do not return resume source text, prompt/model content, or embedding vectors.
+- **BR11 — Minimum displayed match:** Do not return or display any candidate whose
+  `matchPercentage` is below 60. Apply this cutoff after chunk rankings are validated and before
+  final global ordering, rank assignment, and result limiting. If no candidate meets the cutoff,
+  treat the successful response as empty.
 
 ## 5. Functional Requirements
 
@@ -129,8 +133,8 @@ results.
 
 Divide the retrieved candidate pool, up to the pool cap, into chunks no larger than the configured
 chunk size and send each chunk with the selected position requirements and candidate structured
-profile and experience data to the configured LLM. Process each chunk in its own Java Virtual
-Thread. Request that each worker rank every candidate in its chunk from best to least fit,
+profile, certifications, and experience data to the configured LLM. Process each chunk in its own
+Java Virtual Thread. Request that each worker rank every candidate in its chunk from best to least fit,
 prioritizing evidence for required qualifications followed by relevant experience, with other
 position fields as additional context. For each candidate, request an integer `matchPercentage`
 from 0 through 100 as an uncalibrated fit estimate based only on the supplied structured candidate
@@ -146,8 +150,8 @@ explanation for every candidate. Reject missing, malformed, non-integer, or out-
 percentages, other malformed or incomplete output, or any worker failure as a matching failure; do
 not expose raw responses. Combine chunks using the BR04 normalized within-chunk-rank and
 candidate-ID tie-break rules. Do not use `matchPercentage`, Qdrant scores, or retrieval ordering to
-rank candidates, and do not make another LLM call to merge the chunk rankings. Assign contiguous
-one-based final ranks before applying the display limit.
+rank candidates, and do not make another LLM call to merge the chunk rankings. Omit results below
+the BR11 cutoff, then assign contiguous one-based final ranks before applying the display limit.
 
 ### FR05 — Bound and return results
 
@@ -155,8 +159,10 @@ Return at most the configured maximum number of ranked candidates. Each result i
 ID, ordinal rank, the LLM's integer `matchPercentage` from 0 through 100, concise match explanation,
 and the structured summary fields supported by the Candidate Summary defined in Feature 04. The
 percentage is an uncalibrated evidence-based fit estimate, not a probability, and does not determine
-result order. Return no resume text, prompts, raw model output, or vectors. The service must not
-modify candidate or position records.
+result order. Omit candidates with a percentage below 60 before final ordering and rank assignment;
+assign contiguous one-based ranks to the remaining candidates, then apply the maximum result limit.
+Return no resume text, prompts, raw model output, or vectors. The service must not modify candidate
+or position records.
 
 ### FR06 — Show and refresh matches
 
@@ -179,30 +185,33 @@ Matching Candidates collapse button, right-aligned to the panel edge and aligned
 Keep its label toggling between **Expand Job Offer Details** and **Collapse Job Offer Details** with
 the expanded state. Keep Job Offer Details expanded while a search is running and after a
 failed search. A new request for another selected position replaces prior results and clears stale
-selection/details. If there are no matches, show the empty state in a modal dialog and no stale
-results. The modal can be dismissed only with its top-right X button; backdrop clicks and Escape
-must not dismiss it.
-Keep the Retry action reserved for failed searches.
+selection/details. If there are no matches at or above the 60% cutoff, show the empty state in a
+modal dialog and keep the Matching Candidates region hidden. Center the message in red and show no
+gear in this modal. The
+modal can be dismissed only with its top-right X button; backdrop clicks and Escape must not
+dismiss it. Do not show a retry button for empty results or matching failures; a new attempt is
+initiated with **Find Matches**.
 Render each result as a separate light-gray container with small rounded corners. On its first line,
 place the clickable candidate link on the left and the match percentage badge at the far right.
 Remove the link underline and use a link color consistent with the application palette. Give the
 percentage badge small rounded corners and select its background by score: green for 80–100,
-yellow for 70–79, orange for 60–69, and red for 0–59. Make the Matching Candidates result content
-collapsible with an accessible control that exposes its expanded state.
+yellow for 70–79, and orange for 60–69. Scores below 60 are excluded by BR11. Make the Matching
+Candidates result content collapsible with an accessible control that exposes its expanded state.
 
 ### FR07 — Show match details
 
 Selecting a ranked candidate opens a dedicated match-details view that shows the candidate's
-structured details and work experiences defined by Feature 04, together with the match explanation,
-supporting evidence, and gaps. The view must correspond to the selected candidate ID and the position
+structured details, certifications, and work experiences defined by Feature 04, together with the
+match explanation, supporting evidence, and gaps. The view must correspond to the selected candidate ID and the position
 used for the current match results. Provide a way to return to the ranked results without rerunning
 the match request.
 
 ### FR08 — Handle failures and retry
 
 If position loading, Qdrant retrieval, MongoDB candidate resolution, or LLM ranking fails, show a
-non-sensitive error state and a way to retry. Do not show partial or stale results as a successful
-ranking. Matching failure must not prevent use of position management or the Candidates tab.
+non-sensitive error state. The recruiter can retry by activating **Find Matches**; do not add a
+separate retry button. Do not show partial or stale results as a successful ranking. Matching
+failure must not prevent use of position management or the Candidates tab.
 
 ## 6. Non-Functional Requirements
 
@@ -295,9 +304,10 @@ ranking. Matching failure must not prevent use of position management or the Can
 - **When** the application starts
 - **Then** startup fails with a clear configuration error.
 
-### AC07 — No matches
+### AC07 — No qualifying matches
 
-- **Given** semantic retrieval resolves no eligible candidates
+- **Given** semantic retrieval resolves no eligible candidates, or all ranked candidates have a
+  `matchPercentage` below 60
 - **When** a match request completes successfully
 - **Then** an empty result is displayed in the empty-results modal without an error or stale results.
 
@@ -318,8 +328,8 @@ ranking. Matching failure must not prevent use of position management or the Can
 - **When** the recruiter selects a candidate
 - **Then** a dedicated match-details view opens for that candidate and the position used for
   matching.
-- **And** the view displays the candidate's Feature 04 structured details and experiences, plus the
-  match explanation, supporting evidence, and gaps.
+- **And** the view displays the candidate's Feature 04 structured details, certifications, and
+  experiences, plus the match explanation, supporting evidence, and gaps.
 - **And** returning to results preserves the ranking without rerunning the match request.
 
 ### AC10 — Retrieval or ranking failure
@@ -327,7 +337,8 @@ ranking. Matching failure must not prevent use of position management or the Can
 - **Given** Qdrant retrieval, MongoDB candidate resolution, or LLM ranking fails, or the ranking
   response is invalid, including a missing, non-integer, or out-of-range `matchPercentage`
 - **When** the match request completes
-- **Then** a non-sensitive error and retry action are displayed.
+- **Then** a non-sensitive error is displayed without a separate retry button.
+- **And** the recruiter can make another attempt with **Find Matches**.
 - **And** partial or previous-position results are not presented as current successful results.
 - **And** position management and candidate viewing remain usable.
 - **And** if any chunk worker fails, no partial ranking is displayed.
@@ -360,7 +371,8 @@ ranking. Matching failure must not prevent use of position management or the Can
 - **And** the candidate link and percentage badge share a line, with the percentage at the far right.
 - **And** the candidate link uses a design-consistent color and is not underlined.
 - **And** the percentage is shown in a small rounded badge with green background for scores at least
-  80, yellow for scores at least 70, orange for scores at least 60, and red for lower scores.
+  80, yellow for scores at least 70, and orange for scores from 60 through 69. Scores below 60 are
+  excluded under BR11 and are not displayed.
 - **And** the Matching Candidates content can be collapsed or expanded using an accessible control
   whose state is exposed to assistive technology.
 
@@ -410,9 +422,20 @@ ranking. Matching failure must not prevent use of position management or the Can
 
 - **Given** semantic retrieval resolves no eligible candidates and matching completes successfully
 - **When** the empty result is presented
-- **Then** show “No matching candidates found.” in a modal dialog.
+- **Then** show “No matching candidates found.” centered in red in a modal dialog.
+- **And** keep the Matching Candidates results region hidden.
+- **And** the modal contains no gear indicator.
 - **And** provide a small X close button in the modal’s top-right corner.
 - **And** clicking the backdrop or pressing Escape does not close the modal.
 - **And** clicking the X closes the modal.
-- **And** the retry action remains associated with matching failures only.
+- **And** the modal contains no retry button.
+
+### AC16 — Minimum match percentage
+
+- **Given** the LLM returns candidates with match percentages below and at or above 60
+- **When** matching results are aggregated
+- **Then** candidates below 60 are omitted before final global ordering and rank assignment.
+- **And** remaining candidates retain the specified global ordering and receive contiguous
+  one-based ranks.
+- **And** if every candidate is below 60, the successful result is treated as empty.
 

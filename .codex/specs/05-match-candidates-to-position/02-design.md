@@ -26,7 +26,7 @@ repository, DTO, and scoped exception-handler structure.
 | `CandidateSemanticRetriever`       | Abstract semantic candidate-vector retrieval from the Qdrant adapter.                                                                                                                                               |
 | `QdrantCandidateSemanticRetriever` | Query the configured Qdrant `VectorStore` for candidate profile and experience documents. Read only the normalized email metadata needed for candidate resolution; do not use similarity scores or result ordering. |
 | `CandidateMatchRanker`             | Rank one chunk with the configured `ChatModel` and validate the structured response.                                                                                                                                |
-| `CandidateRepository`              | Resolve retrieved candidate emails and load candidate records by ID for details.                                                                                                                                    |
+| `CandidateRepository`              | Resolve retrieved candidate emails and load candidate records, including certifications, by ID for details.                                                                                                           |
 | `JobOfferRepository`               | Load the current selected position by its persisted ID.                                                                                                                                                             |
 | Match DTOs                         | Return position ID, ordered candidate summaries, ordinal rank, and explanation without vector or prompt data.                                                                                                       |
 | Match UI state                     | Show action, loading/error/empty/result states, and a dedicated candidate detail view while preserving the current result list.                                                                                     |
@@ -76,7 +76,8 @@ On success, return `200 OK` with the position ID and ranked match items:
         "position": "Software Engineer",
         "country": "Brazil",
         "city": "São Paulo",
-        "yearsOfExperience": "5 years and 0 months"
+        "yearsOfExperience": "5 years and 0 months",
+        "certifications": ["AWS Certified Developer"]
       },
       "explanation": "Evidence: ... Gaps: ..."
     }
@@ -139,10 +140,9 @@ individual missing candidate for a stale Qdrant hit is skipped.
 
 Split resolved candidates into consecutive chunks no larger than `chunk-size`. For each chunk,
 provide the selected position's required qualifications and other position fields plus the
-candidates' structured profile and experience fields. Include the persisted candidate ID as the
-response key. Do not include email, Qdrant payloads, resume source documents, or vector values in
-the
-prompt because they are not needed to rank position fit.
+candidates' structured profile, certifications, and experience fields. Include the persisted
+candidate ID as the response key. Do not include email, Qdrant payloads, resume source documents,
+or vector values in the prompt because they are not needed to rank position fit.
 
 Use the application's configured `ChatModel`. Request one JSON object per chunk with this logical
 shape:
@@ -198,9 +198,11 @@ n == 1: value = 1
 n > 1:  value = (n - r) / (n - 1)
 ```
 
-Sort all candidates from all chunks by this value in descending order. If values tie, sort by
-persisted candidate ID in ascending lexical order. Assign contiguous one-based final ranks after
-sorting, then apply `max-results`.
+Exclude candidates with `matchPercentage` below 60, then sort the remaining candidates from all
+chunks by this value in descending order. If values tie, sort by persisted candidate ID in
+ascending lexical order. Assign contiguous one-based final ranks after sorting, then apply
+`max-results`. The normalized value still uses the full original chunk size and rank, including
+candidates that are later excluded by the percentage cutoff.
 
 Do not use Qdrant result order or scores in this sort and do not make a final LLM call to compare
 chunks. This is the specified deterministic cross-chunk merge; candidates with equal normalized
@@ -225,14 +227,16 @@ Extend the Open Positions experience in `static/app.js` and `static/index.html`:
    successful response completes. Title the list **Matching Candidates**. Use the same 14px body
    typography and text color as the Job Description details field for result headings and
    explanations. Render all values as text, not HTML. The percentage is display-only and does not
-   alter order. For an empty `items` array, reveal the titled result region without an inline empty message,
-   then show “No matching candidates found.” in a dedicated modal. Configure the modal with a static
-   backdrop and keyboard dismissal disabled; its only dismissal control is a small X button at the
-   top right. Keep Retry exclusive to request failures. Keep the titled result region hidden after a
-   failed request.
-   Render each candidate as a separate light-gray rounded card. Align the un-underlined candidate
-   link at the left and a rounded percentage badge at the right of the same row. Use green, yellow,
-   orange, and red badge backgrounds for percentages `>=80`, `>=70`, `>=60`, and `<60`, respectively.
+   alter order. Omit results below 60% before assigning final contiguous ranks. If the resulting
+   `items` array is empty, keep the titled result region hidden and show “No matching candidates
+   found.” centered in red in a dedicated modal. The modal contains no gear; configure a static
+   backdrop and keyboard dismissal disabled, with a small X button as its only
+   dismissal control. Do not show a retry button; the recruiter retries with **Find Matches**. Keep
+   the titled result region hidden after a failed request.
+   Render each qualifying candidate as a separate light-gray rounded card. Align the un-underlined
+   candidate link at the left and a rounded percentage badge at the right of the same row. Use
+   green, yellow, and orange badge backgrounds for percentages `>=80`, `>=70`, and `>=60`; results
+   below 60 are filtered out before rendering.
    Add an accessible Matching Candidates toggle that collapses/expands only the result content,
    leaving the title and toggle visible, and reflects its state with `aria-expanded` and
    `aria-controls`.
@@ -240,8 +244,9 @@ Extend the Open Positions experience in `static/app.js` and `static/index.html`:
    panel with an animated decorative gear. Keep the message out of the bottom of the Open Positions
    panel, announce it through a live region, and hide the overlay when the request settles.
 5. Selecting a result opens a dedicated match-details view. Fetch
-   `GET /api/candidates/{candidate.id}` and render the Feature 04 details and experiences together
-   with that result's explanation. Keep the result array in frontend state. A **Back to results**
+   `GET /api/candidates/{candidate.id}` and render the Feature 04 details, certifications, and
+   experiences together with that result's explanation. Keep the result array in frontend state. A
+   **Back to results**
    action returns to the existing ranking without sending another request.
 6. If selection or position changes while a request is in flight, use a request-generation/selected
    position guard and ignore stale responses. Selecting a different candidate while details load
@@ -260,7 +265,8 @@ Extend the Open Positions experience in `static/app.js` and `static/index.html`:
 
 Use semantic buttons/list markup and live regions for loading, empty, and error states. Preserve
 keyboard operation. Existing candidate details rendering conventions (text nodes, empty-value
-placeholder, and empty-experience message) apply to the match-details view.
+placeholder, “No reported certifications.”, and empty-experience message) apply to the
+match-details view.
 
 ## 7. Logging, Error Handling, and Privacy
 
@@ -281,13 +287,13 @@ placeholder, and empty-experience message) apply to the match-details view.
 |----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | AC01–AC02            | Controller/service tests verify selected position ID, missing-position response, and no retrieval for a missing position; UI tests verify selected-only action placement after Delete and exact `#198754` color. |
 | AC03                 | Retriever and service tests verify semantic-only retrieval, duplicate profile/experience hit deduplication, MongoDB resolution, and ignored Qdrant score/order data.                    |
-| AC04, AC12–AC14       | Prompt/validator tests verify evidence instructions and valid percentage bounds; UI tests verify score/link layout, card styling, threshold colors, accessible result collapse with its header retained, details-title/button alignment and visibility, list title, and typography. |
+| AC04, AC12–AC14, AC16 | Prompt/validator/aggregator tests verify evidence instructions, valid percentage bounds, below-60 omission, empty output when all candidates are below 60, and contiguous ranks; UI tests verify score/link layout, card styling, threshold colors, accessible result collapse with its header retained, details-title/button alignment and visibility, list title, and typography. |
 | AC05                 | Configuration/service/ranker/aggregator tests verify limits, chunking, Virtual Threads, joins, ordering independent of percentages, and truncation.                                        |
 | AC06                 | Configuration tests verify zero, negative, non-integer, and valid values/defaults.                                                                                                      |
-| AC07, AC15           | Service/UI tests verify empty successful results, no LLM call for an empty pool, modal presentation, X dismissal, and blocked backdrop/Escape dismissal.                                |
+| AC07, AC15           | Service/UI tests verify empty successful results, including all candidates below 60, no LLM call for an empty pool, hidden results region, centered red modal presentation without gear/retry, X dismissal, and blocked backdrop/Escape dismissal. |
 | AC08                 | UI tests verify loading and clearing stale results on position change.                                                                                                                  |
 | AC09                 | UI tests verify candidate detail loading, explanation association, back navigation, and preserved results.                                                                              |
-| AC10                 | Controller/service/UI tests verify Qdrant, MongoDB, LLM, malformed-output, and worker failures return no partial/stale results with a retry action.                                     |
+| AC10                 | Controller/service/UI tests verify Qdrant, MongoDB, LLM, malformed-output, and worker failures return no partial/stale results and can be retried through **Find Matches**. |
 | AC11                 | API and log-capture tests verify read-only data flow and absence of candidate, position, prompt, response, and vector content.                                                          |
 
 ## 9. Design Boundaries

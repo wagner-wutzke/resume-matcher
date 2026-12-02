@@ -27,13 +27,30 @@ class ExperienceDurationCalculatorTest {
     assertEquals("1 year and 0 months", calculate("2020 to 2021"));
     assertEquals("1 year and 0 months", calculate("2020 until 2021"));
     assertEquals("6 years and 0 months", calculate("2020 to Present"));
+    assertEquals("14 years and 0 months", calculate("2020 to 2034"));
   }
 
   @Test
   void shouldCalculateElapsedMonthsForMonthPrecisionDates() {
     assertEquals("1 year and 0 months", calculate("January 2020 - January 2021"));
     assertEquals("1 year and 5 months", calculate("03/2020 to 08/2021"));
+    assertEquals("1 year and 5 months", calculate("03 - 2020 to 08 - 2021"));
+    assertEquals("0 years and 11 months", calculate("01/2020 to 12/2020"));
+    assertEquals("0 years and 0 months", calculate("13/2020 to 12/2021"));
     assertEquals("6 years and 3 months", calculate("Mar 2020 – Present"));
+    assertEquals("1 year and 4 months", calculate("2025-01 to 2026-05"));
+    assertEquals("1 year and 4 months", calculate("2025-01 - 2026-05"));
+  }
+
+  @Test
+  void shouldMatchEveryNumericMonthFrom01Through12InMonthRanges() {
+    for (int month = 1; month <= 12; month++) {
+      String monthValue = "%02d".formatted(month);
+      assertEquals(
+          "1 year and 0 months",
+          calculate(monthValue + "/2020 to " + monthValue + "/2021"),
+          "Expected numeric month " + monthValue + " to match");
+    }
   }
 
   @Test
@@ -48,6 +65,20 @@ class ExperienceDurationCalculatorTest {
     assertEquals("0 years and 0 months", calculate("unknown dates"));
     assertEquals("0 years and 0 months", calculate("2022 - 2020"));
     assertEquals("0 years and 0 months", calculator.calculate(List.of()));
+  }
+
+  @Test
+  void shouldUseExplicitResumeTotalWhenExperiencePeriodsAreUnusable() {
+    assertEquals(
+        "8 years",
+        calculator.calculate(List.of(experience("dates not provided")), "8 years"));
+  }
+
+  @Test
+  void shouldPreferDateCalculationWhenUsablePeriodsExist() {
+    assertEquals(
+        "2 years and 0 months",
+        calculator.calculate(List.of(experience("2020 - 2022")), "8 years"));
   }
 
   private String calculate(String period) {

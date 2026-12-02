@@ -40,9 +40,10 @@
   (**BR04, FR04, NFR04, AC05, AC10**).
 - [x] **Task 2.3 — Aggregate chunk ranks and apply the result limit:** Normalize each chunk's ordinal
   ranks linearly by relative position (first `1`, last `0`, one-candidate chunk `1`), sort by
-  descending normalized rank and candidate ID ascending for ties, assign contiguous final ranks, and
-  return no more than `max-results`. Add tests for normalization, varying chunk sizes, ties,
-  deterministic ordering, and truncation (**BR04, BR06, FR04–FR05, AC04–AC05**).
+  descending normalized rank and candidate ID ascending for ties, filter scores below 60, assign
+  contiguous final ranks, and return no more than `max-results`. Add tests for normalization,
+  varying chunk sizes, ties, deterministic ordering, cutoff boundaries, all-below-cutoff empty
+  results, and truncation (**BR04, BR06, BR11, FR04–FR05, AC04–AC05, AC16**).
 
 ## Phase 3: Match API and Failure Handling
 
@@ -66,7 +67,8 @@
 
 - [x] **Task 4.1 — Add accessible matching controls and result states:** Extend the Open Positions
   panel with a selected-position-only **Find Matches** action, loading/status/error/empty regions,
-  retry action, result list, and match-details view/back controls. Preserve current position and
+  result list, and match-details view/back controls. Retry matching through **Find Matches** without
+  a separate retry button. Preserve current position and
   Candidates tab behavior. Add focused markup/accessibility verification (**FR06–FR08, NFR03,
   AC02, AC07–AC10**).
 - [x] **Task 4.2 — Request and render ranked matches:** Call the matching endpoint for the selected
@@ -75,12 +77,14 @@
   keep the titled result list hidden until the request completes successfully, use the Job
   Description details typography, title the list **Matching Candidates**, collapse Job Offer
   Details after successful results load with an accessible expand/collapse control, clear
-  stale results on position changes or new requests, and handle empty and retryable error states.
+  stale results on position changes or new requests, filter out scores below 60, and handle empty
+  and error states without a separate retry button. Keep the results region hidden when the empty
+  results modal is shown.
   Guard against stale asynchronous responses. Add UI behavior tests (**BR08, FR06, FR08, AC01–AC02,
   AC04, AC07–AC08, AC10–AC12**).
 - [x] **Task 4.3 — Show candidate match details and return to results:** Fetch details from the
   existing `/api/candidates/{id}` endpoint, associate the returned details with the selected match
-  explanation and position, render structured fields and experiences, and return to the preserved
+  explanation and position, render structured fields, certifications, and experiences, and return to the preserved
   result list without rerunning the match request. Add tests for successful detail rendering, missing
   candidate/detail failure, stale response protection, and back navigation (**BR09, FR07, AC09,
   AC11**).
@@ -135,10 +139,12 @@
   successful response. Match the Job Description details typography and provide an accessible
   control that collapses Job Offer Details after successful matching and expands it on request. Keep
   the result region hidden after failures and keep the details panel expanded during loading and
-  failures. Add focused UI tests (**FR06, AC12**).
+  failures. Empty results use a centered red modal with no gear; failures are retried through
+  **Find Matches** without a separate retry button. Add focused UI tests (**FR06, AC12, AC15**).
 - [ ] **Task 7.3 — Style and collapse individual matching results:** Render each match in a light-gray
-  rounded card; align its candidate link and score badge on one line; remove link underlining; apply
-  the specified green/yellow/orange/red score thresholds; and add an accessible collapse control for
+  rounded card; align its candidate link and score badge on one line; remove link underlining; omit
+  candidates below 60 and apply the green/yellow/orange score thresholds to the remaining results;
+  add an accessible collapse control for
   the Matching Candidates content. Add UI checks for layout semantics, percentage boundaries,
   color classes, and expanded/collapsed state (**FR06, AC13**).
 - [ ] **Task 7.4 — Style and align the Job Offer Details toggle:** Render the existing
@@ -156,4 +162,4 @@
 
 ## Phase 8: Empty Results Modal
 
-- [x] **Task 8.1 — Show successful empty results in a dismissible modal:** Add a dedicated empty-results modal with the no-candidates message and a top-right X button. Prevent dismissal by backdrop and Escape, show it only after a successful empty response, and keep the retry action for failed searches. Update focused frontend tests for presentation and dismissal behavior (**FR06, FR08, AC07, AC15**).
+- [x] **Task 8.1 — Show successful empty results in a dismissible modal:** Add a dedicated empty-results modal with the centered red no-candidates message and a top-right X button. Keep the modal free of a gear indicator; prevent dismissal by backdrop and Escape, show it only after a successful empty response (including when all candidates score below 60), and retry failures through **Find Matches** without a separate retry button. Update focused frontend tests for presentation and dismissal behavior (**FR06, FR08, AC07, AC15–AC16**).

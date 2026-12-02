@@ -88,6 +88,7 @@ Successful response shape:
   "skills": "Java, Spring",
   "allocation": "Remote",
   "yearsOfExperience": "5 years and 0 months",
+  "certifications": ["AWS Certified Developer"],
   "experiences": [
     {
       "title": "Software Engineer",
@@ -133,7 +134,8 @@ is required.
 4. Selecting an entry marks it selected, clears the previous detail content, displays a detail
    loading state, and requests `/api/candidates/{id}`.
 5. Render the response in the existing right-hand details panel. Show scalar values as an em dash
-   when empty and show a clear empty-experiences message when `experiences` is empty.
+   when empty; show “No reported certifications.” when `certifications` is empty and a clear
+   empty-experiences message when `experiences` is empty.
 6. Use previous/next controls to fetch the adjacent page. Disable previous on page `0` and next on
    the last page. Clear the current selection and details when changing pages.
 7. Use a selected-ID guard when resolving asynchronous detail requests. If the user changes
@@ -167,10 +169,10 @@ has a fine gray horizontal separator below it.
 |----------------------|----------------------------------------------------------------------------------------------------------------|
 | AC01                 | Controller/service/repository tests verify first-page summary fields, ordering, and a bounded result; UI tests verify the `[name] - [position]` label and separator. |
 | AC02                 | Repository and controller tests verify 15-record pages, page metadata, boundaries, and bounded responses.      |
-| AC03                 | UI test verifies selection, ID-based details loading, and fields/experience rendering.                         |
+| AC03                 | UI test verifies selection, ID-based details loading, and fields/certification/experience rendering.            |
 | AC04                 | UI test selects two entries and verifies the second selection replaces the first details.                      |
 | AC05                 | Empty Mongo result and UI test verify empty state, zero pages, hidden controls, and no details.                |
-| AC06                 | UI tests cover missing scalar placeholders and an empty experience list.                                       |
+| AC06                 | UI tests cover missing scalar placeholders, empty certification lists, and empty experience lists.             |
 | AC07                 | Controller/UI tests verify `503`, safe message, retry action, and continued Open Positions use.                |
 | AC08                 | UI test verifies detail failure state and ignores stale details after selection changes.                       |
 | AC09                 | Controller and UI tests verify `404`, cleared selection, and current-page refresh.                             |

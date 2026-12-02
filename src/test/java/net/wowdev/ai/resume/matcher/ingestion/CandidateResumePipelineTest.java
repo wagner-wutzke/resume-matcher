@@ -37,7 +37,8 @@ class CandidateResumePipelineTest {
     when(cleaner.clean("raw text")).thenReturn("clean text");
     when(extractor.extract("clean text")).thenReturn("structured JSON");
     when(validator.validate("structured JSON")).thenReturn(candidate);
-    when(calculator.calculate(candidate.experiences())).thenReturn("2 years and 0 months");
+    when(calculator.calculate(candidate.experiences(), candidate.yearsOfExperience()))
+        .thenReturn("2 years and 0 months");
     CandidateResumePipeline pipeline =
         new CandidateResumePipeline(readiness, pdf, cleaner, extractor, validator, calculator);
     Logger logger = (Logger) LoggerFactory.getLogger(ResumeIngestionStageLogger.class);
@@ -88,7 +89,8 @@ class CandidateResumePipelineTest {
     when(cleaner.clean(" raw text ")).thenReturn("clean text");
     when(extractor.extract("clean text")).thenReturn("structured JSON");
     when(validator.validate("structured JSON")).thenReturn(candidate);
-    when(calculator.calculate(candidate.experiences())).thenReturn("2 years and 0 months");
+    when(calculator.calculate(candidate.experiences(), candidate.yearsOfExperience()))
+        .thenReturn("2 years and 0 months");
     CandidateResumePipeline pipeline =
         new CandidateResumePipeline(readiness, pdf, cleaner, extractor, validator, calculator);
 
@@ -101,7 +103,7 @@ class CandidateResumePipelineTest {
     order.verify(cleaner).clean(" raw text ");
     order.verify(extractor).extract("clean text");
     order.verify(validator).validate("structured JSON");
-    order.verify(calculator).calculate(candidate.experiences());
+    order.verify(calculator).calculate(candidate.experiences(), candidate.yearsOfExperience());
   }
 
   @Test
