@@ -20,7 +20,7 @@ class CandidatePoolResolverTest {
   private final CandidateRepository candidateRepository = mock(CandidateRepository.class);
   private final CandidatePoolResolver resolver =
       new CandidatePoolResolver(
-          candidateRepository, new CandidateMatchingProperties("10", "2", "10"));
+          candidateRepository, new CandidateMatchingProperties("10", "2", "10", "60"));
 
   @Test
   void shouldNormalizeAndDeduplicateEmailsBeforeResolving() {

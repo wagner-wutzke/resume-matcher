@@ -19,7 +19,7 @@ spring:
     vectorstore:
       type: qdrant
       qdrant:
-        initialize-schema: true
+        initialize-schema: false
         host: ${QDRANT_HOST:localhost}
         collection-name: ${QDRANT_COLLECTION:candidate-resumes}
         port: ${QDRANT_PORT:6334}
@@ -79,6 +79,12 @@ candidate:
     chunk-size: 10
     pool-cap: 20
     max-results: 10
+    minimum-match-percentage: 60
+    rubric-weights:
+      required-skills: 35
+      years-of-experience: 15
+      professional-experience: 30
+      certifications: 20
 resume:
   ingestion:
     enabled: ${RESUME_INGESTION_ENABLED:true}

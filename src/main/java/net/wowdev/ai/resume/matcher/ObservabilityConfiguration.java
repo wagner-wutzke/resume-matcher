@@ -88,5 +88,4 @@ public class ObservabilityConfiguration {
     }
     return false;
   }
-
 }

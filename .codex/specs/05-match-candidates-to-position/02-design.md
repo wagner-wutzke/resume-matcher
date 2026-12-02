@@ -9,7 +9,7 @@
 Extend the existing Spring MVC application and static SPA. A match request loads the selected
 persisted job offer, searches candidate profile and experience embeddings through the configured
 Qdrant-backed Spring AI `VectorStore`, resolves retrieved candidate emails to MongoDB records, and
-uses the configured `ChatModel` to rank bounded candidate chunks in parallel. Matching is
+uses a Spring AI `ChatClient` with typed structured output to rank bounded candidate chunks in parallel. Matching is
 request-scoped; it does not persist results or modify candidates, job offers, or embeddings.
 
 Qdrant is used as a semantic retriever only. Do not request or consume similarity scores, and do not
@@ -25,7 +25,7 @@ repository, DTO, and scoped exception-handler structure.
 | `CandidateMatchService`            | Load the offer, coordinate retrieval, candidate resolution, chunk ranking, aggregation, and response creation.                                                                                                      |
 | `CandidateSemanticRetriever`       | Abstract semantic candidate-vector retrieval from the Qdrant adapter.                                                                                                                                               |
 | `QdrantCandidateSemanticRetriever` | Query the configured Qdrant `VectorStore` for candidate profile and experience documents. Read only the normalized email metadata needed for candidate resolution; do not use similarity scores or result ordering. |
-| `CandidateMatchRanker`             | Rank one chunk with the configured `ChatModel` and validate the structured response.                                                                                                                                |
+| `CandidateMatchRanker`             | Rank one chunk with `ChatClient` and deserialize the structured response into typed ranking data.                                                                                                                   |
 | `CandidateRepository`              | Resolve retrieved candidate emails and load candidate records, including certifications, by ID for details.                                                                                                           |
 | `JobOfferRepository`               | Load the current selected position by its persisted ID.                                                                                                                                                             |
 | Match DTOs                         | Return position ID, ordered candidate summaries, ordinal rank, and explanation without vector or prompt data.                                                                                                       |
@@ -168,21 +168,16 @@ display only and must not affect the candidate's ordinal rank or any cross-chunk
 Explanations must cite supporting evidence and gaps grounded in the supplied structured data.
 Missing candidate data is unknown, not proof of a gap.
 
-### 5.2 Parallel execution and validation
+### 5.2 Parallel execution and structured output
 
 Create one Java Virtual Thread per chunk for the duration of a match request. Submit all chunk calls
 and wait for all of them before producing a response. Use Java 21 virtual-thread executor APIs; do
 not create a permanent thread per candidate or run one LLM request per candidate.
 
-For each chunk response, validate that it is parseable and that:
-
-- Every candidate ID from the chunk appears exactly once.
-- No ID outside that chunk appears.
-- Ranks are unique, contiguous, and one-based within that chunk.
-- Every item contains an integer `matchPercentage` in the inclusive range 0–100. Reject missing,
-  non-integer, or out-of-range values.
-- Every candidate has a non-empty explanation.
-- The response contains no extra candidate entries.
+Use `ChatClient` typed structured output to deserialize each response into the `items` response
+shape. The prompt defines the item fields and matching constraints; the typed result maps into the
+application's chunk ranking model without a separate response validator. The application assigns
+final ranks only after global aggregation.
 
 Any invalid response or worker failure fails the entire match request. Cancel outstanding work where
 possible, discard all partial chunk results, and return the controlled matching error. Never expose
@@ -221,22 +216,26 @@ Extend the Open Positions experience in `static/app.js` and `static/index.html`:
    send `POST /api/job-offers/{selectedPosition.id}/matches`. Prevent duplicate submissions while
    that request is pending.
 4. On success, render results in their existing ordinal rank order without showing list-number
-   markers. Each entry heading is a keyboard-accessible link-style button labeled
-   `Candidate Name - Position - 85% match`; it opens that candidate's current match-details view.
+   markers. Each entry heading is a keyboard-accessible link-style button for the candidate name
+   and position, with a right-aligned score badge labeled `weightedTotalScore% match`; it opens
+   that candidate's current match-details view.
    Keep the titled result region hidden before the request and during loading. Reveal it only after a
    successful response completes. Title the list **Matching Candidates**. Use the same 14px body
    typography and text color as the Job Description details field for result headings and
-   explanations. Render all values as text, not HTML. The percentage is display-only and does not
-   alter order. Omit results below 60% before assigning final contiguous ranks. If the resulting
+   explanations. Render all values as text, not HTML. The displayed score is `weightedTotalScore`;
+   color the badge by `matchPercentage` using green, yellow, and orange backgrounds for `>=80`,
+   `>=70`, and `>=60`. `matchPercentage` remains display-only for ordering. Omit results below 60%
+   before assigning final contiguous ranks. If the resulting
    `items` array is empty, keep the titled result region hidden and show “No matching candidates
    found.” centered in red in a dedicated modal. The modal contains no gear; configure a static
    backdrop and keyboard dismissal disabled, with a small X button as its only
    dismissal control. Do not show a retry button; the recruiter retries with **Find Matches**. Keep
    the titled result region hidden after a failed request.
    Render each qualifying candidate as a separate light-gray rounded card. Align the un-underlined
-   candidate link at the left and a rounded percentage badge at the right of the same row. Use
-   green, yellow, and orange badge backgrounds for percentages `>=80`, `>=70`, and `>=60`; results
-   below 60 are filtered out before rendering.
+   candidate link at the left and a rounded weighted-total badge at the right of the same row. Use
+   `matchPercentage` to choose green, yellow, and orange badge backgrounds at `>=80`, `>=70`, and
+   `>=60`; do not display the separate `matchPercentage` value. Results below 60 are filtered out
+   before rendering.
    Add an accessible Matching Candidates toggle that collapses/expands only the result content,
    leaving the title and toggle visible, and reflects its state with `aria-expanded` and
    `aria-controls`.
@@ -304,5 +303,5 @@ match-details view.
 - Do not add candidate management endpoints or change the existing candidate summary/detail
   contracts.
 - Do not add authentication or authorization behavior.
-- Keep all behavior traceable to `01-requirements.md`; the ranking prompt and output validator must
-  not invent additional eligibility rules.
+- Keep all behavior traceable to `01-requirements.md`; the ranking prompt must not invent additional
+  eligibility rules.

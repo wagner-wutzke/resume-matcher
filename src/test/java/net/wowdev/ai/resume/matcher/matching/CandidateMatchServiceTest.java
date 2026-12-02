@@ -3,15 +3,19 @@ package net.wowdev.ai.resume.matcher.matching;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import net.wowdev.ai.resume.matcher.dto.CandidateMatchRequest;
 import net.wowdev.ai.resume.matcher.dto.CandidateMatchResponse;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.JobOffer;
@@ -29,13 +33,18 @@ class CandidateMatchServiceTest {
   private final CandidateRepository candidateRepository = mock(CandidateRepository.class);
   private final CandidateMatchRanker ranker = mock(CandidateMatchRanker.class);
   private final CandidateMatchingProperties properties =
-      new CandidateMatchingProperties("10", "50", "10");
+      new CandidateMatchingProperties("10", "50", "10", "60");
   private final CandidatePoolResolver poolResolver =
       new CandidatePoolResolver(candidateRepository, properties);
   private final CandidateMatchAggregator aggregator = new CandidateMatchAggregator(properties);
   private final CandidateMatchService service =
       new CandidateMatchService(
-          jobOfferRepository, semanticRetriever, poolResolver, ranker, aggregator);
+          jobOfferRepository,
+          semanticRetriever,
+          poolResolver,
+          ranker,
+          aggregator,
+          new RubricWeightsResolver());
 
   @Test
   void shouldLoadPositionRetrieveResolveRankAggregateAndReturnSummaries() {
@@ -46,24 +55,24 @@ class CandidateMatchServiceTest {
         .thenReturn(Set.of("candidate@example.com"));
     when(candidateRepository.findByEmail("candidate@example.com"))
         .thenReturn(Optional.of(candidate));
-    when(ranker.rankChunks(position, List.of(candidate)))
-        .thenReturn(
-            List.of(
-                List.of(
-                    new CandidateChunkRanking(
-                        "candidate-1", 1, 85, "Evidence: Java. Gaps: none."))));
+    when(ranker.rankChunks(eq(position), eq(List.of(candidate)), any(RubricWeights.class)))
+        .thenReturn(List.of(List.of(ranking("candidate-1", 85, "Evidence: Java. Gaps: none."))));
 
-    CandidateMatchResponse response = service.findMatches("position-1");
+    CandidateMatchResponse response = service.findMatches("position-1", null);
 
     assertThat(response.positionId()).isEqualTo("position-1");
     assertThat(response.items()).hasSize(1);
     assertThat(response.items().getFirst().rank()).isEqualTo(1);
     assertThat(response.items().getFirst().matchPercentage()).isEqualTo(85);
+    assertThat(response.items().getFirst().weightedTotalScore()).isEqualByComparingTo("100.0");
+    assertThat(response.items().getFirst().rubricBreakdown().requiredSkills().weight())
+        .isEqualByComparingTo("40");
     assertThat(response.items().getFirst().candidate().id()).isEqualTo("candidate-1");
     assertThat(response.items().getFirst().explanation()).isEqualTo("Evidence: Java. Gaps: none.");
     verify(semanticRetriever)
         .retrieveCandidateEmails(
             "Software Engineer Example Co. Build backend services Java and Spring 5 Remote Full-time");
+    verify(ranker).rankChunks(position, List.of(candidate), defaultWeights());
     verify(candidateRepository, never()).replaceByEmail(any());
     verify(candidateRepository, never()).deleteByEmail(any());
     verify(jobOfferRepository, never()).save(any());
@@ -75,7 +84,7 @@ class CandidateMatchServiceTest {
     when(jobOfferRepository.findById("position-1")).thenReturn(Optional.of(position()));
     when(semanticRetriever.retrieveCandidateEmails(any())).thenReturn(Set.of());
 
-    CandidateMatchResponse response = service.findMatches("position-1");
+    CandidateMatchResponse response = service.findMatches("position-1", null);
 
     assertThat(response.items()).isEmpty();
     verifyNoInteractions(ranker);
@@ -85,7 +94,7 @@ class CandidateMatchServiceTest {
   void shouldFailNotFoundBeforeRetrievalWhenPositionIsMissing() {
     when(jobOfferRepository.findById("missing")).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service.findMatches("missing"))
+    assertThatThrownBy(() -> service.findMatches("missing", null))
         .isInstanceOf(JobOfferNotFoundException.class);
 
     verifyNoInteractions(semanticRetriever, candidateRepository, ranker);
@@ -96,7 +105,7 @@ class CandidateMatchServiceTest {
     when(jobOfferRepository.findById("position-1"))
         .thenThrow(new DataAccessResourceFailureException("database unavailable"));
 
-    assertThatThrownBy(() -> service.findMatches("position-1"))
+    assertThatThrownBy(() -> service.findMatches("position-1", null))
         .isInstanceOf(CandidateMatchingUnavailableException.class)
         .hasMessage("Candidate matching is unavailable");
 
@@ -109,7 +118,7 @@ class CandidateMatchServiceTest {
     when(semanticRetriever.retrieveCandidateEmails(any()))
         .thenThrow(new IllegalStateException("provider detail"));
 
-    assertThatThrownBy(() -> service.findMatches("position-1"))
+    assertThatThrownBy(() -> service.findMatches("position-1", null))
         .isInstanceOf(CandidateMatchingUnavailableException.class)
         .hasMessage("Candidate matching is unavailable");
   }
@@ -122,7 +131,7 @@ class CandidateMatchServiceTest {
     when(candidateRepository.findByEmail("candidate@example.com"))
         .thenThrow(new DataAccessResourceFailureException("database unavailable"));
 
-    assertThatThrownBy(() -> service.findMatches("position-1"))
+    assertThatThrownBy(() -> service.findMatches("position-1", null))
         .isInstanceOf(CandidateMatchingUnavailableException.class)
         .hasMessage("Candidate matching is unavailable");
 
@@ -138,12 +147,37 @@ class CandidateMatchServiceTest {
         .thenReturn(Set.of("candidate@example.com"));
     when(candidateRepository.findByEmail("candidate@example.com"))
         .thenReturn(Optional.of(candidate));
-    when(ranker.rankChunks(position, List.of(candidate)))
+    when(ranker.rankChunks(eq(position), eq(List.of(candidate)), any(RubricWeights.class)))
         .thenThrow(new CandidateChunkRankingException());
 
-    assertThatThrownBy(() -> service.findMatches("position-1"))
+    assertThatThrownBy(() -> service.findMatches("position-1", null))
         .isInstanceOf(CandidateMatchingUnavailableException.class)
         .hasMessage("Candidate matching is unavailable");
+  }
+
+  @Test
+  void shouldRejectInvalidWeightsBeforeCandidateRetrieval() {
+    when(jobOfferRepository.findById("position-1")).thenReturn(Optional.of(position()));
+    Map<String, BigDecimal> invalidWeights = Map.of("requiredSkills", new BigDecimal("100"));
+
+    assertThatThrownBy(
+            () -> service.findMatches("position-1", new CandidateMatchRequest(invalidWeights)))
+        .isInstanceOf(InvalidRubricWeightsException.class);
+
+    verifyNoInteractions(semanticRetriever, candidateRepository, ranker);
+  }
+
+  @Test
+  void shouldReturnPositionNotFoundBeforeValidatingWeights() {
+    when(jobOfferRepository.findById("missing")).thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () ->
+                service.findMatches(
+                    "missing", new CandidateMatchRequest(Map.of("unknown", BigDecimal.ONE))))
+        .isInstanceOf(JobOfferNotFoundException.class);
+
+    verifyNoInteractions(semanticRetriever, candidateRepository, ranker);
   }
 
   private JobOffer position() {
@@ -171,5 +205,28 @@ class CandidateMatchServiceTest {
         "Remote",
         "5 years and 0 months",
         List.of());
+  }
+
+  private RubricWeights defaultWeights() {
+    return new RubricWeights(
+        new BigDecimal("40"), new BigDecimal("15"), new BigDecimal("30"), new BigDecimal("15"));
+  }
+
+  private CandidateChunkRanking ranking(
+      String candidateId, int matchPercentage, String explanation) {
+    RubricBreakdown breakdown =
+        new RubricBreakdown(
+            new RubricCriterionScore(new BigDecimal("40"), 5, new BigDecimal("40.0"), "Java"),
+            new RubricCriterionScore(new BigDecimal("15"), 5, new BigDecimal("15.0"), "Experience"),
+            new RubricCriterionScore(
+                new BigDecimal("30"), 5, new BigDecimal("30.0"), "Work history"),
+            new RubricCriterionScore(
+                new BigDecimal("15"), 5, new BigDecimal("15.0"), "Certification"));
+    return new CandidateChunkRanking(
+        candidateId,
+        1,
+        matchPercentage,
+        explanation,
+        new CandidateRubricScore(new BigDecimal("100.0"), breakdown));
   }
 }

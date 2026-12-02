@@ -310,15 +310,36 @@ body {
 }
 
 .match-loading-panel {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 14px;
+  text-align: center;
   min-width: min(320px, 100%);
-  padding: 22px 26px;
+  padding: 42px 32px 28px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 12px 36px rgb(20 38 74 / 22%);
+  color: var(--ink);
+}
+
+.match-loading-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.match-loading-close:hover,
+.match-loading-close:focus-visible {
   color: var(--ink);
 }
 
@@ -337,6 +358,11 @@ body {
 
 .match-loading-gear.is-stopped {
   animation: none;
+}
+
+.match-loading-panel.is-error p {
+  color: #dc3545;
+  font-weight: 700;
 }
 
 .match-empty-modal-body {
@@ -435,6 +461,39 @@ body {
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
+}
+
+.match-score-summary {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.match-rubric-criterion {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f1f3f5;
+}
+
+.match-rubric-criterion h4 {
+  margin-bottom: 8px;
+}
+
+.match-rubric-fields {
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.match-rubric-fields dt {
+  font-weight: 600;
+}
+
+.match-rubric-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .match-score-green {

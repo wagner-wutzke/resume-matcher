@@ -31,9 +31,9 @@ public class CandidateMatchPromptBuilder {
     }
   }
 
-  public String build(JobOffer position, List<Candidate> candidates) {
+  public String build(JobOffer position, List<Candidate> candidates, RubricWeights rubricWeights) {
     ObjectNode context = objectMapper.createObjectNode();
-    context.set("position", positionNode(position));
+    context.set("position", positionNode(position, rubricWeights));
     context.set("candidates", candidateNodes(candidates));
     try {
       return instructions + "\n\nRanking input:\n" + objectMapper.writeValueAsString(context);
@@ -42,7 +42,7 @@ public class CandidateMatchPromptBuilder {
     }
   }
 
-  private ObjectNode positionNode(JobOffer position) {
+  private ObjectNode positionNode(JobOffer position, RubricWeights rubricWeights) {
     ObjectNode node = objectMapper.createObjectNode();
     node.put("jobTitle", valueOrEmpty(position.jobTitle()));
     node.put("company", valueOrEmpty(position.company()));
@@ -55,6 +55,12 @@ public class CandidateMatchPromptBuilder {
     }
     node.put("location", valueOrEmpty(position.location()));
     node.put("allocation", valueOrEmpty(position.allocation()));
+    ObjectNode weights = objectMapper.createObjectNode();
+    weights.put("requiredSkills", rubricWeights.requiredSkills());
+    weights.put("yearsOfExperience", rubricWeights.yearsOfExperience());
+    weights.put("professionalExperience", rubricWeights.professionalExperience());
+    weights.put("certifications", rubricWeights.certifications());
+    node.set("criterionWeights", weights);
     return node;
   }
 

@@ -101,7 +101,7 @@ class ResumeIngestionPropertiesTest {
   @Test
   void shouldFailWhenResultDirectoryCannotBeCreated() throws Exception {
     Path input = Files.createDirectory(temporaryDirectory.resolve("incoming"));
-    Files.writeString(temporaryDirectory.resolve("handled"), "blocks directory creation");
+    Files.writeString(input.resolve("handled"), "blocks directory creation");
 
     ResumeIngestionProperties properties =
         new ResumeIngestionProperties(input.toString(), "PT2S", "PT5S");
