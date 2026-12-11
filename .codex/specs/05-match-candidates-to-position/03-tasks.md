@@ -1,5 +1,8 @@
 # Task List: Match Candidates to an Open Position
 
+> The percentage field/cutoff tasks record the original implementation. Feature 08 later removed
+> that field and cutoff; weighted total now drives ordering, display, and badge color.
+
 - **Status:** [ ] Draft | [ ] Ready | [x] Active | [ ] Paused | [ ] Completed
 - **Target Agent:** @engineer
 - **Validation Agent:** @reviewer
@@ -48,7 +51,8 @@
 ## Phase 3: Match API and Failure Handling
 
 - [x] **Task 3.1 — Implement the match orchestration service:** Load the current persisted position;
-  build the semantic query from all BR01 fields; coordinate retrieval, MongoDB resolution, chunk
+  build the semantic query from the nonblank title, job description, and required qualifications;
+  coordinate retrieval, MongoDB resolution, chunk
   ranking, global ordering, and result creation; return an empty result without invoking the LLM
   when the resolved pool is empty. Add service tests for each stage and read-only behavior (**BR01–
   BR08, FR02–FR05, AC01–AC08, AC11**).
@@ -58,10 +62,10 @@
   failures, leaving existing job-offer and candidate routes unchanged. Add MockMvc tests for success,
   empty results, not-found, and unavailable dependencies (**FR02, FR05, FR08, AC01–AC02, AC07,
   AC10–AC11**).
-- [x] **Task 3.3 — Add safe matching-stage logs:** Log stage, outcome, and sanitized failure category
-  only. Exclude candidate/position identifiers and values, emails, prompts, model responses, Qdrant
-  documents, and vector data. Add log-capture tests for success and failure paths (**BR10, NFR01,
-  NFR05, AC10–AC11**).
+- [x] **Task 3.3 — Add matching-stage logs:** Log stage, outcome, and sanitized failure category.
+  Also log the assembled semantic retrieval query after successful retrieval. Exclude candidate
+  identifiers and values, emails, prompts, model responses, Qdrant documents, and vector data. Add
+  log-capture tests for success and failure paths (**BR10, NFR01, NFR05, AC10–AC11**).
 
 ## Phase 4: Open Positions Matching UI
 

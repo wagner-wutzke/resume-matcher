@@ -8,8 +8,7 @@
 
 Extend Feature 05's existing match request, LLM chunk ranking, aggregation, response DTOs, and SPA
 views. Keep semantic retrieval, candidate resolution, chunk sizing, parallel Virtual Thread
-execution, the configurable `matchPercentage` cutoff (default 60%), and existing empty/error UI
-behavior. Replace chunk-local rank aggregation with application-calculated weighted totals and
+execution, and existing empty/error UI behavior. Replace chunk-local rank aggregation with application-calculated weighted totals and
 global deterministic sorting.
 
 The implementation has no rubric weights on `JobOffer`, no weight editor, and an empty-body match
@@ -25,8 +24,8 @@ weights selects the default set.
 | `CandidateMatchService`             | Loads `JobOffer`, retrieves candidate emails, resolves MongoDB candidates, ranks, aggregates.  | Resolve and validate effective weights before retrieval; pass them through ranking and aggregation.                         |
 | `CandidateMatchPromptBuilder`       | Serializes position and structured candidate fields into the prompt.                           | Include effective weights in position ranking input; continue omitting email, source resume, and vector data.               |
 | `CandidateMatchRanker`              | Splits candidates by configured chunk size and ranks chunks concurrently with Virtual Threads. | Keep execution model; deserialize the rubric response through `ChatClient` typed structured output.                          |
-| `CandidateMatchAggregator`          | Filters below 60%, merges normalized chunk-local ranks, assigns final ranks and result limit.  | Read the configured threshold, globally sort by rubric total and specified tie-breaks, assign contiguous ranks, then limit. |
-| Match DTOs                          | Return rank, percentage, candidate summary, and explanation.                                   | Add weighted total and four-criterion breakdown.                                                                            |
+| `CandidateMatchAggregator`          | Merges chunk results and assigns final ranks and result limit.                                   | Globally sort by rubric total and specified tie-breaks, assign contiguous ranks, then limit.                                 |
+| Match DTOs                          | Return rank, candidate summary, and explanation.                                                | Add weighted total and four-criterion breakdown.                                                                            |
 | `static/app.js` and `index.html`    | Render ranked results and match details, with safe text rendering.                             | Show weighted total and rubric evidence in the existing result/details views.                                               |
 
 `Candidate`, `JobOffer`, MongoDB repositories, Qdrant retrieval, candidate ingestion, and
@@ -40,19 +39,16 @@ Extend the existing `CandidateMatchingProperties` configuration, which currently
 
 | `application.yaml` key                                     | Default | Validation                                                                          | Meaning                                                          |
 |-------------------------------------------------------------|--------:|-------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| `candidate.matching.minimum-match-percentage`              |    `60` | Integer from `0` through `100`, inclusive. Invalid values fail application startup. | Minimum `matchPercentage` eligible for API results and display.  |
+| `candidate.matching.temperature`                           |     `0` | Number from `0` through `2`, inclusive. Invalid values fail application startup.   | Temperature applied to each OpenAI ranking chunk call.          |
+| `candidate.matching.top-p`                                  |     `1` | Number from `0` through `1`, inclusive. Invalid values fail application startup.   | Nucleus sampling value applied to each ranking chunk call.      |
+| `candidate.matching.seed`                                    | unset  | Optional integer; invalid values fail application startup.                         | Optional seed applied to each ranking chunk call.               |
 | `candidate.matching.rubric-weights.required-skills`         |    `35` | Non-negative decimal; all configured rubric weights must sum to `100`.              | Default required-skills weight when request weights are omitted. |
 | `candidate.matching.rubric-weights.years-of-experience`     |    `15` | Non-negative decimal; all configured rubric weights must sum to `100`.              | Default years-of-experience weight when request weights are omitted. |
 | `candidate.matching.rubric-weights.professional-experience` |    `30` | Non-negative decimal; all configured rubric weights must sum to `100`.              | Default professional-experience weight when request weights are omitted. |
 | `candidate.matching.rubric-weights.certifications`          |    `20` | Non-negative decimal; all configured rubric weights must sum to `100`.              | Default certifications weight when request weights are omitted.  |
 
 Set the defaults in `src/main/resources/application.yaml`. The resolver reads and validates the
-configured defaults when request weights are omitted. The aggregator reads the validated minimum
-percentage
-from `CandidateMatchingProperties` rather than using a hard-coded constant. A candidate exactly at
-the configured value is retained; a candidate below it is omitted. A value of `0` disables
-percentage-based omission and a value of `100` retains only candidates scored 100. The threshold
-continues to have no influence on score calculation or candidate ordering.
+configured defaults when request weights are omitted. The aggregator sorts by weighted total and configured tie-breaks, then applies the result limit.
 
 ## 3. Request and Effective Weights
 
@@ -101,8 +97,7 @@ Other position fields are supplementary context only.
 
 Update `prompts/rank-candidates.st` to request every candidate exactly once, with exactly these four
 criteria and an evidence citation per criterion. Missing evidence must produce raw score `0` and the
-exact citation `No evidence provided.` The model response contains candidate ID, integer
-`matchPercentage`, a rubric breakdown, and concise explanation. It does not assign a rank because
+exact citation `No evidence provided.` The model response contains candidate ID, a rubric breakdown, and concise explanation. It does not assign a rank because
 final rank is global and application-owned.
 
 Each criterion response contains `weight`, `rawScore`, `weightedScore`, and `citation`. The response
@@ -120,7 +115,7 @@ Use Spring AI `ChatClient` structured output to deserialize the required `items`
 ranking data. No separate response validator is required. The typed response contract includes the
 following item fields:
 
-- candidate ID, weighted total score, integer match percentage, rubric breakdown, and explanation;
+- candidate ID, weighted total score, rubric breakdown, and explanation;
 - one typed criterion score for each of the four required criteria, with weight, integer raw score,
   weighted score, and citation.
 
@@ -139,26 +134,22 @@ work where possible and return no partial results, preserving Feature 05 failure
 
 ## 6. Global Aggregation
 
-Update the aggregation input to associate each candidate with its validated rubric result,
-percentage, and explanation. Once every chunk completes:
+Update the aggregation input to associate each candidate with its validated rubric result and
+explanation. Once every chunk completes:
 
-1. Omit entries with `matchPercentage < minimum-match-percentage`; an entry exactly at the
-   configured minimum remains eligible. The application default is 60.
-2. Sort remaining entries by `weightedTotalScore` descending.
-3. Break exact totals by `requiredSkills.rawScore` descending, then
+1. Sort entries by `weightedTotalScore` descending.
+2. Break exact totals by `requiredSkills.rawScore` descending, then
    `yearsOfExperience.rawScore` descending, then candidate ID ascending lexical order.
-4. Assign contiguous one-based ranks after filtering and sorting.
-5. Apply the configured existing `max-results` limit after ranks are assigned in that order.
+3. Assign contiguous one-based ranks after sorting.
+4. Apply the configured existing `max-results` limit after ranks are assigned in that order.
 
-Do not use chunk-local ranks, retrieval ordering/scores, or `matchPercentage` to order or break
-ties.
-If retrieval resolves no candidates, skip the LLM and return the successful empty response. If all
-evaluated candidates are removed by the threshold, also return a successful empty response.
+Do not use chunk-local ranks or retrieval ordering/scores to order or break ties.
+If retrieval resolves no candidates, skip the LLM and return the successful empty response.
 
 ## 7. Match API Contract
 
 Keep `POST /api/job-offers/{positionId}/matches`, the `{positionId, items}` response envelope,
-candidate summary, rank, match percentage, and explanation. Extend each item with:
+candidate summary, rank, and explanation. Extend each item with:
 
 ```json
 {
@@ -202,12 +193,11 @@ Extend the existing match result renderer in `static/app.js` and the relevant ma
 and styles:
 
 - Show only `weightedTotalScore` in the right-aligned result badge, formatted as
-  `weightedTotalScore% match`. Use `matchPercentage` for the existing badge color thresholds and
-  minimum-match filter, but do not display it as a separate score.
+  `weightedTotalScore% match`. Base badge colors on `weightedTotalScore`.
 - In the candidate match-details view, render all four criteria with weight, raw score, weighted
   score, and citation, followed by the overall explanation.
 - Preserve result ordering, candidate navigation, empty-result modal,
-  error/retry behavior, and configured minimum-match filter.
+  and error/retry behavior.
 - Create all candidate-derived display values as text nodes or `textContent`; do not interpolate
   candidate fields, citations, or explanations as HTML.
 
@@ -225,7 +215,7 @@ and use defaults until a separate UI requirement exists.
 - Log only sanitized matching stage/outcome/failure category, following the existing Feature 05
   privacy boundary. Do not log candidate IDs or data, position text, request weights, prompts, or
   model output.
-- Preserve empty success when the candidate pool is empty or all candidates are filtered out.
+- Preserve empty success when the candidate pool is empty.
 
 ## 10. Verification Mapping
 
@@ -234,11 +224,11 @@ and use defaults until a separate UI requirement exists.
 | AC01–AC02           | Weight resolver tests cover no-body defaults, a valid supplied set, missing/extra keys, invalid values, and non-100 sums. Controller/service tests verify invalid weights fail before retrieval with a controlled response. |
 | AC03–AC04           | Prompt and ranker tests cover independent rubric fields, typed structured output, evidence citations, and the exact unknown sentinel.                                                                                                                                                       |
 | AC05                | Calculation tests verify one-decimal half-up criterion rounding, total calculation, bounds, and rejection of inconsistent model arithmetic.                                                                                                                                               |
-| AC06                | Aggregator tests cover global sorting across chunks, each tie-break, candidate ID fallback, contiguous ranks, and independence from percentage/retrieval/chunk order.                                                                                                                     |
-| AC07, AC13          | Configuration tests cover default, valid overrides, and invalid startup values. Aggregator tests cover integer percentages, below-minimum omission, inclusive boundary, and empty successful output when all candidates are filtered.                                                     |
-| AC08–AC09           | Validator tests cover complete exact schema and candidate coverage, malformed/incomplete/extra fields, bad scores/weights/citations/percentages, and inconsistent arithmetic; service tests verify no partial results.                                                                    |
+| AC06                | Aggregator tests cover global sorting across chunks, each tie-break, candidate ID fallback, contiguous ranks, and independence from retrieval/chunk order.                                                                                                                     |
+| AC07, AC13          | Configuration tests cover default, valid overrides, and invalid startup values. Aggregator tests cover weighted-total ordering, tie breaks, result limits, and empty successful output.                                                     |
+| AC08–AC09           | Validator tests cover complete exact schema and candidate coverage, malformed/incomplete/extra fields, bad scores/weights/citations, and inconsistent arithmetic; service tests verify no partial results.                                                                    |
 | AC10                | Controller/DTO serialization tests verify envelope and item fields, and absence of prohibited data.                                                                                                                                                                                       |
-| AC11                | Frontend tests verify the weighted total `% match` badge and four-criterion details render safely as text; badge colors continue to use `matchPercentage`.                                                                                                                                    |
+| AC11                | Frontend tests verify the weighted total `% match` badge and four-criterion details render safely as text; badge colors use `weightedTotalScore`.                                                                                                                                    |
 | AC12                | Controller/UI tests verify invalid weights and model/worker failures use generic error presentation without partial results, while the existing Find Matches retry remains available.                                                                                                     |
 
 ## 11. Design Boundaries
@@ -247,7 +237,5 @@ and use defaults until a separate UI requirement exists.
   candidate deduplication, or ingestion-derived experience.
 - Do not persist rubric configuration or results, add a rubric editor, or add new candidate
   eligibility rules.
-- Do not use match percentage as probability or ranking signal.
-- Keep the minimum match percentage application-configurable with the default and valid range
-  specified in `01-requirements.md`; do not hard-code 60 in the aggregator.
+- Do not add a separate match percentage field or cutoff; weighted total is the sole match score.
 - Do not change candidate or job-offer storage models for this feature.

@@ -477,7 +477,7 @@ function renderMatchResults(items) {
     setText(detailsButton, `${candidateValue(summary.fullname)} - ${candidateValue(summary.position)}`);
     detailsButton.addEventListener("click", () => loadMatchCandidateDetails(match));
     const scoreBadge = document.createElement("span");
-    scoreBadge.className = `match-score-badge ${matchScoreClass(match.matchPercentage)}`;
+    scoreBadge.className = `match-score-badge ${matchScoreClass(Number(match.weightedTotalScore))}`;
     setText(scoreBadge, `${candidateValue(match.weightedTotalScore)}% match`);
     heading.append(detailsButton);
     heading.append(scoreBadge);
@@ -510,7 +510,7 @@ function renderMatchCandidateDetails(candidate, match, position) {
   scoreSummary.className = "match-score-summary";
   setText(
     scoreSummary,
-    `Match percentage: ${candidateValue(match.matchPercentage)}% · Weighted total: ${candidateValue(match.weightedTotalScore)}/100`,
+    `Weighted total: ${candidateValue(match.weightedTotalScore)}/100`,
   );
   matchDetailsContent.append(scoreSummary);
 

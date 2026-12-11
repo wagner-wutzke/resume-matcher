@@ -22,13 +22,13 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 class CandidateMatchLoggingTest {
 
   @Test
-  void shouldLogSuccessStagesWithoutCandidatePositionOrModelData(CapturedOutput output) {
+  void shouldLogSemanticQueryAndStageOutcomesWithoutCandidateData(CapturedOutput output) {
     JobOfferRepository jobOfferRepository = mock(JobOfferRepository.class);
     CandidateSemanticRetriever semanticRetriever = mock(CandidateSemanticRetriever.class);
     CandidateRepository candidateRepository = mock(CandidateRepository.class);
     CandidateMatchRanker ranker = mock(CandidateMatchRanker.class);
     CandidateMatchingProperties properties =
-        new CandidateMatchingProperties("10", "50", "10", "60");
+        new CandidateMatchingProperties("10", "50", "10");
     CandidatePoolResolver resolver = new CandidatePoolResolver(candidateRepository, properties);
     CandidateMatchAggregator aggregator = new CandidateMatchAggregator(properties);
     JobOffer position =
@@ -83,9 +83,6 @@ class CandidateMatchLoggingTest {
         .doesNotContain(
             "POSITION_ID_SECRET",
             "POSITION_COMPANY_SECRET",
-            "POSITION_TITLE_SECRET",
-            "POSITION_DESCRIPTION_SECRET",
-            "POSITION_REQUIREMENT_SECRET",
             "POSITION_LOCATION_SECRET",
             "POSITION_ALLOCATION_SECRET",
             "CANDIDATE_ID_SECRET",
@@ -102,7 +99,7 @@ class CandidateMatchLoggingTest {
     CandidateRepository candidateRepository = mock(CandidateRepository.class);
     CandidateMatchRanker ranker = mock(CandidateMatchRanker.class);
     CandidateMatchingProperties properties =
-        new CandidateMatchingProperties("10", "50", "10", "60");
+        new CandidateMatchingProperties("10", "50", "10");
     when(jobOfferRepository.findById("POSITION_ID_SECRET"))
         .thenReturn(
             Optional.of(
@@ -152,7 +149,6 @@ class CandidateMatchLoggingTest {
     return new CandidateChunkRanking(
         candidateId,
         1,
-        90,
         explanation,
         new CandidateRubricScore(new java.math.BigDecimal("100.0"), breakdown));
   }

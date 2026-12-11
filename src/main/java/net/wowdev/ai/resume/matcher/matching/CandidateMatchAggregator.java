@@ -29,15 +29,11 @@ public class CandidateMatchAggregator {
         candidatesById.put(candidate.id(), candidate);
       }
       for (CandidateChunkRanking ranking : chunk) {
-        if (ranking.matchPercentage() < properties.getMinimumMatchPercentage()) {
-          continue;
-        }
         Candidate candidate = candidatesById.get(ranking.candidateId());
         rankedCandidates.add(
             new RankedCandidateWithScore(
                 candidate,
                 ranking.explanation(),
-                ranking.matchPercentage(),
                 ranking.rubricScore()));
       }
       candidateOffset += chunkSize;
@@ -68,7 +64,6 @@ public class CandidateMatchAggregator {
           new RankedCandidate(
               result.candidate(),
               index + 1,
-              result.matchPercentage(),
               result.explanation(),
               result.rubricScore()));
     }
@@ -78,6 +73,5 @@ public class CandidateMatchAggregator {
   private record RankedCandidateWithScore(
       Candidate candidate,
       String explanation,
-      int matchPercentage,
       CandidateRubricScore rubricScore) {}
 }

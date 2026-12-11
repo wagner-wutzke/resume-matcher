@@ -18,7 +18,7 @@
   (**FR07, AC07, AC10**).
 - [x] **Task 1.3 — Implement offline metric calculations:** Add independently testable Recall@K,
   graded NDCG@K, Precision@K, macro aggregation, and not-applicable outcomes as defined in the
-  design. Ensure metrics depend on IDs, rank order, and labels only, never match percentages.
+  design. Ensure metrics depend on IDs, rank order, and labels only.
   Cover cutoffs, short/empty result lists, zero ideal DCG, and no relevant corpus candidates
   (**BR03–BR06, FR03–FR05, AC02–AC06, NFR03**).
 

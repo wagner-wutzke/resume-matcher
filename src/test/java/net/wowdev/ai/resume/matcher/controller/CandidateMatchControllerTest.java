@@ -46,7 +46,6 @@ class CandidateMatchControllerTest {
                 List.of(
                     new CandidateMatchItemResponse(
                         1,
-                        85,
                         new BigDecimal("85.0"),
                         rubricBreakdown(),
                         new CandidateSummaryResponse(
@@ -63,7 +62,7 @@ class CandidateMatchControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.positionId").value("position-1"))
         .andExpect(jsonPath("$.items[0].rank").value(1))
-        .andExpect(jsonPath("$.items[0].matchPercentage").value(85))
+        .andExpect(jsonPath("$.items[0].matchPercentage").doesNotExist())
         .andExpect(jsonPath("$.items[0].weightedTotalScore").value(85.0))
         .andExpect(jsonPath("$.items[0].rubricBreakdown.requiredSkills.weight").value(40))
         .andExpect(jsonPath("$.items[0].rubricBreakdown.requiredSkills.rawScore").value(5))

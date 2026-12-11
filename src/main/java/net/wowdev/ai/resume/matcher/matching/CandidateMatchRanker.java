@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.JobOffer;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -72,8 +73,18 @@ public class CandidateMatchRanker {
   private List<CandidateChunkRanking> rankChunk(
       JobOffer position, List<Candidate> chunk, RubricWeights rubricWeights) {
     String promptText = promptBuilder.build(position, chunk, rubricWeights);
+
     RankingResponse response =
-        chatClient.prompt().user(promptText).call().entity(RankingResponse.class);
+        chatClient
+            .prompt()
+            .options(
+                OpenAiChatOptions.builder()
+                    .temperature(properties.getTemperature())
+                    .topP(properties.getTopP())
+                    .seed(properties.getSeed()))
+            .user(promptText)
+            .call()
+            .entity(RankingResponse.class);
     if (response == null || response.items() == null) {
       throw new CandidateChunkRankingException();
     }
@@ -83,7 +94,6 @@ public class CandidateMatchRanker {
                 new CandidateChunkRanking(
                     item.candidateId(),
                     0,
-                    item.matchPercentage(),
                     item.explanation(),
                     new CandidateRubricScore(
                         item.weightedTotalScore() == null
@@ -113,7 +123,6 @@ public class CandidateMatchRanker {
   record RankingItem(
       String candidateId,
       BigDecimal weightedTotalScore,
-      int matchPercentage,
       RubricBreakdown rubricBreakdown,
       String explanation) {}
 }

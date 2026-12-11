@@ -9,13 +9,14 @@ offer management, and an evidence-oriented ranked shortlist.
 
 The application watches a local folder for PDF resumes. It extracts text, cleans it, uses an LLM to
 structure candidate details, validates the result, stores candidate records in MongoDB, and creates
-embeddings in Qdrant. When a recruiter requests matches, the application embeds the position,
+embeddings in Qdrant. When a recruiter requests matches, the application builds a semantic search
+query from the position title, job description, and required qualifications, embeds that query,
 retrieves semantically related candidate records, and asks an LLM to rank candidates using the
 supplied profile and position evidence. Matching is performed in chunks, and results are returned
 through the Open Positions UI.
 
-The match percentage is an uncalibrated model estimate, not a probability. It should be treated as
-one signal for review, not as a hiring decision.
+The weighted rubric total is the displayed match score and determines result order and badge color.
+It is an evidence-based aid for review, not a hiring decision.
 
 ## Technologies
 
@@ -31,7 +32,7 @@ one signal for review, not as a hiring decision.
 
 - It does not make hiring decisions or guarantee that extracted or model-generated information is
   factually complete. Recruiters should review the source resume and evidence.
-- It does not calibrate match percentages as probabilities or use them as the final ranking signal.
+- It does not make hiring decisions or treat the weighted rubric score as a probability.
 - It does not OCR scanned PDFs; resumes need machine-readable text.
 - It does not source resumes or automatically import job offers. Resumes are supplied through the
   configured folder, and job offers are managed in the application.
@@ -65,9 +66,8 @@ score.
 
 For each criterion, the prompt defines the weighted score as `(rawScore / 5) * weight`, rounded to
 one decimal using half-up rounding. The weighted total is the sum of the rounded criterion scores.
-The model's `matchPercentage` is a separate estimate: it is not the weighted total, a probability,
-or a ranking signal. It is used for the minimum-match cutoff and for the result badge color. The UI
-displays the weighted total in the form `weightedTotalScore% match`.
+The weighted total is the sum of the four rounded criterion scores. It determines candidate order
+and result badge color. The UI displays it in the form `weightedTotalScore% match`.
 
 ### Example
 
@@ -81,9 +81,8 @@ Suppose a candidate receives these raw scores with the default weights:
 | Certifications          |      20 |       2/5 |            8.0 |
 | **Total**               | **100** |           |       **75.0** |
 
-The list displays **75.0% match**, because `weightedTotalScore` is 75.0. If the model separately
-returns `matchPercentage: 82`, that estimate clears the 60-point cutoff and gives the badge its
-green color, but it does not change the weighted total or the candidate's order in the ranking.
+The list displays **75.0% match**, because `weightedTotalScore` is 75.0. The badge color and list
+order are both based on that weighted total.
 
 The flow is implemented by these matching classes:
 
@@ -92,7 +91,10 @@ The flow is implemented by these matching classes:
   custom values contain all four criteria and sum to 100. `RubricWeights` represents the effective
   weights passed through the matching flow.
 - `CandidateMatchService` coordinates position loading, retrieval, candidate resolution, ranking,
-  and aggregation.
+  and aggregation. Its semantic retrieval query joins the nonblank position title, job description,
+  and required qualifications with spaces; company, experience, location, and allocation fields are
+  not included in that query. It logs the assembled query and records success or failure outcomes
+  for each matching stage.
 - `CandidateMatchPromptBuilder` supplies the effective weights and structured position/candidate
   data to the ranking prompt.
 - `CandidateMatchRanker` chunks the candidate pool and uses Spring AI `ChatClient` structured output
@@ -100,7 +102,7 @@ The flow is implemented by these matching classes:
   values into `CandidateChunkRanking` and `CandidateRubricScore`.
 - `RubricBreakdown` and `RubricCriterionScore` carry per-criterion weights, raw and weighted scores,
   and citations. `CandidateRubricScore` carries the weighted total and breakdown.
-- `CandidateMatchAggregator` combines chunk results, applies the match-percentage cutoff, orders
+- `CandidateMatchAggregator` combines chunk results, orders
   candidates by weighted total (then required-skills and experience raw scores, then candidate ID),
   and assigns final ranks.
 
@@ -183,7 +185,9 @@ override the YAML defaults.
 | `candidate.matching.chunk-size`         | `10`                                  | Candidates sent in one ranking request.                                                                          |
 | `candidate.matching.pool-cap`           | `20`                                  | Maximum retrieved candidate pool.                                                                                |
 | `candidate.matching.max-results`        | `10`                                  | Maximum matches returned.                                                                                        |
-| Match cutoff                            | `60` (fixed)                          | Candidates with `matchPercentage` below 60 are omitted. This cutoff is a constant in the current implementation. |
+| `candidate.matching.temperature`         | `0`                                   | OpenAI ranking-call temperature, from 0 through 2.                                                               |
+| `candidate.matching.top-p`              | `1`                                   | OpenAI ranking-call nucleus sampling value, from 0 through 1.                                                     |
+| `candidate.matching.seed`               | unset                                 | Optional integer seed for repeatable ranking requests where supported by the model.                             |
 | `DEPLOYMENT_ENVIRONMENT`                | `local`                               | Environment metric label.                                                                                        |
 
 Spring AI prompt and completion observation logging defaults to enabled through

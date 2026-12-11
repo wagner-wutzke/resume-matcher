@@ -62,7 +62,9 @@ public class CandidateMatchService {
     RubricWeights rubricWeights = rubricWeightsResolver.resolve(request);
     Set<String> retrievedEmails;
     try {
-      retrievedEmails = semanticRetriever.retrieveCandidateEmails(semanticQuery(position));
+      String semanticQuery = semanticQuery(position);
+      retrievedEmails = semanticRetriever.retrieveCandidateEmails(semanticQuery);
+      logger.info("Vector Store Semantic Search: <<{}>>", semanticQuery);
       logSuccess(SEMANTIC_RETRIEVAL, COMPLETED);
     } catch (RuntimeException exception) {
       logFailure(SEMANTIC_RETRIEVAL, RETRIEVAL_UNAVAILABLE);
@@ -99,7 +101,6 @@ public class CandidateMatchService {
                   ranked ->
                       CandidateMatchItemResponse.from(
                           ranked.rank(),
-                          ranked.matchPercentage(),
                           ranked.rubricScore(),
                           ranked.candidate(),
                           ranked.explanation()))
@@ -141,12 +142,8 @@ public class CandidateMatchService {
   private String semanticQuery(JobOffer position) {
     return List.of(
             value(position.jobTitle()),
-            value(position.company()),
             value(position.jobDescription()),
-            value(position.requiredQualifications()),
-            position.yearsOfExperience() == null ? "" : position.yearsOfExperience().toString(),
-            value(position.location()),
-            value(position.allocation()))
+            value(position.requiredQualifications()))
         .stream()
         .filter(field -> !field.isBlank())
         .collect(Collectors.joining(" "));

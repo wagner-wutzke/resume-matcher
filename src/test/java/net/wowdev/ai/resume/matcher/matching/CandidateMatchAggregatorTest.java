@@ -16,8 +16,8 @@ class CandidateMatchAggregatorTest {
         List.of(candidate("z"), candidate("a"), candidate("m"), candidate("b"));
     List<List<CandidateChunkRanking>> chunkRankings =
         List.of(
-            List.of(ranking("z", 1, 100, "55.0", 2, 4), ranking("a", 2, 60, "90.0", 4, 3)),
-            List.of(ranking("m", 1, 99, "70.0", 3, 2), ranking("b", 2, 60, "90.0", 4, 3)));
+            List.of(ranking("z", 1, "55.0", 2, 4), ranking("a", 2, "90.0", 4, 3)),
+            List.of(ranking("m", 1, "70.0", 3, 2), ranking("b", 2, "90.0", 4, 3)));
 
     List<RankedCandidate> result = aggregator.aggregate(candidates, chunkRankings);
 
@@ -42,10 +42,10 @@ class CandidateMatchAggregatorTest {
     List<List<CandidateChunkRanking>> rankings =
         List.of(
             List.of(
-                ranking("z", 1, 80, "80.0", 4, 5),
-                ranking("y", 2, 80, "80.0", 5, 1),
-                ranking("b", 3, 80, "80.0", 5, 3),
-                ranking("a", 4, 80, "80.0", 5, 3)));
+                ranking("z", 1, "80.0", 4, 5),
+                ranking("y", 2, "80.0", 5, 1),
+                ranking("b", 3, "80.0", 5, 3),
+                ranking("a", 4, "80.0", 5, 3)));
 
     List<RankedCandidate> result = aggregator.aggregate(candidates, rankings);
 
@@ -55,24 +55,24 @@ class CandidateMatchAggregatorTest {
   }
 
   @Test
-  void shouldIncludeConfiguredBoundaryAndExcludeLowerPercentages() {
-    CandidateMatchAggregator aggregator = aggregator(10, 75);
+  void shouldIncludeAllCandidatesRegardlessOfWeightedTotal() {
+    CandidateMatchAggregator aggregator = aggregator(10);
     List<Candidate> candidates =
         List.of(candidate("below"), candidate("threshold"), candidate("above"));
     List<List<CandidateChunkRanking>> rankings =
         List.of(
             List.of(
-                ranking("below", 1, 74, "90.0", 5, 5),
-                ranking("threshold", 2, 75, "70.0", 4, 4),
-                ranking("above", 3, 80, "60.0", 3, 3)));
+                ranking("below", 1, "90.0", 5, 5),
+                ranking("threshold", 2, "70.0", 4, 4),
+                ranking("above", 3, "60.0", 3, 3)));
 
     List<RankedCandidate> result = aggregator.aggregate(candidates, rankings);
 
-    assertThat(result).extracting(RankedCandidate::rank).containsExactly(1, 2);
+    assertThat(result).extracting(RankedCandidate::rank).containsExactly(1, 2, 3);
     assertThat(result)
         .extracting(item -> item.candidate().id())
-        .containsExactly("threshold", "above");
-    assertThat(result).extracting(RankedCandidate::matchPercentage).containsExactly(75, 80);
+        .containsExactly("below", "threshold", "above");
+
   }
 
   @Test
@@ -82,8 +82,8 @@ class CandidateMatchAggregatorTest {
         List.of(candidate("low"), candidate("highest"), candidate("middle"));
     List<List<CandidateChunkRanking>> rankings =
         List.of(
-            List.of(ranking("low", 1, 99, "50.0", 2, 2), ranking("highest", 2, 60, "100.0", 5, 5)),
-            List.of(ranking("middle", 1, 100, "80.0", 4, 4)));
+            List.of(ranking("low", 1, "50.0", 2, 2), ranking("highest", 2, "100.0", 5, 5)),
+            List.of(ranking("middle", 1, "80.0", 4, 4)));
 
     List<RankedCandidate> result = aggregator.aggregate(candidates, rankings);
 
@@ -94,30 +94,24 @@ class CandidateMatchAggregatorTest {
   }
 
   @Test
-  void shouldReturnNoMatchesWhenEveryCandidateIsBelowConfiguredMinimum() {
-    CandidateMatchAggregator aggregator = aggregator(10, 75);
+  void shouldReturnCandidatesWithLowWeightedScores() {
+    CandidateMatchAggregator aggregator = aggregator(10);
     List<Candidate> candidates = List.of(candidate("first"), candidate("second"));
     List<List<CandidateChunkRanking>> rankings =
         List.of(
-            List.of(ranking("first", 1, 74, "90.0", 5, 5), ranking("second", 2, 50, "80.0", 4, 4)));
+            List.of(ranking("first", 1, "90.0", 5, 5), ranking("second", 2, "80.0", 4, 4)));
 
-    assertThat(aggregator.aggregate(candidates, rankings)).isEmpty();
+    assertThat(aggregator.aggregate(candidates, rankings)).hasSize(2);
   }
 
   private CandidateMatchAggregator aggregator(int maxResults) {
-    return aggregator(maxResults, 60);
-  }
-
-  private CandidateMatchAggregator aggregator(int maxResults, int minimumMatchPercentage) {
     return new CandidateMatchAggregator(
-        new CandidateMatchingProperties(
-            String.valueOf(maxResults), "50", "10", String.valueOf(minimumMatchPercentage)));
+        new CandidateMatchingProperties(String.valueOf(maxResults), "50", "10"));
   }
 
   private CandidateChunkRanking ranking(
       String candidateId,
       int chunkOrder,
-      int matchPercentage,
       String weightedTotal,
       int requiredSkillsScore,
       int experienceScore) {
@@ -132,7 +126,6 @@ class CandidateMatchAggregatorTest {
     return new CandidateChunkRanking(
         candidateId,
         chunkOrder,
-        matchPercentage,
         "Evidence from supplied candidate data.",
         rubricScore);
   }

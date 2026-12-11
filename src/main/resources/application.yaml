@@ -16,6 +16,7 @@ spring:
 
     model:
       embedding: openai
+
     vectorstore:
       type: qdrant
       qdrant:
@@ -29,7 +30,7 @@ spring:
       api-key: ${OPENAI_API_KEY}
       chat:
         model: ${CANDIDATE_MATCHING_MODEL:gpt-6-luna}
-        # temperature: 0.7
+        reasoning-effort: none
     tools:
       observations:
         include-content: true
@@ -77,9 +78,11 @@ management:
 candidate:
   matching:
     chunk-size: 10
-    pool-cap: 20
+    pool-cap: 10
     max-results: 10
-    minimum-match-percentage: 60
+    temperature: ${CANDIDATE_MATCHING_TEMPERATURE:0}
+    top-p: ${CANDIDATE_MATCHING_TOP_P:1}
+    seed: ${CANDIDATE_MATCHING_SEED:}
     rubric-weights:
       required-skills: 35
       years-of-experience: 15

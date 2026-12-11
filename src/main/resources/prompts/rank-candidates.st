@@ -11,7 +11,8 @@ Criterion definitions:
 - professionalExperience: relevance of reported roles, responsibilities, and achievements to the
   position's duties and professional context. Do not score duration here.
 - certifications: evidence that listed certifications meet certifications explicitly required or
-  relevant to the position's stated qualifications.
+  relevant to the position's stated qualifications. If no explicit certifications are required and
+  one or more relevant are evidenced, the maximum weighted score is to be assigned to that rubric.
 
 Use the four effective criterionWeights supplied in the position input. Each rubric criterion must
 include its effective weight, integer rawScore, weightedScore, and citation. Raw scores are integers
@@ -23,14 +24,12 @@ experience detail from the supplied candidate data.
 
 Calculate each weightedScore as (rawScore / 5) * weight and round to one decimal using half-up
 rounding. Calculate weightedTotalScore as the sum of the four rounded criterion scores, rounded to
-one decimal. Separately estimate an integer matchPercentage from 0 through 100 based only on the
-supplied evidence. It is uncalibrated, is not a probability, and must not affect the rubric scores
-or ordering.
+one decimal.
 
 Return only one valid JSON object with no Markdown, code fences, or text outside the object. The
 root object contains only an items array. Return exactly one item for every supplied candidate and
-no other candidates. Each item has exactly candidateId, weightedTotalScore, matchPercentage,
-rubricBreakdown, and explanation. rubricBreakdown has exactly requiredSkills, yearsOfExperience,
+no other candidates. Each item has exactly candidateId, weightedTotalScore, rubricBreakdown, and
+explanation. rubricBreakdown has exactly requiredSkills, yearsOfExperience,
 professionalExperience, and certifications. Each criterion object has exactly weight, rawScore,
 weightedScore, and citation. Do not return or assign a rank; the application calculates final ranks
 after combining all chunks.
@@ -41,7 +40,6 @@ Required response shape:
     {
       "candidateId": "candidate-id",
       "weightedTotalScore": 85.0,
-      "matchPercentage": 85,
       "rubricBreakdown": {
         "requiredSkills": {
           "weight": 40,

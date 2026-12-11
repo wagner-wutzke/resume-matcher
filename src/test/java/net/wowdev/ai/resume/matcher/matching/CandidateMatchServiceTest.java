@@ -33,7 +33,7 @@ class CandidateMatchServiceTest {
   private final CandidateRepository candidateRepository = mock(CandidateRepository.class);
   private final CandidateMatchRanker ranker = mock(CandidateMatchRanker.class);
   private final CandidateMatchingProperties properties =
-      new CandidateMatchingProperties("10", "50", "10", "60");
+      new CandidateMatchingProperties("10", "50", "10");
   private final CandidatePoolResolver poolResolver =
       new CandidatePoolResolver(candidateRepository, properties);
   private final CandidateMatchAggregator aggregator = new CandidateMatchAggregator(properties);
@@ -56,22 +56,21 @@ class CandidateMatchServiceTest {
     when(candidateRepository.findByEmail("candidate@example.com"))
         .thenReturn(Optional.of(candidate));
     when(ranker.rankChunks(eq(position), eq(List.of(candidate)), any(RubricWeights.class)))
-        .thenReturn(List.of(List.of(ranking("candidate-1", 85, "Evidence: Java. Gaps: none."))));
+        .thenReturn(List.of(List.of(ranking("candidate-1", "Evidence: Java. Gaps: none."))));
 
     CandidateMatchResponse response = service.findMatches("position-1", null);
 
     assertThat(response.positionId()).isEqualTo("position-1");
     assertThat(response.items()).hasSize(1);
     assertThat(response.items().getFirst().rank()).isEqualTo(1);
-    assertThat(response.items().getFirst().matchPercentage()).isEqualTo(85);
     assertThat(response.items().getFirst().weightedTotalScore()).isEqualByComparingTo("100.0");
     assertThat(response.items().getFirst().rubricBreakdown().requiredSkills().weight())
-        .isEqualByComparingTo("40");
+        .isEqualByComparingTo("35");
     assertThat(response.items().getFirst().candidate().id()).isEqualTo("candidate-1");
     assertThat(response.items().getFirst().explanation()).isEqualTo("Evidence: Java. Gaps: none.");
     verify(semanticRetriever)
         .retrieveCandidateEmails(
-            "Software Engineer Example Co. Build backend services Java and Spring 5 Remote Full-time");
+            "Software Engineer Build backend services Java and Spring");
     verify(ranker).rankChunks(position, List.of(candidate), defaultWeights());
     verify(candidateRepository, never()).replaceByEmail(any());
     verify(candidateRepository, never()).deleteByEmail(any());
@@ -209,23 +208,22 @@ class CandidateMatchServiceTest {
 
   private RubricWeights defaultWeights() {
     return new RubricWeights(
-        new BigDecimal("40"), new BigDecimal("15"), new BigDecimal("30"), new BigDecimal("15"));
+        new BigDecimal("35"), new BigDecimal("15"), new BigDecimal("30"), new BigDecimal("20"));
   }
 
   private CandidateChunkRanking ranking(
-      String candidateId, int matchPercentage, String explanation) {
+      String candidateId, String explanation) {
     RubricBreakdown breakdown =
         new RubricBreakdown(
-            new RubricCriterionScore(new BigDecimal("40"), 5, new BigDecimal("40.0"), "Java"),
+            new RubricCriterionScore(new BigDecimal("35"), 5, new BigDecimal("35.0"), "Java"),
             new RubricCriterionScore(new BigDecimal("15"), 5, new BigDecimal("15.0"), "Experience"),
             new RubricCriterionScore(
                 new BigDecimal("30"), 5, new BigDecimal("30.0"), "Work history"),
             new RubricCriterionScore(
-                new BigDecimal("15"), 5, new BigDecimal("15.0"), "Certification"));
+                new BigDecimal("20"), 5, new BigDecimal("20.0"), "Certification"));
     return new CandidateChunkRanking(
         candidateId,
         1,
-        matchPercentage,
         explanation,
         new CandidateRubricScore(new BigDecimal("100.0"), breakdown));
   }

@@ -4,6 +4,10 @@
 - **Author/Agent:** @architect
 - **Date:** 2026-11-27
 
+> **Superseded scoring contract:** Feature 08 replaces this feature's match-percentage field and
+> cutoff. The current prompt, API, ordering, empty-result behavior, and badge color use
+> `weightedTotalScore` only; see `.codex/specs/08-structured-weighted-rubric-matching/01-requirements.md`.
+
 ## 1. Objective
 
 Allow a recruiter to request and review the best matching candidates for the selected open
@@ -97,8 +101,10 @@ responses, or embedding vectors to the UI or application logs.
   that candidate and the position used for matching. Display the candidate's structured details,
   certifications, and experiences defined by Feature 04, together with the match explanation,
   supporting evidence, and gaps.
-- **BR10 — Privacy:** Do not log candidate values, position text, prompts, model responses, or
-  vector data. Do not return resume source text, prompt/model content, or embedding vectors.
+- **BR10 — Privacy:** Do not log candidate values, prompts, model responses, or vector data. The
+  assembled semantic retrieval query (position title, job description, and required qualifications)
+  is logged for retrieval diagnostics. Do not return resume source text, prompt/model content, or
+  embedding vectors.
 - **BR11 — Minimum displayed match:** Do not return or display any candidate whose
   `matchPercentage` is below 60. Apply this cutoff after chunk rankings are validated and before
   final global ordering, rank assignment, and result limiting. If no candidate meets the cutoff,
@@ -122,9 +128,11 @@ selected.
 
 ### FR03 — Retrieve a semantic candidate pool
 
-Build a semantic query from the position fields listed in BR01 and use Qdrant to retrieve candidate
-profile and experience embedding hits. Do not request, consume, or use Qdrant similarity scores or
-candidate ordering. Resolve hits to persisted MongoDB candidates and deduplicate by normalized email.
+Build a semantic query by joining the nonblank position title, job description, and required
+qualifications with spaces, then use Qdrant to retrieve candidate profile and experience embedding
+hits. Other position fields remain ranking context but are not included in the retrieval query. Do
+not request, consume, or use Qdrant similarity scores or candidate ordering. Resolve hits to
+persisted MongoDB candidates and deduplicate by normalized email.
 Send no more than the configured pool cap of unique retrieved candidates to ranking. Ignore vector
 hits that cannot be resolved to a persisted MongoDB candidate; they must not be fabricated into
 results.

@@ -15,10 +15,10 @@ understand each candidate's ranking.
 
 Feature 05 already retrieves a bounded pool of candidates, loads their structured data from
 MongoDB, and asks an LLM to rank each chunk. Its current ranking prompt prioritizes required
-qualifications and relevant experience and returns a match percentage and explanation. This
+qualifications and relevant experience and returns an explanation. This
 feature replaces that ranking evaluation and cross-chunk ordering with a structured weighted
 rubric. The existing position selection, semantic retrieval, candidate resolution, chunk execution,
-  matching endpoint, configurable minimum-match filter (default 60%), and empty/error UI states
+  matching endpoint and empty/error UI states
 remain in effect unless this specification explicitly changes them.
 
 Candidate data includes profile fields, a derived `yearsOfExperience`, structured work experiences,
@@ -40,8 +40,9 @@ payloads, or embedding values.
 - Return the weighted total and complete criterion breakdown with each API match item.
 - Present the weighted total and criterion evidence in the matching results and candidate match
   details views.
-- Keep the existing integer `matchPercentage` as an uncalibrated, separate display estimate and
-  omit candidates below the configured minimum match percentage (default 60%).
+- Use `weightedTotalScore` as the displayed match score and base badge colors on this value.
+- Configure the OpenAI ranking call's temperature, top-p, and optional seed through application
+  properties.
 
 ### Out of Scope
 
@@ -56,8 +57,7 @@ payloads, or embedding values.
 - Persisting match history, rubric evaluations, or model responses.
 - Using any criteria beyond required skills, years of experience, professional experience, and
   certifications to score or rank candidates.
-- Replacing the existing match percentage with the weighted total, or treating either number as a
-  probability.
+- Treating the weighted rubric total as a probability.
 
 ## 4. Business Rules
 
@@ -101,24 +101,18 @@ payloads, or embedding values.
   quote or a specific field/role reference from that candidate's supplied resume-derived data. If
   the candidate data contains no evidence for a criterion, set its raw score to 0 and its citation
   exactly to `No evidence provided.` Missing information is unknown, never a negative gap.
-- **BR06 — Match percentage and minimum:** Continue to return an integer `matchPercentage` from 0
-  through 100 based only on supplied evidence. It is uncalibrated and is not a probability. It does not affect
-  weighted totals, ranking, or tie-breaking. Configure the minimum eligible percentage through
-  `candidate.matching.minimum-match-percentage` in `application.yaml`, with a default of 60. It must
-  be an integer from 0 through 100 inclusive; invalid configuration prevents application startup.
-  Candidates below this value are omitted from the final result set; candidates exactly at the
-  configured minimum remain eligible.
+- **BR06 — Weighted score display:** Use `weightedTotalScore` as the sole match score in the
+  response and UI. Do not request, calculate, filter by, or display a separate match percentage.
 - **BR07 — Final ranking:** Sort candidates by descending `weightedTotalScore`. Break exact ties by
   descending `requiredSkills` raw score, then descending `yearsOfExperience` raw score. If these
   values also tie, sort by candidate ID in ascending lexical order. Assign contiguous one-based
-  final ranks after sorting and filtering, then apply the Feature 05 result limit.
+  final ranks after sorting, then apply the Feature 05 result limit.
 - **BR08 — Candidate coverage:** Evaluate every candidate in every supplied chunk exactly once.
   After all chunks complete, combine their evaluations into one final ranking. Do not use vector
-  similarity scores, retrieval ordering, match percentages, or chunk-local ranking to alter the
+  similarity scores, retrieval ordering, or chunk-local ranking to alter the
   weighted ordering.
 - **BR09 — No candidates:** If the resolved candidate pool is empty, return a successful empty
-  result without invoking the LLM. If candidates are evaluated but all are omitted by BR06, return
-  a successful empty result.
+  result without invoking the LLM.
 - **BR10 — Read-only and privacy:** Ranking does not modify candidate or position records. Do not
   log or return candidate emails, resume text, prompts, raw model responses, vector payloads, or
   embedding values.
@@ -136,8 +130,7 @@ include candidate email, source resume documents, Qdrant data, or vector values.
 
 Instruct the configured LLM to evaluate every supplied candidate across exactly the four criteria
 in BR01. For every criterion, request its effective weight, integer raw score from 0 through 5,
-weighted score using BR04, and citation following BR05. Request the evidence-based integer
-`matchPercentage` and concise overall explanation. Require one evaluation for every candidate and
+weighted score using BR04, and citation following BR05. Request a concise overall explanation. Require one evaluation for every candidate and
 do not let the model introduce additional criteria or candidate facts.
 
 ### FR03 — Validate and calculate rubric results
@@ -145,7 +138,7 @@ do not let the model introduce additional criteria or candidate facts.
 Validate each chunk response as one JSON object with an `items` array. Reject invalid JSON,
 missing/duplicate/out-of-chunk candidate IDs, incomplete criterion breakdowns, extra criteria,
 invalid weights, raw scores outside 0–5 or not integers, missing citations, missing explanations,
-and invalid match percentages. A citation must either be a non-empty reference/quote or exactly
+and invalid scores. A citation must either be a non-empty reference/quote or exactly
 `No evidence provided.` when the raw score is 0. Reject `No evidence provided.` for a score above
 0.
 
@@ -157,9 +150,9 @@ model output.
 ### FR04 — Aggregate and rank candidates
 
 Wait for all ranking chunks to complete. Combine all validated candidate breakdowns, apply the
-configured `matchPercentage` cutoff in BR06, sort and tie-break according to BR07, assign contiguous
-one-based final ranks, and then apply the existing maximum result limit. Never use chunk-local
-rank, vector retrieval score/order, or `matchPercentage` as a ranking signal.
+sort and tie-break according to BR07, assign contiguous one-based final ranks, and then apply the
+existing maximum result limit. Never use chunk-local rank or vector retrieval score/order as a
+ranking signal.
 
 ### FR05 — Extend the match response
 
@@ -171,13 +164,13 @@ entry with:
   `professionalExperience`, and `certifications`.
 - Each criterion object contains `weight`, `rawScore`, `weightedScore`, and `citation`.
 
-Retain the existing candidate summary, `rank`, `matchPercentage`, and `explanation` fields. Do not
+Retain the existing candidate summary, `rank`, and `explanation` fields. Do not
 expose prompts, raw model output, source resumes, candidate email, or vectors.
 
 ### FR06 — Display the weighted evaluation
 
 Keep the existing match result ordering and candidate navigation. Display each candidate's weighted
-total alongside the existing match percentage. In the candidate match-details view, display all
+total as the match score and base badge color on that weighted total. In the candidate match-details view, display all
 four criterion weights, raw scores, weighted scores, and citations, followed by the overall
 explanation. Render candidate-derived text safely as text, not HTML. Preserve the empty-result
 modal, the configured filter, and the existing behavior for failed requests.
@@ -192,7 +185,6 @@ contains exactly these fields:
 {
   "candidateId": "candidate-id",
   "weightedTotalScore": 83.0,
-  "matchPercentage": 85,
   "rubricBreakdown": {
     "requiredSkills": {
       "weight": 35,
@@ -227,6 +219,14 @@ The example illustrates the schema only. Values must reflect each candidate's su
 the effective weights; the application recalculates weighted values and assigns final `rank` in the
 match API response.
 
+### FR08 — Configure ranking model sampling
+
+Apply `candidate.matching.temperature` and `candidate.matching.top-p` to every chunk ranking call,
+defaulting to `0` and `1` respectively. Temperature must be a finite number from 0 through 2 and
+top-p a finite number from 0 through 1; invalid values fail application startup. Apply
+`candidate.matching.seed` when configured; it must be an integer. An unset seed is omitted from the
+model options.
+
 ## 6. Non-Functional Requirements
 
 - **NFR01 — Evidence integrity:** Scores and citations must be traceable to the supplied structured
@@ -238,7 +238,7 @@ match API response.
 - **NFR04 — Failure isolation:** A failed or invalid chunk makes the complete match request fail;
   partial rankings are not returned. Other application features remain usable.
 - **NFR05 — Testability:** Weight validation, score arithmetic, citation validation, response
-  validation, tie-breaking, minimum-threshold configuration and filtering, result limiting, API
+  validation, tie-breaking, result limiting, API
   serialization, and UI rendering
   must be independently testable.
 
@@ -292,29 +292,14 @@ match API response.
   one-based final ranks.
 - **And** exact ties are resolved by required-skills raw score, then years-of-experience raw
   score, then candidate ID in ascending lexical order.
-- **And** `matchPercentage`, chunk-local ranking, and retrieval ordering do not alter this order.
+- **And** chunk-local ranking and retrieval ordering do not alter this order.
 
-### AC07 — Match percentage and threshold
+### AC07 — Weighted total drives match display
 
-- **Given** candidates have evidence-based match percentages from 0 through 100
-- **When** final results are assembled
-- **Then** percentages remain uncalibrated display estimates and do not affect rubric ranking.
-- **And** candidates below the configured minimum are omitted; candidates exactly at the minimum
-  remain eligible for return.
-- **And** with the default configuration, the minimum is 60%.
-- **And** if all candidates are below the configured minimum, the successful response is empty.
-
-### AC13 — Configurable minimum match percentage
-
-- **Given** no `candidate.matching.minimum-match-percentage` value is configured
-- **When** the application starts
-- **Then** the minimum match percentage defaults to 60.
-- **Given** a valid integer value from 0 through 100 is configured
-- **When** the application starts and matching completes
-- **Then** that value is used as the minimum eligible `matchPercentage`, inclusive at the boundary.
-- **Given** the configured value is non-integer or outside 0 through 100
-- **When** the application starts
-- **Then** startup fails with an error identifying the invalid property.
+- **Given** candidates have validated weighted rubric totals
+- **When** final results are assembled and displayed
+- **Then** the weighted total determines candidate order and the match badge color.
+- **And** no separate match percentage is requested, returned, filtered, or displayed.
 
 ### AC08 — Complete model response
 
@@ -322,12 +307,12 @@ match API response.
 - **When** the model response is validated
 - **Then** it is one valid JSON object with exactly one result for every candidate in that chunk.
 - **And** every result has all four criteria, their weights, raw scores, weighted scores, citations,
-  an overall weighted total, a match percentage, and an explanation.
+  an overall weighted total and an explanation.
 - **And** no extra candidate IDs or criteria are accepted.
 
 ### AC09 — Invalid scores, citations, or arithmetic
 
-- **Given** a model response has an invalid raw score, citation, weight, percentage, or calculated
+- **Given** a model response has an invalid raw score, citation, weight, or calculated
   weighted value
 - **When** the response is validated
 - **Then** the full match request fails with a controlled error and no partial results are returned.
@@ -338,7 +323,7 @@ match API response.
 - **Given** the match request succeeds
 - **When** the API response is returned
 - **Then** each result includes the existing candidate summary, contiguous final rank,
-  `matchPercentage`, `weightedTotalScore`, all four `rubricBreakdown` entries, and explanation.
+  `weightedTotalScore`, all four `rubricBreakdown` entries, and explanation.
 - **And** the response contains no candidate email, source resume, prompt, raw model output, or
   vector data.
 
@@ -346,14 +331,14 @@ match API response.
 
 - **Given** one or more qualifying matches are displayed
 - **When** the recruiter opens the results or a candidate's match details
-- **Then** the weighted total is visible with the existing match percentage.
+- **Then** the weighted total is visible and controls the badge color.
 - **And** the detail view shows all four criteria with weight, raw score, weighted score, and
   citation, plus the overall explanation.
 - **And** rendered candidate values are text and cannot inject HTML.
 
 ### AC12 — Empty and error behavior
 
-- **Given** the candidate pool is empty or every candidate is filtered below the configured minimum
+- **Given** the candidate pool is empty
 - **When** matching completes successfully
 - **Then** the existing successful empty-results behavior is shown.
 - **Given** weights or model output are invalid, or a ranking worker fails
@@ -367,19 +352,14 @@ match API response.
   sum to 100%: fail matching as invalid input; do not silently substitute defaults or normalize.
 - The model returns malformed JSON, missing/extra candidates, duplicate IDs, or incomplete rubric
   fields: fail the entire request and do not return partial results.
-- A raw score is not an integer from 0 through 5, a percentage is not an integer from 0 through
-  100, or a citation is missing/invalid: fail the entire request.
+- A raw score is not an integer from 0 through 5 or a citation is missing/invalid: fail the entire request.
 - A citation is `No evidence provided.` with a nonzero raw score, or a zero raw score has another
   citation: fail the entire request.
 - A model-supplied weighted score or total does not match the calculated value within the defined
   serialization precision: fail the entire request.
 - A ranking chunk or worker fails: cancel outstanding work where possible and return the existing
   controlled matching error without partial results.
-- `candidate.matching.minimum-match-percentage` is not an integer from 0 through 100: fail
-  application startup and identify the invalid property without exposing credentials or candidate
-  data.
-- The position or candidate pool is empty, or every candidate falls below the configured minimum
-  match percentage:
+- The position or candidate pool is empty, :
   return a successful empty result, not an error.
 
 ## 9. Assumptions and Design Notes

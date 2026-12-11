@@ -9,8 +9,7 @@
 Add an offline evaluation for the existing candidate matching pipeline using a small, versioned,
 human-labeled benchmark. Report retrieval quality separately from ranking quality so changes to
 semantic search, prompts, models, chunking, or aggregation can be compared against known examples.
-Evaluation measures recommendation quality; successful execution and the model's match percentage
-are not quality measures.
+Evaluation measures recommendation quality; successful execution is not a quality measure.
 
 ## 2. Context
 
@@ -24,8 +23,8 @@ Evaluation must answer two separate questions:
 1. Did semantic retrieval return candidates judged relevant to the position?
 2. Given a candidate pool, did ranking put the more relevant candidates near the top?
 
-The benchmark must use human-assigned relevance labels rather than the LLM's match percentages or
-an LLM judge. Candidate and position information is sensitive. Benchmark fixtures and evaluation
+The benchmark must use human-assigned relevance labels rather than an LLM judge. Candidate and
+position information is sensitive. Benchmark fixtures and evaluation
 reports must not disclose real candidate personal data, resume text, prompts, or raw model output.
 
 ## 3. Scope
@@ -48,7 +47,7 @@ reports must not disclose real candidate personal data, resume text, prompts, or
 - Changing production matching behavior, ranking rules, retrieval behavior, or API responses.
 - Online evaluation, user feedback collection, human-edited rankings, or automatic benchmark
   updates.
-- Training, fine-tuning, or automatically calibrating a model or its match percentages.
+- Training or fine-tuning a model.
 - Using an LLM as the relevance-labeling authority or as an LLM-as-judge evaluator.
 - Adding user-facing evaluation screens, production dashboards, alerts, or telemetry business
   metrics.
@@ -60,7 +59,7 @@ reports must not disclose real candidate personal data, resume text, prompts, or
 - **BR01 — Human relevance labels:** Each benchmark position/candidate pair has a human-assigned
   non-negative graded relevance label. The label represents suitability for that position, with
   higher values meaning more relevant and zero meaning not relevant. Labels are independent of
-  model output, match percentage, and retrieval result.
+  model output and retrieval result.
 - **BR02 — Benchmark isolation:** The benchmark is versioned and stable for comparisons. Changing
   examples or labels creates a new benchmark version or an explicitly recorded revision. Do not
   tune a prompt or model using the same cases and report the resulting scores as an unbiased test
@@ -77,9 +76,6 @@ reports must not disclose real candidate personal data, resume text, prompts, or
   Precision@K for ranked results when the benchmark's relevance threshold for a relevant candidate
   is defined. The report identifies K and that threshold. Do not combine the measures into an
   unlabeled single score.
-- **BR06 — Match percentage:** The production `matchPercentage` is an uncalibrated display estimate
-  and is not a probability or relevance label. It must not affect retrieval or ranking evaluation
-  metrics. Percentage calibration is not evaluated by this feature.
 - **BR07 — Execution path:** Evaluation exercises production retrieval, ranking, and aggregation
   behavior. A ranking-only run may bypass retrieval by supplying the fixed candidate pool from the
   benchmark. Any test doubles or deterministic fixtures used to isolate a component must be
@@ -213,13 +209,12 @@ Evaluation failures must not prevent normal application features from starting o
 - **Then** retrieval Recall@K and conditional ranking metrics are reported separately
 - **And** the report does not imply that ranking assessed candidates omitted by retrieval.
 
-### AC05 — Match percentage is not treated as relevance
+### AC05 — Ranking uses human labels
 
-- **Given** ranking results contain match percentages
+- **Given** ranking results contain candidate IDs and returned order
 - **When** evaluation metrics are calculated
 - **Then** retrieval and ranking metrics use only candidate IDs, returned rank order, and human
   relevance labels
-- **And** changing a match percentage without changing the order does not change those metrics.
 
 ### AC06 — Empty relevant set is explicit
 

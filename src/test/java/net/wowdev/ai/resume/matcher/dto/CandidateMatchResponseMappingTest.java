@@ -26,14 +26,14 @@ class CandidateMatchResponseMappingTest {
             "position-1",
             List.of(
                 CandidateMatchItemResponse.from(
-                    1, 85, rubricScore(), candidate, "Evidence: Java experience.")));
+                    1, rubricScore(), candidate, "Evidence: Java experience.")));
 
     JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(response));
     JsonNode item = json.path("items").get(0);
 
     assertThat(json.path("positionId").asText()).isEqualTo("position-1");
     assertThat(item.path("rank").asInt()).isEqualTo(1);
-    assertThat(item.path("matchPercentage").asInt()).isEqualTo(85);
+    assertThat(item.has("matchPercentage")).isFalse();
     assertThat(item.path("weightedTotalScore").decimalValue()).isEqualByComparingTo("85.0");
     assertThat(item.path("rubricBreakdown").size()).isEqualTo(4);
     assertThat(item.path("rubricBreakdown").path("requiredSkills").path("weight").asInt())
@@ -61,7 +61,7 @@ class CandidateMatchResponseMappingTest {
   void shouldCopyItemsAndDefaultNullItemsToEmpty() {
     CandidateMatchItemResponse item =
         CandidateMatchItemResponse.from(
-            1, 85, rubricScore(), candidate(), "Evidence: Java experience.");
+            1, rubricScore(), candidate(), "Evidence: Java experience.");
     CandidateMatchResponse response = new CandidateMatchResponse("position-1", List.of(item));
     CandidateMatchResponse emptyResponse = new CandidateMatchResponse("position-1", null);
 

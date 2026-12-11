@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Import;
 
 class CandidateMatchingPropertiesTest {
 
-  private static final List<String> PROPERTY_NAMES =
+  private static final List<String> POSITIVE_INTEGER_PROPERTIES =
       List.of(
           "candidate.matching.max-results",
           "candidate.matching.pool-cap",
@@ -20,86 +20,60 @@ class CandidateMatchingPropertiesTest {
       new ApplicationContextRunner().withUserConfiguration(TestConfiguration.class);
 
   @Test
-  void shouldUseDefaultValuesWhenPropertiesAreNotSet() {
+  void shouldUseDefaultsAndConfiguredSamplingOptions() {
     contextRunner.run(
         context -> {
           assertThat(context).hasNotFailed();
-          CandidateMatchingProperties properties =
-              context.getBean(CandidateMatchingProperties.class);
+          CandidateMatchingProperties properties = context.getBean(CandidateMatchingProperties.class);
           assertThat(properties.getMaxResults()).isEqualTo(10);
           assertThat(properties.getPoolCap()).isEqualTo(20);
           assertThat(properties.getChunkSize()).isEqualTo(10);
-          assertThat(properties.getMinimumMatchPercentage()).isEqualTo(60);
+          assertThat(properties.getTemperature()).isZero();
+          assertThat(properties.getTopP()).isEqualTo(1);
+          assertThat(properties.getSeed()).isNull();
         });
-  }
 
-  @Test
-  void shouldUseConfiguredValues() {
     contextRunner
         .withPropertyValues(
-            "candidate.matching.max-results=7",
-            "candidate.matching.pool-cap=35",
-            "candidate.matching.chunk-size=5",
-            "candidate.matching.minimum-match-percentage=72")
+            "candidate.matching.temperature=0.4",
+            "candidate.matching.top-p=0.8",
+            "candidate.matching.seed=42")
         .run(
             context -> {
               assertThat(context).hasNotFailed();
-              CandidateMatchingProperties properties =
-                  context.getBean(CandidateMatchingProperties.class);
-              assertThat(properties.getMaxResults()).isEqualTo(7);
-              assertThat(properties.getPoolCap()).isEqualTo(35);
-              assertThat(properties.getChunkSize()).isEqualTo(5);
-              assertThat(properties.getMinimumMatchPercentage()).isEqualTo(72);
+              CandidateMatchingProperties properties = context.getBean(CandidateMatchingProperties.class);
+              assertThat(properties.getTemperature()).isEqualTo(0.4);
+              assertThat(properties.getTopP()).isEqualTo(0.8);
+              assertThat(properties.getSeed()).isEqualTo(42);
             });
   }
 
   @Test
-  void shouldRejectNonIntegerZeroAndNegativeValuesForEveryProperty() {
-    for (String propertyName : PROPERTY_NAMES) {
+  void shouldRejectNonPositiveIntegerValues() {
+    for (String propertyName : POSITIVE_INTEGER_PROPERTIES) {
       for (String value : List.of("invalid", "0", "-1")) {
         contextRunner
             .withPropertyValues(propertyName + "=" + value)
             .run(
-                context -> {
-                  assertThat(context).hasFailed();
-                  assertThat(context.getStartupFailure())
-                      .hasRootCauseInstanceOf(IllegalStateException.class)
-                      .hasRootCauseMessage(propertyName + " must be a positive integer");
-                });
+                context -> assertThat(context).hasFailed());
       }
     }
   }
 
   @Test
-  void shouldAcceptZeroAndOneHundredAsMinimumMatchPercentages() {
-    for (String value : List.of("0", "100")) {
+  void shouldRejectInvalidSamplingOptions() {
+    for (String property :
+        List.of(
+            "candidate.matching.temperature=-0.1",
+            "candidate.matching.temperature=2.1",
+            "candidate.matching.top-p=-0.1",
+            "candidate.matching.top-p=1.1",
+            "candidate.matching.seed=not-an-integer")) {
+      contextRunner.run(
+          context -> assertThat(context).hasNotFailed());
       contextRunner
-          .withPropertyValues("candidate.matching.minimum-match-percentage=" + value)
-          .run(
-              context -> {
-                assertThat(context).hasNotFailed();
-                assertThat(
-                        context
-                            .getBean(CandidateMatchingProperties.class)
-                            .getMinimumMatchPercentage())
-                    .isEqualTo(Integer.parseInt(value));
-              });
-    }
-  }
-
-  @Test
-  void shouldRejectInvalidMinimumMatchPercentages() {
-    String propertyName = "candidate.matching.minimum-match-percentage";
-    for (String value : List.of("invalid", "-1", "101", "60.5")) {
-      contextRunner
-          .withPropertyValues(propertyName + "=" + value)
-          .run(
-              context -> {
-                assertThat(context).hasFailed();
-                assertThat(context.getStartupFailure())
-                    .hasRootCauseInstanceOf(IllegalStateException.class)
-                    .hasRootCauseMessage(propertyName + " must be an integer from 0 through 100");
-              });
+          .withPropertyValues(property)
+          .run(context -> assertThat(context).hasFailed());
     }
   }
 

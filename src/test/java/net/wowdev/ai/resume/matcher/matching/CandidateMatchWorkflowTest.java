@@ -44,7 +44,7 @@ class CandidateMatchWorkflowTest {
       mock(CandidateSemanticRetriever.class);
   private final ChatModel chatModel = mock(ChatModel.class);
   private final CandidateMatchingProperties properties =
-      new CandidateMatchingProperties("10", "20", "2", "60");
+      new CandidateMatchingProperties("10", "20", "2");
   private MockMvc mockMvc;
 
   @BeforeEach
@@ -71,7 +71,7 @@ class CandidateMatchWorkflowTest {
   }
 
   @Test
-  void appliesCustomWeightsRanksAcrossChunksFiltersBelowCutoffAndMapsResponse() throws Exception {
+  void appliesCustomWeightsRanksAcrossChunksAndMapsResponse() throws Exception {
     List<Candidate> candidates =
         List.of(candidate("candidate-a"), candidate("candidate-b"), candidate("candidate-c"));
     when(semanticRetriever.retrieveCandidateEmails(any()))
@@ -99,14 +99,14 @@ class CandidateMatchWorkflowTest {
                     "{\"criterionWeights\":{\"requiredSkills\":35,\"yearsOfExperience\":20,"
                         + "\"professionalExperience\":25,\"certifications\":20}}"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.items.length()").value(2))
-        .andExpect(jsonPath("$.items[0].candidate.id").value("candidate-b"))
+        .andExpect(jsonPath("$.items.length()").value(3))
+        .andExpect(jsonPath("$.items[0].candidate.id").value("candidate-a"))
         .andExpect(jsonPath("$.items[0].rank").value(1))
-        .andExpect(jsonPath("$.items[0].weightedTotalScore").value(67.0))
-        .andExpect(jsonPath("$.items[0].matchPercentage").value(60))
+        .andExpect(jsonPath("$.items[0].weightedTotalScore").value(100.0))
         .andExpect(jsonPath("$.items[0].rubricBreakdown.requiredSkills.weight").value(35))
-        .andExpect(jsonPath("$.items[1].candidate.id").value("candidate-c"))
-        .andExpect(jsonPath("$.items[1].rank").value(2));
+        .andExpect(jsonPath("$.items[1].candidate.id").value("candidate-b"))
+        .andExpect(jsonPath("$.items[1].rank").value(2))
+        .andExpect(jsonPath("$.items[0].matchPercentage").doesNotExist());
   }
 
   @Test
@@ -169,13 +169,11 @@ class CandidateMatchWorkflowTest {
                 .put("weightedScore", weighted)
                 .put("citation", "resume evidence"));
       }
-      int percentage = id.equals("candidate-a") ? 59 : id.equals("candidate-b") ? 60 : 95;
       ObjectNode item =
           objectMapper
               .createObjectNode()
               .put("candidateId", id)
-              .put("weightedTotalScore", total.setScale(1, java.math.RoundingMode.HALF_UP))
-              .put("matchPercentage", percentage);
+              .put("weightedTotalScore", total.setScale(1, java.math.RoundingMode.HALF_UP));
       item.set("rubricBreakdown", breakdown);
       item.put("explanation", "Resume evidence supports the scored criteria.");
       items.add(item);

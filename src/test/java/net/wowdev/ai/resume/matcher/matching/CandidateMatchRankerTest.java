@@ -137,7 +137,6 @@ class CandidateMatchRankerTest {
     for (int index = 0; index < candidates.size(); index++) {
       ObjectNode item = items.addObject();
       item.put("candidateId", candidates.get(index).path("candidateId").asText());
-      item.put("matchPercentage", 90 - index * 10);
       item.put("weightedTotalScore", 0.0);
       ObjectNode breakdown = item.putObject("rubricBreakdown");
       for (String criterion :
@@ -160,7 +159,7 @@ class CandidateMatchRankerTest {
     return new CandidateMatchRanker(
         ChatClient.builder(chatModel),
         promptBuilder,
-        new CandidateMatchingProperties("10", "50", String.valueOf(chunkSize), "60"));
+        new CandidateMatchingProperties("10", "50", String.valueOf(chunkSize)));
   }
 
   private RubricWeights defaultWeights() {

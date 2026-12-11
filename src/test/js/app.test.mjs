@@ -383,8 +383,7 @@ test("requests matches for the selected position and renders ranked summaries as
           items: [
             {
               rank: 1,
-              matchPercentage: 85,
-              weightedTotalScore: 77.4,
+              weightedTotalScore: 85, weightedTotalScore: 77.4,
               candidate: {
                 id: "candidate-1",
                 fullname: "<img src=x onerror=alert(1)>",
@@ -398,8 +397,7 @@ test("requests matches for the selected position and renders ranked summaries as
             },
             {
               rank: 2,
-              matchPercentage: 99,
-              weightedTotalScore: 91.5,
+              weightedTotalScore: 99, weightedTotalScore: 91.5,
               candidate: {
                 id: "candidate-2",
                 fullname: "Second Candidate",
@@ -444,6 +442,8 @@ test("requests matches for the selected position and renders ranked summaries as
   assert.match(resultList.textContent, /<img src=x onerror=alert\(1\)>/);
   assert.match(resultList.textContent, /Evidence: relevant experience\./);
   assert.equal(resultList.children[0].children[0].children[0].innerHTML, "");
+  assert.equal(resultList.children[0].children[0].children[1].classList.contains("match-score-yellow"), true);
+  assert.equal(resultList.children[1].children[0].children[1].classList.contains("match-score-green"), true);
   assert.equal(elements.get("#match-status").textContent, "");
   assert.equal(elements.get("#match-results").attributes.get("aria-busy"), "false");
   const positionDetails = elements.get("#position-details");
@@ -587,7 +587,7 @@ test("clears a previous result set as soon as a new match request starts", async
         return Promise.resolve({
           ok: true,
           json: async () => ({
-            items: [{ rank: 1, matchPercentage: 74, candidate: { fullname: "Previous Candidate" }, explanation: "Previous." }],
+            items: [{ rank: 1, weightedTotalScore: 74, candidate: { fullname: "Previous Candidate" }, explanation: "Previous." }],
           }),
         });
       }
@@ -629,7 +629,7 @@ test("prevents duplicate match requests and ignores a response after position ch
         ok: true,
         json: async () => ({
           positionId: "position-2",
-          items: [{ rank: 1, matchPercentage: 83, candidate: { fullname: "Current Candidate" }, explanation: "Current explanation." }],
+          items: [{ rank: 1, weightedTotalScore: 83, candidate: { fullname: "Current Candidate" }, explanation: "Current explanation." }],
         }),
       });
     }
@@ -655,7 +655,7 @@ test("prevents duplicate match requests and ignores a response after position ch
     ok: true,
     json: async () => ({
       positionId: "position-1",
-      items: [{ rank: 1, matchPercentage: 40, candidate: { fullname: "Stale Candidate" }, explanation: "Stale." }],
+      items: [{ rank: 1, weightedTotalScore: 40, candidate: { fullname: "Stale Candidate" }, explanation: "Stale." }],
     }),
   });
   await firstClick;
@@ -678,8 +678,7 @@ test("loads structured match details with the position explanation and returns w
           positionId: "position-1",
           items: [{
             rank: 1,
-            matchPercentage: 88,
-            weightedTotalScore: 85.0,
+            weightedTotalScore: 88, weightedTotalScore: 85.0,
             rubricBreakdown: matchRubric,
             candidate: { id: "candidate-1", fullname: "Jane Doe", position: "Engineer" },
             explanation: "Evidence: Java delivery. Gaps: no cloud work reported.",
@@ -726,7 +725,8 @@ test("loads structured match details with the position explanation and returns w
   const detailsText = elements.get("#match-details-content").textContent;
   assert.match(detailsText, /Jane Doe/);
   assert.match(detailsText, /Match for Backend Engineer · Example Company/);
-  assert.match(detailsText, /Match percentage: 88% · Weighted total: 85\/100/);
+  assert.match(detailsText, /Weighted total: 85\/100/);
+  assert.doesNotMatch(detailsText, /Match percentage/);
   assert.match(detailsText, /Rubric breakdown/);
   assert.match(detailsText, /Required skills/);
   assert.match(detailsText, /Years of experience/);
@@ -764,7 +764,7 @@ test("shows retry for missing match details and retries the selected candidate",
       return {
         ok: true,
         json: async () => ({
-          items: [{ rank: 1, matchPercentage: 70, candidate: { id: "candidate-1", fullname: "Jane Doe" }, explanation: "Evidence." }],
+          items: [{ rank: 1, weightedTotalScore: 70, candidate: { id: "candidate-1", fullname: "Jane Doe" }, explanation: "Evidence." }],
         }),
       };
     }
@@ -805,8 +805,8 @@ test("ignores a stale candidate detail response after selecting another match", 
         ok: true,
         json: async () => ({
           items: [
-            { rank: 1, matchPercentage: 60, candidate: { id: "candidate-1", fullname: "First" }, explanation: "First evidence." },
-            { rank: 2, matchPercentage: 95, candidate: { id: "candidate-2", fullname: "Second" }, explanation: "Second evidence." },
+            { rank: 1, weightedTotalScore: 60, candidate: { id: "candidate-1", fullname: "First" }, explanation: "First evidence." },
+            { rank: 2, weightedTotalScore: 95, candidate: { id: "candidate-2", fullname: "Second" }, explanation: "Second evidence." },
           ],
         }),
       });

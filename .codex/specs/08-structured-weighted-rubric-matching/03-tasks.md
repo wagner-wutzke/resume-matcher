@@ -7,11 +7,8 @@ Implement one task per execution. Each task includes focused tests for its accep
 
 ## Phase 1: Matching Configuration and Request Weights
 
-- [x] **Task 1.1 — Configure the minimum match percentage:** Add
-  `candidate.matching.minimum-match-percentage` to `application.yaml` with default `60`; bind and
-  validate integer values from 0 through 100 in `CandidateMatchingProperties`; make the aggregator
-  use the property instead of a constant. Test defaults, valid boundary/override values, invalid
-  values, and inclusive cutoff behavior (**AC07, AC13**).
+- [x] **Task 1.1 — Configure the minimum match percentage (superseded):** The initial implementation
+  added a cutoff; Task 1.5 removes it in favor of weighted-total-only scoring and display.
 - [x] **Task 1.2 — Add request-scoped rubric weights:** Add an optional match request DTO containing
   exactly the four criterion weights. Preserve empty-body clients. Implement immutable effective
   weight resolution using the configurable `application.yaml` defaults `35/15/30/20`; validate
@@ -23,6 +20,11 @@ Implement one task per execution. Each task includes focused tests for its accep
   retrieval. Return a scoped, controlled client error for invalid weights. Test empty body,
   accepted weights, invalid weights, and that invalid weights trigger no retrieval
   (**AC02, AC12**).
+- [x] **Task 1.4 — Configure ranking sampling options:** Add validated temperature, top-p, and
+  optional seed settings; apply them to each `rankChunk` model call and document defaults and
+  bounds (**FR08**).
+- [x] **Task 1.5 — Remove the separate match percentage:** Remove the model field, cutoff setting,
+  response field, and details display. Use `weightedTotalScore` for badge colors and ordering.
 
 ## Phase 2: Prompt, Rubric Validation, and Calculation
 
@@ -42,18 +44,18 @@ Implement one task per execution. Each task includes focused tests for its accep
 ## Phase 3: Global Ranking and API Contract
 
 - [x] **Task 3.1 — Aggregate the global rubric ranking:** Replace normalized chunk-local ranks with
-  weighted-total sorting and required tie-breaks, applying the configured percentage cutoff,
-  assigning contiguous final ranks, and then applying `max-results`. Test cross-chunk ordering,
-  tie-breaks, cutoff boundaries, retrieval/rank independence, and result limiting (**AC06–AC07**).
+  weighted-total sorting and required tie-breaks, assigning contiguous final ranks, and then
+  applying `max-results`. Test cross-chunk ordering, tie-breaks, retrieval/rank independence, and
+  result limiting (**AC06–AC07**).
 - [x] **Task 3.2 — Return the weighted evaluation:** Extend ranked result and response DTO mapping with
-  `weightedTotalScore` and the four criterion breakdowns while preserving existing fields and
+  `weightedTotalScore` and the four criterion breakdowns while preserving the other response fields and
   response envelope. Test JSON serialization and that prohibited candidate/provider data is absent
   (**AC10**).
 
 ## Phase 4: Recruiter Presentation and Integration
 
 - [x] **Task 4.1 — Display weighted scores and criterion evidence:** Update the matching results and
-  candidate match-details views to show weighted total, match percentage, all criterion weights,
+  candidate match-details views to show weighted total, all criterion weights,
   raw scores, weighted scores, citations, and explanation. Use safe text rendering and preserve
   existing empty/error/navigation behavior. Add focused frontend tests (**AC11–AC12**).
 - [x] **Task 4.2 — Verify end-to-end rubric matching behavior:** Add or update focused integration

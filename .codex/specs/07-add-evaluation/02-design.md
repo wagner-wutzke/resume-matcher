@@ -122,7 +122,7 @@ called. A candidate may be outside a case's ranking pool while remaining in its 
    full mode, pass only retrieved candidates that resolve to the benchmark corpus into the
    production ranker. A retrieval miss is not added to the ranker's input.
 6. Run the existing chunk ranker and aggregator. Evaluate the resulting ordered candidate IDs;
-   ignore match percentages when calculating all metrics.
+   calculate all metrics from candidate IDs, returned order, and human relevance labels.
 7. Record case-level metrics or a sanitized failure category, then calculate aggregate metrics
    from successful applicable cases only. Include applicable, failed, and not-applicable case
    counts so exclusions are visible.
@@ -197,7 +197,7 @@ not-applicable metrics, mark it `COMPLETED`. A report write failure is a non-suc
 | FR01, AC07       | Unit tests validate version, IDs, references, split, labels, grades, and thresholds; malformed benchmark fails before dependency invocation. |
 | FR02, AC01, AC10 | Maven profile/invocation tests verify evaluation is opt-in and does not run during normal startup or matching.                               |
 | FR03, AC02, AC06 | Metric tests cover Recall@K, corpus denominator, empty relevant set, and cutoff behavior.                                                    |
-| FR04, AC03, AC05 | Metric tests cover graded NDCG@K, Precision@K threshold, rank ordering, and independence from match percentage.                              |
+| FR04, AC03, AC05 | Metric tests cover graded NDCG@K, Precision@K threshold, and rank ordering from human labels.                              |
 | FR05, AC04       | Full-flow tests verify retrieval and conditional ranking results are reported separately.                                                    |
 | FR06, AC08, AC09 | Report tests verify metadata, aggregate and per-case outputs, statuses, safe failure categories, and absence of sensitive values.            |
 | FR07, AC07       | Configuration tests verify defaults, overrides, validation, and isolation from production matching properties.                               |

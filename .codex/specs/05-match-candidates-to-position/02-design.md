@@ -1,5 +1,9 @@
 # Technical Design: Match Candidates to an Open Position
 
+> **Current scoring contract:** Feature 08 supersedes the percentage estimate, cutoff, and badge
+> behavior described in this original design. The current implementation scores, orders, and colors
+> results using `weightedTotalScore` only.
+
 - **Status:** [ ] Draft | [x] Approved for Implementation
 - **Author/Agent:** @architect
 - **Reference Spec:** `01-requirements.md`
@@ -116,8 +120,10 @@ second candidate-detail endpoint or copy candidate details into the match result
 
 1. Load the current `JobOffer` from `JobOfferRepository` using the requested position ID. If absent,
    fail before contacting Qdrant or the LLM.
-2. Build one semantic query from job title, company, job description, required qualifications,
-   years of experience, location, and allocation, as listed in BR01.
+2. Build one semantic query by joining nonblank job title, job description, and required
+   qualifications with spaces. Company, years of experience, location, and allocation remain
+   ranking context and are not included in the semantic query. Log the assembled query at info
+   level after successful retrieval.
 3. Query the configured `VectorStore` for candidate profile and experience documents, with retrieval
    bounded by `pool-cap`. The Qdrant adapter may use the vector store's semantic-search primitive,
    but the application must not read similarity-score metadata or depend on result ordering for
@@ -272,9 +278,11 @@ match-details view.
 - Scope match exception handling to `CandidateMatchController`.
 - Return stable error codes and generic messages. Do not return stack traces, exception messages,
   provider responses, prompts, or candidate/position contents.
-- Log only the matching stage, outcome, and sanitized failure category. Do not log candidate IDs,
-  emails, names, position IDs or text, candidate fields, Qdrant documents, prompts, LLM responses,
-  or vector data.
+- Log the assembled semantic retrieval query at info level after successful retrieval. It contains
+  the position title, job description, and required qualifications when present. Also log fixed
+  matching stage names, outcomes, and sanitized failure categories. Do not log candidate IDs,
+  emails, names, position IDs, other candidate fields, Qdrant documents, prompts, LLM responses, or
+  vector data.
 - Successful matching and candidate details reads do not log candidate values.
 - A failure in one worker makes the whole request fail; no partial match result is logged or
   returned.
