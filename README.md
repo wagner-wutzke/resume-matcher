@@ -246,20 +246,6 @@ could also add slice analysis across role types and other relevant groups, plus 
 fairness, evidence grounding, and explanation faithfulness. Such additions would need suitable
 reference data and clearly defined criteria before their results could be interpreted reliably.
 
-## Specification-Driven Development
-
-Features are developed using specification-driven development (SDD). Feature specifications live
-under [`.codex/specs/`](.codex/specs/) and are organized by feature number. The usual artifacts are:
-
-1. `01-requirements.md` describes the problem, scope, business rules, and acceptance criteria.
-2. `02-design.md` describes the architecture, contracts, configuration, and implementation approach.
-3. `03-tasks.md` breaks approved work into implementation tasks and test evidence.
-4. `04-review.md` records acceptance-criteria coverage, review findings, and remaining gaps.
-
-Implementation and tests are guided by the approved requirements and design; task status and review
-evidence are updated as work proceeds. Not every spec in the repository necessarily reflects the
-same completion status, so use each feature's task and review documents for its current state.
-
 ## Configuration
 
 The primary configuration is [
@@ -454,3 +440,17 @@ This assessment is based on the current application code and configuration. It d
 3. Add explicit dependency timeouts, retry/circuit-breaker behavior, durable ingestion recovery, and reconciliation for MongoDB/Qdrant drift.
 4. Expand observability with latency/error SLOs, queue and dependency metrics, alerting, and production sampling.
 5. Strengthen ranking-output validation and evaluate accuracy, fairness, and latency across representative datasets and model changes.
+
+## Specs-Driven Development
+
+Features are developed using specification-driven development (SDD). Feature specifications live
+under [`.codex/specs/`](.codex/specs/) and are organized by feature number. The usual artifacts are:
+
+1. `01-requirements.md` describes the problem, scope, business rules, and acceptance criteria.
+2. `02-design.md` describes the architecture, contracts, configuration, and implementation approach.
+3. `03-tasks.md` breaks approved work into implementation tasks and test evidence.
+4. `04-review.md` records acceptance-criteria coverage, review findings, and remaining gaps.
+
+Implementation and tests are guided by the approved requirements and design; task status and review
+evidence are updated as work proceeds. Not every spec in the repository necessarily reflects the
+same completion status, so use each feature's task and review documents for its current state.
