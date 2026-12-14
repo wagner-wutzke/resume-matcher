@@ -63,8 +63,8 @@ public class CandidateMatchService {
     Set<String> retrievedEmails;
     try {
       String semanticQuery = semanticQuery(position);
+      logger.info("Vector Store Semantic Search started");
       retrievedEmails = semanticRetriever.retrieveCandidateEmails(semanticQuery);
-      logger.info("Vector Store Semantic Search: <<{}>>", semanticQuery);
       logSuccess(SEMANTIC_RETRIEVAL, COMPLETED);
     } catch (RuntimeException exception) {
       logFailure(SEMANTIC_RETRIEVAL, RETRIEVAL_UNAVAILABLE);

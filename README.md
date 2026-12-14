@@ -147,6 +147,76 @@ stored, and MongoDB and Qdrant remain in sync if a write fails.
 inside the configured input directory; subdirectories are reserved for processed files. The reader
 extracts embedded PDF text and does not perform OCR on scanned images.
 
+## Evals
+
+The evaluation harness measures the matching pipeline against a fixed recruiter-labeled golden set.
+It is intended to show how well the system retrieves and ranks candidates for known job cases, and
+whether its explanations are relevant to the job and candidate evidence. These results support
+engineering review; they do not make or replace a hiring decision.
+
+### What is evaluated
+
+The harness can run three stages independently or together:
+
+1. **Semantic retrieval** checks whether candidates judged relevant appear in the retrieved pool.
+   Its primary metric is Recall@K, using a configurable relevance threshold.
+2. **Ranking** checks whether candidates are ordered in line with graded recruiter relevance labels.
+   Its metric is nDCG@K, calculated over the candidates in the ranking pool.
+3. **Explanation relevance** checks model-generated match explanations with Spring AI's
+   `RelevancyEvaluator`. It reports the proportion of evaluated explanations that pass.
+
+Per-case results include stage status and applicable metrics. Aggregate metrics are macro-averages
+over cases where the metric applies; cases without usable labels or results are reported as not
+applicable rather than counted as zero.
+
+### Reading the results
+
+Recall@K indicates whether relevant candidates were available to later ranking stages. A low value
+points toward retrieval, candidate representation, or query quality as areas to inspect. nDCG@K
+indicates whether the ranking places stronger recruiter-labeled candidates nearer the top; a low
+value can motivate review of the ranking prompt, criteria, weights, or candidate data. Explanation
+pass rate gives a signal about whether explanations address the supplied match context. Failures and
+not-applicable cases should be read alongside the aggregate values, since an aggregate alone can
+hide individual job cases or stage outages.
+
+These metrics describe behavior on the current labeled examples and configured model, not general
+performance on every role or labor market. They do not establish fairness, factual correctness,
+causal suitability, or production quality by themselves. Compare reports across controlled changes
+to the dataset, model, prompts, and matching configuration, and review important individual cases.
+
+### Implementation and execution
+
+The evaluation code lives under `src/test/java/.../evals`; the default recruiter golden set and
+candidate fixtures are under `src/test/resources/evals`. The harness loads the labeled job cases
+and candidate fixtures, builds vectors in a dedicated Qdrant evaluation collection, runs the
+selected stages, and writes JSON and HTML reports. The evaluation collection is configured
+separately and is rejected if it matches the production collection. Reports include run metadata
+and configuration to support interpretation and comparison.
+
+Run the full evaluation with Maven Failsafe:
+
+```sh
+mvn -Pevaluation verify
+```
+
+The profile defaults to `evaluation.mode=all`; it can be set to `retrieval`, `ranking`, or
+`explanation` to run one stage. Key settings include `evaluation.dataset`,
+`evaluation.candidate-fixtures`, `evaluation.retrieval-k` (default 20),
+`evaluation.ranking-k` (default 5), `evaluation.relevance-threshold` (default 60),
+`evaluation.qdrant-collection` (default `candidate-matching-evaluation`), and
+`evaluation.report` (default `target/evaluation/evaluation-report.json`). The HTML report is
+written alongside the JSON report. The run requires the configured model and Qdrant services and
+credentials used by the application.
+
+### Possible additions
+
+The current harness focuses on retrieval, ranking, and explanation relevance. Further evaluation
+could cover resume-ingestion extraction accuracy against labeled resume fields, robustness to
+resume and job-description variations, latency and cost, and operational failure recovery. It
+could also add slice analysis across role types and other relevant groups, plus explicit checks for
+fairness, evidence grounding, and explanation faithfulness. Such additions would need suitable
+reference data and clearly defined criteria before their results could be interpreted reliably.
+
 ## Specification-Driven Development
 
 Features are developed using specification-driven development (SDD). Feature specifications live

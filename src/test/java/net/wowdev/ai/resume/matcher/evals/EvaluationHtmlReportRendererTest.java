@@ -1,0 +1,71 @@
+package net.wowdev.ai.resume.matcher.evals;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class EvaluationHtmlReportRendererTest {
+
+  @Test
+  void shouldRenderFourSectionsAndEscapeDynamicCaseText() {
+    EvaluationReport report = reportWithUnsafeJobId("<script>alert('x')</script>");
+
+    String html = new EvaluationHtmlReportRenderer().render(report);
+
+    assertThat(html)
+        .contains(
+            "<h2>General information</h2>",
+            "<h2>Recall@20</h2>",
+            "<h2>NDCG@5</h2>",
+            "<h2>Generated Explanation Evaluation</h2>",
+            "<h3>Case status</h3>",
+            "<h3>Case results</h3>",
+            "NO_CANDIDATES",
+            "count=2",
+            "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;",
+            "<table>",
+            "background: #f3f6fb")
+        .doesNotContain("<script", "alert('x')", "http://", "https://");
+    assertThat(html.split("<section>")).hasSize(5);
+  }
+
+  private static EvaluationReport reportWithUnsafeJobId(String jobId) {
+    EvaluationStageReport completedStage =
+        new EvaluationStageReport(
+            EvaluationStageStatus.COMPLETED, 1.0, null, null, Map.of("count", 2));
+    EvaluationStageReport notApplicableStage =
+        new EvaluationStageReport(
+            EvaluationStageStatus.NOT_APPLICABLE, null, "NO_CANDIDATES", null, Map.of());
+    return new EvaluationReport(
+        "run-123",
+        "sha256:revision",
+        "2026-12-14T00:00:00Z",
+        "2026-12-14T00:01:00Z",
+        EvaluationMode.ALL,
+        20,
+        5,
+        60,
+        "chat-model",
+        "relevancy-evaluator",
+        new EvaluationMatchingConfiguration(10, 20, 10),
+        "LIVE",
+        1,
+        1,
+        0,
+        0,
+        EvaluationRunStatus.COMPLETED,
+        null,
+        new EvaluationMetricSummary(1.0, 1, 0, 0),
+        new EvaluationMetricSummary(1.0, 1, 0, 0),
+        new EvaluationMetricSummary(1.0, 1, 0, 0),
+        List.of(
+            new EvaluationCaseReport(
+                jobId,
+                EvaluationRunStatus.COMPLETED,
+                completedStage,
+                notApplicableStage,
+                completedStage)));
+  }
+}

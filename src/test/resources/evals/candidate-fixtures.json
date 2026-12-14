@@ -1,0 +1,492 @@
+{
+  "candidates": [
+    {
+      "candidateId": "6b0f6bd7b975988045de8140",
+      "email": "andres.salazar99@icloud.com",
+      "fullname": "Andrés Salazar",
+      "country": "Argentina",
+      "city": "Buenos Aires",
+      "position": "Java Backend Software Engineer",
+      "skills": "Flyway, JUnit 5, Kubernetes, Kafka, Spring Boot, Java 21, Hibernate, OpenAPI, Docker, Micrometer",
+      "allocation": "Remote",
+      "yearsOfExperience": "8 years and 8 months",
+      "certifications": [
+        "Designing Event-Driven Systems - O’Reilly Learning | Completed 2025-07",
+        "HashiCorp Certified: Terraform Associate - HashiCorp | Completed 2023-11",
+        "DeepLearning.AI: Generative AI with LLMs - DeepLearning.AI | Completed 2026-03"
+      ],
+      "experiences": [
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Cobalto Fintech",
+          "period": "2023-02 - 2024-10",
+          "responsibilities": "Delivered query plan analysis capabilities for the water utility monitoring portfolio, supporting regional scale-up. Built reusable analysis components, coordinated backward-compatible delivery, established quality gates using JUnit 5 and OpenAPI, instrumented dashboards, automated OpenAPI validation, and created operational playbooks.",
+          "achievements": "Reduced customer support escalations by 34%; lowered monthly infrastructure spend by 42% while sustaining peak traffic; raised task success by 17 points; reduced manual change steps by 58% by moving rate limiting to a repeatable deployment path."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Cenote Travel",
+          "period": "2021-01 - 2023-01",
+          "responsibilities": "Delivered service health checks capabilities for the cross-border remittances portfolio, supporting multi-country expansion. Refactored health check paths, standardized PostgreSQL contracts, simplified Docker deployments, established quality gates, mapped edge cases with product and operations, maintained runbooks, and applied policies, threat modeling, and repeatable release checks.",
+          "achievements": "Improved recovery drill completion to 24 minutes; raised task success by 37 points; reduced manual change steps by 21% by moving transaction boundary design to a repeatable deployment path; raised successful recovery from transient faults to 46%."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Cobalto Fintech",
+          "period": "2019-01 - 2021-01",
+          "responsibilities": "Delivered request tracing capabilities for the telecom network assurance portfolio, supporting legacy modernization. Created operational playbooks, translated compliance and user needs into request tracing controls, and mapped edge cases with product and operations into services and maintainable runbooks.",
+          "achievements": "Reduced release rollback frequency by 37%; raised successful recovery from transient faults to 21%; cut noisy alerts by 63%; cut p95 completion time by 42%; improved audited data completeness by 72 points."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Jacaranda Payments",
+          "period": "2018-01 - 2019-01",
+          "responsibilities": "Delivered REST API evolution capabilities for the digital health triage portfolio, supporting legacy modernization. Mapped edge cases with product and operations, created operational playbooks, refactored paths to isolate domain rules and standardize Redis contracts, and applied policies, threat modeling, and repeatable release checks.",
+          "achievements": "Reduced manual change steps by 34% by moving cache invalidation to a repeatable deployment path; raised task success by 63 points; lowered monthly infrastructure spend by 17% while sustaining peak traffic; shortened partner onboarding from weeks to days; improved audited data completeness by 34 points."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Selva Energy",
+          "period": "2016-01 - 2018-01",
+          "responsibilities": "Delivered query plan analysis capabilities for the insurance claims automation portfolio, supporting regulated operations. Coordinated backward-compatible delivery, built reusable components and telemetry, created operational playbooks, and profiled workloads under realistic demand to tune execution and resource thresholds.",
+          "achievements": "Reduced manual change steps by 31% by moving event schema governance to a repeatable deployment path; improved audited data completeness by 21 points; lowered monthly infrastructure spend by 21% while sustaining peak traffic; improved recovery drill completion to 24 minutes; reduced customer support escalations by 17%."
+        }
+      ]
+    },
+    {
+      "candidateId": "6b0f6be7b975988045de8142",
+      "email": "antonia.reyes14@icloud.com",
+      "fullname": "Antonia Reyes",
+      "country": "Panama",
+      "city": "Panama City",
+      "position": "Java Backend Software Engineer",
+      "skills": "Micrometer, OpenAPI, Flyway, Spring Boot, PostgreSQL, Kubernetes, JUnit 5, Redis, Java 21, Kafka, Docker, Hibernate",
+      "allocation": "",
+      "yearsOfExperience": "9 years and 2 months",
+      "experiences": [
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Estuario Telecom",
+          "period": "2023-01 - 2025-03",
+          "responsibilities": "Established quality gates for cache invalidation using Kafka, Docker, and production-like test fixtures; coordinated incremental delivery while keeping Kafka changes backward compatible; connected fleet electrification data sources through Kafka while preserving lineage, access controls, and replayable audit history; refactored cache invalidation paths to isolate domain rules, standardize Kafka contracts, and simplify Docker deployments.",
+          "achievements": "Processed 34 million additional records per month by parallelizing contract test suite workloads; reduced manual change steps by 28% by moving request tracing to a repeatable deployment path; improved audited data completeness by 37 points; cut noisy alerts by 58%."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Asteria Health",
+          "period": "2020-01 - 2023-01",
+          "responsibilities": "Refactored idempotent processing paths to isolate domain rules, standardize Micrometer contracts, and simplify Hibernate deployments; implemented idempotent processing across omnichannel retail workflows, instrumented Micrometer dashboards, and automated Hibernate validation; profiled workloads under realistic demand and tuned Micrometer execution and resource thresholds; hardened processing with Micrometer policies, threat modeling, and repeatable Hibernate release checks.",
+          "achievements": "Cut p95 completion time by 31%; reduced customer support escalations by 24%; shortened partner onboarding from weeks to days."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Lagoa Media",
+          "period": "2017-01 - 2020-01",
+          "responsibilities": "Created operational playbooks for database migration, pairing Docker recovery paths with OpenAPI alerts and escalation criteria; refactored migration paths to isolate domain rules, standardize Docker contracts, and simplify OpenAPI deployments; implemented database migration across clinical research operations workflows, instrumented Docker dashboards, and automated OpenAPI validation; established quality gates using Docker, OpenAPI, and production-like test fixtures.",
+          "achievements": "Raised task success by 42 points; reduced customer support escalations by 58%; improved recovery drill completion to 31 minutes; shortened partner onboarding from weeks to days."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Prisma Water",
+          "period": "2016-01 - 2017-01",
+          "responsibilities": "Created operational playbooks for rate limiting, pairing Spring Boot recovery paths with Docker alerts and escalation criteria; established quality gates using Spring Boot, Docker, and production-like test fixtures; partnered with product and operations to map public benefits eligibility edge cases into Spring Boot services and maintainable runbooks.",
+          "achievements": "Reduced release rollback frequency by 63%; lowered monthly infrastructure spend by 37% while sustaining peak traffic; cut noisy alerts by 46%; reduced manual change steps by 42% by moving REST API evolution to a repeatable deployment path."
+        }
+      ],
+      "certifications": [
+        "Secure Software Design and Threat Modeling - Pluralsight | Completed 2025-04",
+        "Google Cloud Professional Machine Learning Engineer - Google Cloud | Completed 2023-08"
+      ]
+    },
+    {
+      "candidateId": "6b0f6c38b975988045de814c",
+      "email": "camila.herrera48@proton.me",
+      "fullname": "Camila Herrera",
+      "country": "Panama",
+      "city": "Colón",
+      "position": "Java Backend Software Engineer",
+      "skills": "Kafka, Hibernate, Java 21, Spring Boot, Docker, Redis, PostgreSQL, Micrometer, Flyway, JUnit 5, OpenAPI, Kubernetes",
+      "allocation": "Remote",
+      "yearsOfExperience": "9 years and 5 months",
+      "experiences": [
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Litoral Studios",
+          "period": "2022-01 - 2024-06",
+          "responsibilities": "Implemented request tracing across industrial telemetry workflows; instrumented JUnit 5 dashboards and automated OpenAPI validation. Designed request tracing for industrial telemetry, using JUnit 5 with explicit failure semantics and versioned interfaces. Established quality gates for request tracing using JUnit 5, OpenAPI, and representative production-like test fixtures. Profiled request tracing workloads under realistic demand, then tuned JUnit 5 execution and resource thresholds. Refactored request tracing paths to isolate domain rules, standardize JUnit 5 contracts, and simplify OpenAPI deployments.",
+          "achievements": "Improved audited data completeness by 28 points by reconciling cache invalidation events with JUnit 5 invariants and reconciliation views. Reduced release rollback frequency by 42% through automated REST API evolution checks in OpenAPI; teams gained same-day rollback confidence. Cut noisy alerts by 34% after defining optimistic locking service indicators and wiring actionable JUnit 5 signals."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Ronda Marketplace",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Coordinated incremental delivery of REST API evolution capabilities, keeping PostgreSQL changes backward compatible across partner systems. Connected industrial telemetry data sources through PostgreSQL, preserving lineage, access controls, and replayable audit history. Built reusable REST API evolution components around PostgreSQL, documented ownership boundaries, and added PostgreSQL telemetry for on-call teams.",
+          "achievements": "Improved recovery drill completion to 34 minutes by rehearsing rate limiting failover with PostgreSQL and evidence captured in Docker. Raised successful recovery from transient faults to 21% by adding replay-safe REST API evolution handling with PostgreSQL and alerts. Cut noisy alerts by 17% after defining service health check indicators and wiring actionable PostgreSQL signals. Lowered monthly infrastructure spend by 17% while sustaining peak traffic by right-sizing query plan analysis on PostgreSQL using forecasts."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Senda Retail",
+          "period": "2019-01 - 2020-01",
+          "responsibilities": "Created operational playbooks for query plan analysis, pairing OpenAPI recovery paths with Hibernate alerts and clear escalation criteria. Designed query plan analysis for precision agriculture, using OpenAPI with explicit failure semantics and versioned interfaces. Coordinated incremental delivery of query plan analysis capabilities, keeping OpenAPI changes backward compatible across partner systems.",
+          "achievements": "Cut p95 completion time by 63% after replacing the REST API evolution hot path with a measured OpenAPI strategy; verified gains in OpenAPI traces. Raised successful recovery from transient faults to 58% by adding replay-safe cache invalidation handling with OpenAPI and alerts. Shortened partner onboarding from weeks to days with a self-serve optimistic locking path, validated through Hibernate contract tests."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Lagoa Media",
+          "period": "2017-01 - 2019-01",
+          "responsibilities": "Built reusable service health checks components around Redis, documented ownership boundaries, and added Redis telemetry for on-call teams. Established quality gates for service health checks using Redis, OpenAPI, and representative production-like test fixtures. Translated compliance and user needs into service health checks controls, implemented with Redis and reviewed through Redis evidence.",
+          "achievements": "Processed 51 million additional records per month after parallelizing request tracing workloads with Redis and validating quality in OpenAPI. Shortened partner onboarding from weeks to days with a self-serve service health checks path, validated through OpenAPI contract tests. Raised successful recovery from transient faults to 17% by adding replay-safe event schema governance handling with Redis and alerts. Cut p95 completion time by 21% after replacing the cache invalidation hot path with a measured Redis strategy; verified gains in Redis traces."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Lagoa Media",
+          "period": "2015-01 - 2017-01",
+          "responsibilities": "Profiled request tracing workloads under realistic demand, then tuned Java 21 execution and resource thresholds. Coordinated incremental delivery of request tracing capabilities, keeping Java 21 changes backward compatible across partner systems. Built reusable request tracing components around Java 21, documented ownership boundaries, and added Java 21 telemetry for on-call teams. Established quality gates for request tracing using Java 21, Docker, and representative production-like test fixtures. Connected water utility monitoring data sources through Java 21, preserving lineage, access controls, and replayable audit history.",
+          "achievements": "Reduced release rollback frequency by 17% through automated idempotent processing checks in Docker; teams gained same-day rollback confidence. Cut p95 completion time by 58% after replacing the event schema governance hot path with a measured Java 21 strategy; verified gains in Java 21 traces. Raised task success by 34 points after tuning contract test suites relevance and measuring cohort outcomes through Java 21 experiments. Improved audited data completeness by 72 points by reconciling optimistic locking events with Java 21 invariants and reconciliation views."
+        }
+      ],
+      "certifications": [
+        "MLOps Engineering on AWS - AWS Skill Builder (Completed 2024-10)",
+        "Oracle Certified Professional: Java SE Developer - Oracle University (Completed 2022-02)",
+        "Salesforce Platform Developer II - Trailhead (Completed 2025-06)",
+        "Professional Scrum Developer - Scrum.org (Completed 2023-10)"
+      ]
+    },
+    {
+      "candidateId": "6b0f6bcfb975988045de813f",
+      "email": "andres.leon49@icloud.com",
+      "fullname": "Andrés León",
+      "country": "Argentina",
+      "city": "Buenos Aires",
+      "position": "Go Backend Software Engineer",
+      "skills": "Testify, Kubernetes, PostgreSQL, OpenTelemetry, Kafka, Redis, sqlc, Vault, Helm, Gin, gRPC",
+      "allocation": "Remote",
+      "yearsOfExperience": "8 years and 3 months",
+      "experiences": [
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Lagoa Media",
+          "period": "2024-02 - 2026-05",
+          "responsibilities": "Coordinated incremental delivery of low latency endpoints, keeping Go 1.23 changes backward compatible across partner systems; established quality gates using Go 1.23, gRPC, and production-like test fixtures; designed endpoints with explicit failure semantics and versioned interfaces; translated compliance and user needs into endpoint controls; partnered with product and operations to map edge cases into services and maintain runbooks.",
+          "achievements": "Raised successful recovery from transient faults to 58% with replay-safe gRPC gateway design; improved recovery drill completion to 63 minutes; improved audited data completeness by 28 points; raised task success by 63 points through distributed tracing relevance tuning; reduced customer support escalations by 28% through cache stampede controls and actionable dashboard context."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Asteria Health",
+          "period": "2021-01 - 2024-01",
+          "responsibilities": "Profiled connection lifecycle workloads under realistic demand and tuned Helm execution and resource thresholds; coordinated incremental delivery while keeping Helm changes backward compatible across partner systems; hardened connection lifecycle by applying Helm policies, threat modeling, and repeatable Testify release checks.",
+          "achievements": "Improved recovery drill completion to 28 minutes; reduced release rollback frequency by 24% through automated Testify checks; improved audited data completeness by 72 points; lowered monthly infrastructure spend by 46% while sustaining peak traffic."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Cenote Travel",
+          "period": "2018-01 - 2021-01",
+          "responsibilities": "Created operational playbooks for distributed tracing, pairing gRPC recovery paths with Kubernetes alerts and escalation criteria; translated compliance and user needs into distributed tracing controls; established quality gates using gRPC, Kubernetes, and production-like test fixtures.",
+          "achievements": "Cut p95 completion time by 51%; reduced manual change steps by 63% by moving build reproducibility to a repeatable deployment path; improved audited data completeness by 24 points; processed 31 million additional records per month after parallelizing cache stampede control workloads."
+        }
+      ],
+      "certifications": [
+        "Microsoft Certified: Azure Developer Associate - Microsoft Learn | Completed 2025-01"
+      ]
+    },
+    {
+      "candidateId": "6b0f6c9db975988045de8159",
+      "email": "emiliano.luna31@mail.com",
+      "fullname": "Emiliano Luna",
+      "country": "Argentina",
+      "city": "Córdoba",
+      "position": "Java Backend Software Engineer",
+      "skills": "JUnit 5, OpenAPI, Kafka, Docker, Java 21, Micrometer, PostgreSQL, Flyway, Redis, Spring Boot, Hibernate",
+      "allocation": "Remote",
+      "yearsOfExperience": "5 years and 10 months",
+      "experiences": [
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Nopal Security",
+          "period": "2024-01 - 2026-11",
+          "responsibilities": "Delivered transaction boundary design capabilities for the telecom network assurance portfolio. Refactored transaction boundary design paths to isolate domain rules, standardize Java 21 contracts, and simplify Hibernate deployments. Translated compliance and user needs into controls, and hardened design with Java 21 policies, threat modeling, and repeatable Hibernate release checks.",
+          "achievements": "Reduced release rollback frequency by 17% through automated database migration checks. Shortened partner onboarding from weeks to days with a self-serve rate limiting path. Improved recovery drill completion to 21 minutes by rehearsing idempotent processing failover."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Ronda Marketplace",
+          "period": "2022-01 - 2024-01",
+          "responsibilities": "Delivered event schema governance capabilities for the cross-border remittances portfolio. Built reusable components around Kubernetes, documented ownership boundaries, and added telemetry. Translated compliance and user needs into controls; established quality gates using Kubernetes, OpenAPI, and production-like test fixtures. Partnered with product and operations to map edge cases into services and maintainable runbooks.",
+          "achievements": "Cut noisy alerts by 63% by defining cache invalidation service indicators and wiring actionable Kubernetes signals. Raised successful recovery from transient faults to 63% with replay-safe database migration handling. Reduced customer support escalations by 58% with explainable idempotent processing outcomes and actionable dashboard context."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Tamarindo Networks",
+          "period": "2021-01 - 2022-01",
+          "responsibilities": "Delivered optimistic locking capabilities for the telecom network assurance portfolio. Profiled workloads and tuned Hibernate execution and resource thresholds. Hardened optimistic locking with Hibernate policies, threat modeling, and repeatable Docker release checks. Established quality gates using Hibernate, Docker, and production-like test fixtures; implemented optimistic locking across workflows, instrumented dashboards, and automated validation.",
+          "achievements": "Lowered monthly infrastructure spend by 46% while sustaining peak traffic. Cut noisy alerts by 34%. Improved recovery drill completion to 42 minutes. Processed 42 million additional records per month by parallelizing query plan analysis workloads. Improved audited data completeness by 63 points."
+        }
+      ],
+      "certifications": [
+        "Databricks Generative AI Engineer Associate - Databricks Academy (Completed 2022-07)",
+        "Professional Scrum Developer - Scrum.org (Completed 2025-11)",
+        "Salesforce Platform Developer II - Trailhead (Completed 2023-03)"
+      ]
+    },
+    {
+      "candidateId": "6b0f76158698d7c527ae1b04",
+      "email": "iker.nunez65@example.net",
+      "fullname": "Iker Núñez",
+      "country": "Argentina",
+      "city": "Mendoza",
+      "position": "Java Backend Software Engineer",
+      "skills": "Spring Boot, Docker, Java 21, Kafka, PostgreSQL, Micrometer, Hibernate, Kubernetes, JUnit 5, OpenAPI, Flyway",
+      "allocation": "Remote",
+      "yearsOfExperience": "8 years and 4 months",
+      "experiences": [
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Neblina Software",
+          "period": "2023-04 - 2025-06",
+          "responsibilities": "Delivered database migration capabilities for the travel inventory portfolio, supporting a new digital channel. Hardened migrations with Kafka policies, threat modeling, and Docker release checks; implemented migration controls and workflows; instrumented Kafka dashboards and automated Docker validation; established quality gates; partnered with product and operations on edge cases and runbooks.",
+          "achievements": "Cut noisy alerts by 46%; improved audited data completeness by 24 points; raised successful recovery from transient faults to 21%."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Guayacán Cloud",
+          "period": "2021-01 - 2023-03",
+          "responsibilities": "Delivered rate limiting capabilities for the travel inventory portfolio, supporting legacy modernization. Designed rate limiting with Micrometer, connected data sources while preserving lineage and access controls, refactored rate limiting paths, and partnered with product and operations on edge cases and runbooks.",
+          "achievements": "Shortened partner onboarding from weeks to days; reduced manual change steps by 31%; reduced release rollback frequency by 31%."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Orbe Mobility",
+          "period": "2019-01 - 2021-01",
+          "responsibilities": "Delivered cache invalidation capabilities for the water utility monitoring portfolio, supporting high-availability services. Connected data sources through Docker, designed cache invalidation, established quality gates with Docker and OpenAPI, partnered with product and operations on edge cases and runbooks, and applied threat modeling and repeatable release checks.",
+          "achievements": "Lowered monthly infrastructure spend by 28%; cut noisy alerts by 17%; reduced manual change steps by 63%."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Amanecer Bank",
+          "period": "2017-01 - 2019-01",
+          "responsibilities": "Delivered blue green release capabilities for the subscription media portfolio, supporting high-availability services. Established quality gates, connected data sources, profiled workloads, instrumented dashboards, automated validation, and coordinated backward-compatible delivery.",
+          "achievements": "Reduced release rollback frequency by 31%; improved recovery drill completion to 31 minutes; raised successful recovery from transient faults to 21%."
+        }
+      ],
+      "certifications": [
+        "Salesforce Platform Developer II - Trailhead | Completed 2026-01"
+      ]
+    },
+    {
+      "candidateId": "6b0f6c87b975988045de8156",
+      "email": "diego.quiroga73@proton.me",
+      "fullname": "Diego Quiroga",
+      "country": "Argentina",
+      "city": "Rosario",
+      "position": "Java Azure Senior Engineer",
+      "skills": "Azure Monitor, Azure Kubernetes Service, Bicep, JUnit 5, Entra ID, Java 21, Argo CD, OpenTelemetry, Azure Key Vault, Azure Service Bus, Azure Database for PostgreSQL",
+      "allocation": "",
+      "yearsOfExperience": "7 years and 7 months",
+      "experiences": [
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Tamarindo Networks",
+          "period": "2024-07 - 2026-12",
+          "responsibilities": "Delivered identity federation capabilities for the water utility monitoring portfolio, supporting multi-country expansion. Built reusable identity federation components around Java 21, documented ownership boundaries, and added Java 21 telemetry for on-call teams. Established quality gates for identity federation using Java 21, Azure Kubernetes Service, and representative production-like test fixtures. Refactored identity federation paths to isolate domain rules, standardize Java 21 contracts, and simplify Azure Kubernetes Service deployments. Implemented identity federation across water utility monitoring workflows; instrumented Java 21 dashboards and automated Azure Kubernetes Service validation. Coordinated incremental delivery of identity federation capabilities, keeping Java 21 changes backward compatible across partner systems.",
+          "achievements": "Shortened partner onboarding from weeks to days with a self-serve private endpoint design path, validated through Azure Kubernetes Service contract tests. Cut noisy alerts by 28% after defining SLO instrumentation service indicators and wiring actionable Java 21 signals into Java 21. Raised successful recovery from transient faults to 51% by adding replay-safe regional failover handling with Java 21 and Java 21 alerts."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Tamarindo Networks",
+          "period": "2021-03 - 2024-05",
+          "responsibilities": "Delivered workload migration capabilities for the port and freight visibility portfolio, supporting regional scale-up. Created operational playbooks for workload migration, pairing Bicep recovery paths with Argo CD alerts and clear escalation criteria. Translated compliance and user needs into workload migration controls, implemented with Bicep and reviewed through Bicep evidence. Refactored workload migration paths to isolate domain rules, standardize Bicep contracts, and simplify Argo CD deployments.",
+          "achievements": "Cut p95 completion time by 21% after replacing the regional failover hot path with a measured Bicep strategy; verified gains in Bicep traces. Shortened partner onboarding from weeks to days with a self-serve container supply chain path, validated through Argo CD contract tests. Reduced release rollback frequency by 17% through automated workload migration checks in Argo CD; teams gained same-day rollback confidence. Cut noisy alerts by 34% after defining tenant isolation service indicators and wiring actionable Bicep signals into Bicep."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Estuario Telecom",
+          "period": "2019-01 - 2021-01",
+          "responsibilities": "Delivered container supply chain capabilities for the omnichannel retail portfolio, supporting regional scale-up. Implemented container supply chain across omnichannel retail workflows; instrumented Azure Kubernetes Service dashboards and automated Azure Monitor validation. Partnered with product and operations to map omnichannel retail edge cases into Azure Kubernetes Service services and maintainable runbooks. Built reusable container supply chain components around Azure Kubernetes Service, documented ownership boundaries, and added Azure Kubernetes Service telemetry for on-call teams. Hardened container supply chain by applying Azure Kubernetes Service policies, threat modeling, and repeatable Azure Monitor release checks.",
+          "achievements": "Processed 72 million additional records per month after parallelizing zero downtime upgrades workloads with Azure Kubernetes Service and validating quality in Azure Monitor. Cut noisy alerts by 21% after defining schema registry governance service indicators and wiring actionable Azure Kubernetes Service signals into Azure Kubernetes Service. Shortened partner onboarding from weeks to days with a self-serve SLO instrumentation path, validated through Azure Monitor contract tests. Improved audited data completeness by 31 points by reconciling private endpoint design events with Azure Kubernetes Service invariants and Azure Kubernetes Service reconciliation views. Cut p95 completion time by 63% after replacing the message deduplication hot path with a measured Azure Kubernetes Service strategy; verified gains in Azure Kubernetes Service traces."
+        }
+      ],
+      "certifications": [
+        "Microsoft Certified: Azure Developer Associate - Microsoft Learn | Completed 2024-01"
+      ]
+    },
+    {
+      "candidateId": "6b1062a8cdb54f09e0475215",
+      "email": "renata.cardenas22@outlook.com",
+      "fullname": "Renata Cárdenas",
+      "country": "Panama",
+      "city": "Chitré",
+      "position": "Java Azure Senior Engineer",
+      "skills": "Azure Monitor, Azure Key Vault, Azure Database for PostgreSQL, Azure Service Bus, Entra ID, Java 21, Argo CD, Azure Kubernetes Service, OpenTelemetry, JUnit 5, Spring Boot, Bicep",
+      "allocation": "",
+      "yearsOfExperience": "4 years and 6 months",
+      "experiences": [
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Asteria Health",
+          "period": "2025-01 - 2026-07",
+          "responsibilities": "Delivered container supply chain capabilities for the digital health triage portfolio, supporting high-availability services. Built reusable container supply chain components around Java 21, documented ownership boundaries, and added Java 21 telemetry for on-call teams. Hardened container supply chain by applying Java 21 policies, threat modeling, and repeatable Azure Kubernetes Service release checks. Partnered with product and operations to map digital health triage edge cases into Java 21 services and maintainable runbooks.",
+          "achievements": "Processed 42 million additional records per month after parallelizing private endpoint design workloads with Java 21 and validating quality in Azure Kubernetes Service. Shortened partner onboarding from weeks to days with a self-serve message deduplication path, validated through Azure Kubernetes Service contract tests. Reduced release rollback frequency by 58% through automated cost telemetry checks in Azure Kubernetes Service; teams gained same-day rollback confidence. Lowered monthly infrastructure spend by 58% while sustaining peak traffic by right-sizing regional failover on Java 21 using Java 21 forecasts."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Litoral Studios",
+          "period": "2024-01 - 2025-01",
+          "responsibilities": "Delivered schema registry governance capabilities for the omnichannel retail portfolio, supporting high-availability services. Refactored schema registry governance paths to isolate domain rules, standardize Bicep contracts, and simplify Argo CD deployments. Implemented schema registry governance across omnichannel retail workflows; instrumented Bicep dashboards and automated Argo CD validation. Connected omnichannel retail data sources through Bicep, preserving lineage, access controls, and replayable audit history. Established quality gates for schema registry governance using Bicep, Argo CD, and representative production-like test fixtures. Translated compliance and user needs into schema registry governance controls, implemented with Bicep and reviewed through Bicep evidence.",
+          "achievements": "Raised successful recovery from transient faults to 21% by adding replay-safe cost telemetry handling with Bicep and Bicep alerts. Raised task success by 34 points after tuning policy as code relevance and measuring cohort outcomes through Bicep experiments. Processed 58 million additional records per month after parallelizing container supply chain workloads with Bicep and validating quality in Argo CD. Lowered monthly infrastructure spend by 42% while sustaining peak traffic by right-sizing message deduplication on Bicep using Bicep forecasts. Improved audited data completeness by 31 points by reconciling regional failover events with Bicep invariants and Bicep reconciliation views."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Estuario Telecom",
+          "period": "2022-01 - 2024-01",
+          "responsibilities": "Delivered identity federation capabilities for the regional credit underwriting portfolio, supporting high-availability services. Hardened identity federation by applying Azure Kubernetes Service policies, threat modeling, and repeatable Azure Monitor release checks. Refactored identity federation paths to isolate domain rules, standardize Azure Kubernetes Service contracts, and simplify Azure Monitor deployments. Established quality gates for identity federation using Azure Kubernetes Service, Azure Monitor, and representative production-like test fixtures.",
+          "achievements": "Shortened partner onboarding from weeks to days with a self-serve policy as code path, validated through Azure Monitor contract tests. Cut noisy alerts by 28% after defining container supply chain service indicators and wiring actionable Azure Kubernetes Service signals into Azure Kubernetes Service. Raised task success by 58 points after tuning private endpoint design relevance and measuring cohort outcomes through Azure Kubernetes Service experiments. Improved recovery drill completion to 28 minutes by rehearsing zero downtime upgrades failover with Azure Kubernetes Service and evidence captured in Azure Monitor. Moved tenant isolation to a repeatable deployment path, reducing manual change steps by 72% with Azure Monitor and audited Azure Kubernetes Service templates."
+        }
+      ],
+      "certifications": [
+        "Microsoft Certified: Azure Developer Associate - Microsoft Learn | Completed 2023-04",
+        "Oracle Certified Professional: Java SE Developer - Oracle University | Completed 2026-08"
+      ]
+    },
+    {
+      "candidateId": "6b0f69c2c9fb69e8fd3fc92c",
+      "email": "felipe.paz5@example.net",
+      "fullname": "Felipe Paz",
+      "country": "Argentina",
+      "city": "Mendoza",
+      "position": "Java Azure Senior Engineer",
+      "skills": "JUnit 5, Bicep, Azure Key Vault, Argo CD, OpenTelemetry, Azure Service Bus, Spring Boot, Azure Kubernetes Service, Java 21, Azure Database for PostgreSQL, Azure Monitor, Entra ID",
+      "allocation": "",
+      "yearsOfExperience": "8 years and 2 months",
+      "experiences": [
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Cobalto Fintech",
+          "period": "2024-01 - 2025-03",
+          "responsibilities": "Coordinated delivery of tenant isolation capabilities; maintained backward-compatible Azure Database for PostgreSQL changes; established quality gates; implemented tenant isolation workflows, dashboards, and automated Azure Monitor validation; connected data sources while preserving lineage, access controls, and replayable audit history.",
+          "achievements": "Raised successful recovery from transient faults to 17%; lowered monthly infrastructure spend by 42%; cut p95 completion time by 63%; reduced customer support escalations by 31%."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Faro Public Services",
+          "period": "2022-01 - 2024-01",
+          "responsibilities": "Designed cost telemetry using OpenTelemetry with explicit failure semantics and versioned interfaces; partnered with product and operations on edge cases and runbooks; refactored telemetry paths, standardized contracts, and simplified Azure Kubernetes Service deployments.",
+          "achievements": "Cut noisy alerts by 34%; lowered monthly infrastructure spend by 34%; shortened partner onboarding from weeks to days; raised successful recovery from transient faults to 58%; cut p95 completion time by 72%."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Lagoa Media",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Implemented message deduplication workflows; instrumented Azure Monitor dashboards and automated Argo CD validation; refactored paths, standardized contracts, and simplified deployments; connected data sources while preserving lineage, access controls, and replayable audit history; built reusable components and telemetry; established quality gates.",
+          "achievements": "Raised task success by 17 points; cut noisy alerts by 46%; improved audited data completeness by 51 points."
+        },
+        {
+          "title": "Python Senior Software Engineer",
+          "company": "Senda Retail",
+          "period": "2017-01 - 2020-01",
+          "responsibilities": "Created operational playbooks for reliable event processing; built reusable FastAPI components and telemetry; profiled workloads and tuned execution and resource thresholds; refactored paths, standardized FastAPI contracts, and simplified Redis deployments.",
+          "achievements": "Improved recovery drill completion to 51 minutes; improved audited data completeness by 17 points; lowered monthly infrastructure spend by 72%."
+        }
+      ],
+      "certifications": [
+        "Kubernetes and Cloud Native Associate - CNCF | Completed 2026-01"
+      ]
+    },
+    {
+      "candidateId": "6b0f58eba5ce9c24cd4bd561",
+      "email": "ezequiel.mendoza39@icloud.com",
+      "fullname": "Ezequiel Mendoza",
+      "country": "Argentina",
+      "city": "Buenos Aires",
+      "position": "Java Azure Senior Engineer",
+      "skills": "Java 21, OpenTelemetry, JUnit 5, Entra ID, Azure Service Bus, Azure Kubernetes Service, Bicep, Spring Boot, Azure Key Vault, Argo CD, Azure Database for PostgreSQL",
+      "allocation": "",
+      "yearsOfExperience": "11 years and 3 months",
+      "experiences": [
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Arrayán Education",
+          "period": "2022-01 - 2024-04",
+          "responsibilities": "Delivered policy as code capabilities for the travel inventory portfolio, supporting regulated operations. Profiled and tuned workloads; connected data sources while preserving lineage, access controls, and audit history; applied policies, threat modeling, and Argo CD release checks; created operational playbooks and reusable components with telemetry.",
+          "achievements": "Cut noisy alerts by 24%; reduced manual change steps by 72%; processed 24 million additional records per month."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Guayacán Cloud",
+          "period": "2019-01 - 2022-01",
+          "responsibilities": "Delivered SLO instrumentation capabilities for the travel inventory portfolio, supporting high-availability services. Built reusable components and telemetry; instrumented workflows and dashboards; automated Azure Monitor validation; coordinated backward-compatible delivery; translated compliance and user needs into controls; connected data sources while preserving lineage, access controls, and audit history.",
+          "achievements": "Raised task success by 46 points; cut p95 completion time by 28%; reduced manual change steps by 46%; improved recovery drill completion to 51 minutes."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Brava Analytics",
+          "period": "2016-01 - 2019-01",
+          "responsibilities": "Delivered zero downtime upgrade capabilities for the port and freight visibility portfolio, supporting high-availability services. Profiled and tuned workloads; designed upgrades with explicit failure semantics and versioned interfaces; mapped edge cases into services and runbooks; created operational playbooks and reusable components with telemetry.",
+          "achievements": "Cut noisy alerts by 21%; raised successful recovery from transient faults to 46%; reduced release rollback frequency by 63%; cut p95 completion time by 34%; lowered monthly infrastructure spend by 31% while sustaining peak traffic."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Tucán Freight",
+          "period": "2015-01 - 2016-01",
+          "responsibilities": "Delivered regional failover capabilities for the cross-border remittances portfolio, supporting high-availability services. Profiled and tuned workloads; translated compliance and user needs into controls; mapped edge cases into services and runbooks; built reusable components and telemetry.",
+          "achievements": "Reduced manual change steps by 28%; cut noisy alerts by 34%; reduced release rollback frequency by 34%; processed 51 million additional records per month."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Quipu Commerce",
+          "period": "2013-01 - 2015-01",
+          "responsibilities": "Delivered policy as code capabilities for the omnichannel retail portfolio, supporting regional scale-up. Coordinated backward-compatible delivery; built reusable components and telemetry; established quality gates with production-like test fixtures; mapped edge cases into services and runbooks.",
+          "achievements": "Improved recovery drill completion to 42 minutes; raised successful recovery from transient faults to 28%; reduced customer support escalations by 17%; improved audited data completeness by 63 points."
+        }
+      ],
+      "certifications": [
+        "Oracle Certified Professional: Java SE Developer - Oracle University (Completed 2025-07)",
+        "Professional Scrum Developer - Scrum.org (Completed 2023-11)",
+        "Salesforce AI Associate - Trailhead (Completed 2026-03)"
+      ]
+    },
+    {
+      "candidateId": "6b0f6c1fb975988045de8149",
+      "email": "bruno.campos17@outlook.com",
+      "fullname": "Bruno Campos",
+      "country": "Argentina",
+      "city": "La Plata",
+      "position": "AI Software Architect",
+      "skills": "OpenTelemetry, OPA Gatekeeper, Kafka, Java, Kubernetes, gRPC, MLflow, Cloud IAM, LangGraph, Terraform",
+      "allocation": "",
+      "yearsOfExperience": "9 years and 5 months",
+      "experiences": [
+        {
+          "title": "AI Software Architect",
+          "company": "NubeSur",
+          "period": "2024-01 - 2025-06",
+          "responsibilities": "Delivered resilience pattern capabilities for the telecom network assurance portfolio, supporting legacy modernization. Built reusable LangGraph components, added telemetry, instrumented dashboards, automated OpenTelemetry validation, mapped edge cases with product and operations, and applied policies, threat modeling, and release checks.",
+          "achievements": "Reduced manual change steps by 51%; reduced customer support escalations by 17%; reduced release rollback frequency by 34%; cut noisy alerts by 21%."
+        },
+        {
+          "title": "AI Software Architect",
+          "company": "Ventana Industrial",
+          "period": "2022-01 - 2024-01",
+          "responsibilities": "Delivered responsible deployment review capabilities for the water utility monitoring portfolio, supporting high-availability services. Connected data sources through Cloud IAM while preserving lineage, access controls, and audit history; coordinated incremental delivery; instrumented dashboards, automated Kubernetes validation, and applied policies, threat modeling, and release checks.",
+          "achievements": "Raised successful recovery from transient faults to 28%; cut noisy alerts by 51%; reduced manual change steps by 58%."
+        },
+        {
+          "title": "AI Software Architect",
+          "company": "Prisma Water",
+          "period": "2019-01 - 2022-01",
+          "responsibilities": "Delivered multi-agent topology capabilities for the industrial telemetry portfolio, supporting a new digital channel. Implemented and designed workflows using OpenTelemetry and gRPC validation, translated compliance and user needs into controls, and applied policies, threat modeling, and release checks.",
+          "achievements": "Reduced manual change steps by 34%; shortened partner onboarding from weeks to days; cut p95 completion time by 37%; reduced customer support escalations by 72%."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Río Claro Logistics",
+          "period": "2016-01 - 2019-01",
+          "responsibilities": "Delivered private endpoint design capabilities for the industrial telemetry portfolio, supporting regional scale-up. Built reusable Spring Boot components, added telemetry, partnered with product and operations on edge cases and runbooks, translated compliance and user needs into controls, and applied policies, threat modeling, and Azure Monitor release checks.",
+          "achievements": "Improved recovery drill completion to 51 minutes; reduced release rollback frequency by 58%; improved audited data completeness by 42 points; cut noisy alerts by 28%; raised task success by 34 points."
+        }
+      ],
+      "certifications": [
+        "Professional Scrum Developer - Scrum.org | Completed 2023-01"
+      ]
+    }
+  ]
+}

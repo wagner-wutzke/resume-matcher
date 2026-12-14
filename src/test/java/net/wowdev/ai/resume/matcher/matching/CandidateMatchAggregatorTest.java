@@ -72,7 +72,6 @@ class CandidateMatchAggregatorTest {
     assertThat(result)
         .extracting(item -> item.candidate().id())
         .containsExactly("below", "threshold", "above");
-
   }
 
   @Test
@@ -98,8 +97,7 @@ class CandidateMatchAggregatorTest {
     CandidateMatchAggregator aggregator = aggregator(10);
     List<Candidate> candidates = List.of(candidate("first"), candidate("second"));
     List<List<CandidateChunkRanking>> rankings =
-        List.of(
-            List.of(ranking("first", 1, "90.0", 5, 5), ranking("second", 2, "80.0", 4, 4)));
+        List.of(List.of(ranking("first", 1, "90.0", 5, 5), ranking("second", 2, "80.0", 4, 4)));
 
     assertThat(aggregator.aggregate(candidates, rankings)).hasSize(2);
   }
@@ -124,10 +122,7 @@ class CandidateMatchAggregatorTest {
     CandidateRubricScore rubricScore =
         new CandidateRubricScore(new BigDecimal(weightedTotal), breakdown);
     return new CandidateChunkRanking(
-        candidateId,
-        chunkOrder,
-        "Evidence from supplied candidate data.",
-        rubricScore);
+        candidateId, chunkOrder, "Evidence from supplied candidate data.", rubricScore);
   }
 
   private RubricCriterionScore criterion(String weight, int rawScore) {

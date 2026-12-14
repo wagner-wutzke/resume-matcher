@@ -69,8 +69,7 @@ class CandidateMatchServiceTest {
     assertThat(response.items().getFirst().candidate().id()).isEqualTo("candidate-1");
     assertThat(response.items().getFirst().explanation()).isEqualTo("Evidence: Java. Gaps: none.");
     verify(semanticRetriever)
-        .retrieveCandidateEmails(
-            "Software Engineer Build backend services Java and Spring");
+        .retrieveCandidateEmails("Software Engineer Build backend services Java and Spring");
     verify(ranker).rankChunks(position, List.of(candidate), defaultWeights());
     verify(candidateRepository, never()).replaceByEmail(any());
     verify(candidateRepository, never()).deleteByEmail(any());
@@ -211,8 +210,7 @@ class CandidateMatchServiceTest {
         new BigDecimal("35"), new BigDecimal("15"), new BigDecimal("30"), new BigDecimal("20"));
   }
 
-  private CandidateChunkRanking ranking(
-      String candidateId, String explanation) {
+  private CandidateChunkRanking ranking(String candidateId, String explanation) {
     RubricBreakdown breakdown =
         new RubricBreakdown(
             new RubricCriterionScore(new BigDecimal("35"), 5, new BigDecimal("35.0"), "Java"),
@@ -222,9 +220,6 @@ class CandidateMatchServiceTest {
             new RubricCriterionScore(
                 new BigDecimal("20"), 5, new BigDecimal("20.0"), "Certification"));
     return new CandidateChunkRanking(
-        candidateId,
-        1,
-        explanation,
-        new CandidateRubricScore(new BigDecimal("100.0"), breakdown));
+        candidateId, 1, explanation, new CandidateRubricScore(new BigDecimal("100.0"), breakdown));
   }
 }

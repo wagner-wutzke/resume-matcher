@@ -27,8 +27,7 @@ class CandidateMatchLoggingTest {
     CandidateSemanticRetriever semanticRetriever = mock(CandidateSemanticRetriever.class);
     CandidateRepository candidateRepository = mock(CandidateRepository.class);
     CandidateMatchRanker ranker = mock(CandidateMatchRanker.class);
-    CandidateMatchingProperties properties =
-        new CandidateMatchingProperties("10", "50", "10");
+    CandidateMatchingProperties properties = new CandidateMatchingProperties("10", "50", "10");
     CandidatePoolResolver resolver = new CandidatePoolResolver(candidateRepository, properties);
     CandidateMatchAggregator aggregator = new CandidateMatchAggregator(properties);
     JobOffer position =
@@ -98,8 +97,7 @@ class CandidateMatchLoggingTest {
     CandidateSemanticRetriever semanticRetriever = mock(CandidateSemanticRetriever.class);
     CandidateRepository candidateRepository = mock(CandidateRepository.class);
     CandidateMatchRanker ranker = mock(CandidateMatchRanker.class);
-    CandidateMatchingProperties properties =
-        new CandidateMatchingProperties("10", "50", "10");
+    CandidateMatchingProperties properties = new CandidateMatchingProperties("10", "50", "10");
     when(jobOfferRepository.findById("POSITION_ID_SECRET"))
         .thenReturn(
             Optional.of(

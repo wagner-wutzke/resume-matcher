@@ -6,282 +6,300 @@
 
 ## 1. Objective
 
-Add an offline evaluation for the existing candidate matching pipeline using a small, versioned,
-human-labeled benchmark. Report retrieval quality separately from ranking quality so changes to
-semantic search, prompts, models, chunking, or aggregation can be compared against known examples.
-Evaluation measures recommendation quality; successful execution is not a quality measure.
+Provide repeatable evaluations of candidate retrieval, LLM candidate ranking, and generated match
+explanations. Use the existing recruiter golden dataset as the initial source of human relevance
+labels. Report each evaluation independently so that retrieval misses, ranking quality, and
+explanation quality remain distinguishable.
 
 ## 2. Context
 
-Feature 05 retrieves a bounded candidate pool from Qdrant, resolves candidates from MongoDB, asks
-the configured LLM to rank candidates in chunks, aggregates those chunk rankings, and returns up to
-the configured result limit. Feature 06 provides operational metrics, logs, and traces, but these
-signals do not measure whether retrieved or ranked candidates are relevant.
+Candidate matching retrieves candidates for a job position, ranks the candidate pool, and returns
+an explanation with each ranked candidate. The existing
+`src/test/resources/evals/recruiter-golden-set.json` contains job cases with a `jobId`,
+`jobDescription`, and `expectedCandidates`; each expected candidate has an `email` identifier and
+integer `relevanceScore` from 0 to 100. The existing retrieval evaluation uses scores of 60 or
+higher as relevant and measures Recall@20.
 
-Evaluation must answer two separate questions:
+The current dataset is the starting point for retrieval and ranking evaluation. Its entries must
+be validated before metrics are calculated. A candidate identifier must not occur more than once
+in a job case; duplicate or conflicting labels must fail validation rather than be resolved
+arbitrarily.
 
-1. Did semantic retrieval return candidates judged relevant to the position?
-2. Given a candidate pool, did ranking put the more relevant candidates near the top?
-
-The benchmark must use human-assigned relevance labels rather than an LLM judge. Candidate and
-position information is sensitive. Benchmark fixtures and evaluation
-reports must not disclose real candidate personal data, resume text, prompts, or raw model output.
+The feature also evaluates the explanations returned by the matching flow using Spring AI's
+evaluation support. Explanation evaluation is a quality signal separate from human relevance
+labels and ranking metrics. It must not silently replace human labels or be presented as a
+ground-truth relevance judgment.
 
 ## 3. Scope
 
 ### In Scope
 
-- Maintain a small, versioned benchmark of position/candidate examples with human-assigned graded
-  relevance labels.
-- Run a repeatable offline evaluation of candidate retrieval and candidate ranking.
-- Report retrieval and ranking measures separately, with aggregate and per-case results.
-- Exercise the same retrieval, ranking, and aggregation behavior used by normal matching requests,
-  with a way to evaluate ranking against a known candidate pool independently of retrieval.
-- Record run metadata needed to interpret and compare results, including benchmark version and
-  relevant model and matching configuration.
-- Produce a local report suitable for comparing evaluation runs without exposing sensitive
-  candidate or position content.
+- Evaluate semantic candidate retrieval using Recall@20, reusing the existing evaluation where
+  practical and correcting its metric or validation behavior where needed.
+- Evaluate the LLM's ordered candidate ranking using NDCG@5 and the golden-set relevance scores.
+- Evaluate generated candidate-match explanations with a Spring AI `Evaluator` using the position,
+  candidate evidence available to matching, and generated explanation as evaluation context.
+- Validate golden-set structure and labels before using a case in an evaluation.
+- Produce understandable evaluation results that identify the dataset/case, metric, cutoff or
+  evaluator outcome, and failures without exposing candidate details in logs or reports.
+- Document the JSON format required when requesting additional golden datasets from the user.
 
 ### Out of Scope
 
-- Changing production matching behavior, ranking rules, retrieval behavior, or API responses.
-- Online evaluation, user feedback collection, human-edited rankings, or automatic benchmark
-  updates.
-- Training or fine-tuning a model.
-- Using an LLM as the relevance-labeling authority or as an LLM-as-judge evaluator.
-- Adding user-facing evaluation screens, production dashboards, alerts, or telemetry business
-  metrics.
-- Evaluating resume extraction or candidate profile correctness as a separate task.
-- Using real candidate personal data in committed benchmark files or reports.
+- Changing production retrieval, ranking, explanation generation, matching behavior, or API
+  responses solely to improve evaluation scores.
+- Training or fine-tuning models, automatically changing prompts, or automatically changing
+  relevance labels based on evaluation output.
+- Treating an LLM evaluator's judgment as the human relevance label for Recall@20 or NDCG@5.
+- Production evaluation endpoints, dashboards, alerts, or collection of end-user feedback.
+- Adding new historical examples or inventing relevance labels without data supplied or confirmed
+  by the user.
 
 ## 4. Business Rules
 
-- **BR01 — Human relevance labels:** Each benchmark position/candidate pair has a human-assigned
-  non-negative graded relevance label. The label represents suitability for that position, with
-  higher values meaning more relevant and zero meaning not relevant. Labels are independent of
-  model output and retrieval result.
-- **BR02 — Benchmark isolation:** The benchmark is versioned and stable for comparisons. Changing
-  examples or labels creates a new benchmark version or an explicitly recorded revision. Do not
-  tune a prompt or model using the same cases and report the resulting scores as an unbiased test
-  result; cases used for tuning must be identified as development data.
-- **BR03 — Retrieval evaluation:** Retrieval quality is measured against the labeled relevant
-  candidates available in the benchmark corpus, at the configured retrieval cutoff. Report the
-  number of relevant candidates present in the corpus so recall has a defined denominator. A
-  candidate absent from the corpus is not counted as a retrieval miss.
-- **BR04 — Ranking evaluation:** Ranking quality is measured against human relevance labels for
-  the candidate pool supplied to ranking. Ranking-only evaluation uses a fixed benchmark pool so
-  retrieval variation does not affect the ranking score. Full-pipeline evaluation reports
-  retrieval and ranking scores separately and does not hide retrieval misses in ranking metrics.
-- **BR05 — Measures:** Report Recall@K for retrieval, and NDCG@K for ranked results. Also report
-  Precision@K for ranked results when the benchmark's relevance threshold for a relevant candidate
-  is defined. The report identifies K and that threshold. Do not combine the measures into an
-  unlabeled single score.
-- **BR07 — Execution path:** Evaluation exercises production retrieval, ranking, and aggregation
-  behavior. A ranking-only run may bypass retrieval by supplying the fixed candidate pool from the
-  benchmark. Any test doubles or deterministic fixtures used to isolate a component must be
-  identified in the report and must not be presented as a live model or Qdrant result.
-- **BR08 — No production side effects:** Evaluation is explicitly invoked and does not run on
-  application startup or normal match requests. It must not create, update, or delete production
-  positions, candidate records, or vector records.
-- **BR09 — Run identity:** Every report identifies the benchmark version, run time, evaluation
-  mode, retrieval cutoff, ranking cutoff, relevant matching configuration, and configured model
-  identifier when available. Missing metadata is reported as unavailable, not guessed.
-- **BR10 — Privacy:** Benchmark files and reports contain no real candidate name, email, location,
-  resume text, position text, prompt, raw model response, or vector data. Refer to examples using
-  benchmark-local opaque IDs. Evaluation logs contain only safe run identifiers, stage names,
-  bounded outcomes, and sanitized errors.
-- **BR11 — Failure semantics:** A failed benchmark case or stage is marked failed and included in
-  the report. Do not silently omit failed cases or count a failed run as a successful empty result.
-  A report distinguishes completed, partially completed, and failed runs.
+- **BR01 — Human labels are authoritative for retrieval and ranking.** The supplied
+  `relevanceScore` is the reference label. The retrieval relevant threshold is 60, consistent with
+  the existing retrieval evaluation. Evaluation output must identify this threshold.
+- **BR02 — Retrieval is measured independently.** Recall@20 is the count of retrieved candidates
+  labeled relevant divided by the count of relevant candidates in that case. A case with no
+  relevant labeled candidates has an undefined recall and must be marked not applicable, not
+  assigned a fabricated score.
+- **BR03 — Ranking uses graded labels.** NDCG@5 evaluates the order returned by the matching ranker
+  against the case's human relevance scores. The ranking cutoff is five. Gain is
+  `2^(relevanceScore / 100) - 1`, discounted by `log2(rank + 1)` for one-based ranks. Only judged
+  candidates participate in DCG and ideal DCG; candidates without a label are unjudged, not
+  non-relevant.
+- **BR04 — Explanation quality is a separate evaluator result.** A Spring AI `Evaluator` judges the
+  generated explanation against the corresponding position and candidate evidence. The chosen
+  evaluator, its input fields, output interpretation, and any pass threshold must be explicit in
+  the design and visible in the results. This judgment does not change the human relevance labels
+  or ranking metric.
+- **BR05 — Unique identifiers and labels.** Each job case has a non-empty unique `jobId`; each
+  candidate identifier is unique within its case and has exactly one integer relevance score in
+  the supported 0–100 range. Invalid or conflicting labels fail validation for that case and are
+  not resolved by choosing one value arbitrarily.
+- **BR06 — Dataset additions require user data.** When more historical examples are needed, request
+  them from the user and provide the expected JSON schema/template before incorporating them. Do
+  not manufacture candidate records, identifiers, or human relevance scores.
+- **BR07 — Evaluation does not alter production behavior.** Evaluation is opt-in and must not
+  change production matching settings, data, API behavior, or normal application startup.
+- **BR08 — Privacy.** Do not include job descriptions, candidate emails or other personal data,
+  candidate evidence, generated explanations, prompts, or raw evaluator/model responses in
+  evaluation logs or reports. Use opaque case identifiers and aggregate or bounded results.
+- **BR09 — Failures remain visible.** Distinguish a valid empty retrieval from a retrieval failure,
+  invalid benchmark data, ranking failure, evaluator failure, and report/output failure. Failed or
+  not-applicable results must not be counted as successful zero scores.
 
 ## 5. Functional Requirements
 
-### FR01 — Define the benchmark format
+### FR01 — Load and validate the golden dataset
 
-Provide a versioned benchmark containing benchmark-local case IDs, position inputs, candidate
-inputs, a candidate corpus for retrieval cases, a fixed candidate pool for ranking cases, and
-human-assigned relevance labels. The format must identify the relevance scale and the threshold
-used to count a candidate as relevant for Precision@K. Benchmark cases may be marked as development
-or evaluation cases so prompt/model tuning cases can be separated from held-out cases. Validate
-benchmark structure before execution and report invalid cases clearly.
+Load the initial JSON dataset from the existing test resource. Validate the JSON shape, required
+fields, non-empty job and candidate identifiers, unique job IDs, unique candidate identifiers per
+job, and integer relevance scores in the 0–100 range before calculating a metric. Identify invalid
+cases clearly and do not silently discard them or choose between conflicting duplicate labels.
 
-### FR02 — Run evaluation explicitly
+The expected shape for any additional dataset is:
 
-Provide an explicit offline invocation for evaluation. It must support retrieval evaluation,
-ranking-only evaluation, and full-pipeline evaluation. It must not start automatically with the
-application or be exposed as a production HTTP endpoint. The invocation and external dependencies
-required for each mode are defined in `02-design.md`.
+```json
+[
+  {
+    "jobId": "JD-EXAMPLE-001",
+    "jobDescription": "Position description used for evaluation",
+    "expectedCandidates": [
+      {
+        "email": "candidate@example.test",
+        "relevanceScore": 75
+      }
+    ]
+  }
+]
+```
 
-### FR03 — Evaluate retrieval
+The example is illustrative only. Additional historical records and their relevance scores must be
+provided or confirmed by the user.
 
-For each retrieval case, run the configured semantic retrieval against the benchmark candidate
-corpus for its position and compare retrieved candidate IDs with the human-labeled relevant IDs.
-Report Recall@K per case and in aggregate, where K is the retrieval cutoff used for that run.
-Report the relevant-candidate denominator and retrieved count. If no labeled relevant candidate is
-present in a case's corpus, mark Recall@K as not applicable for that case; do not assign a
-fabricated score.
+### FR02 — Evaluate retrieval Recall@20
 
-### FR04 — Evaluate ranking
+For each valid job case, retrieve at most 20 candidates using the candidate retrieval path and
+compare candidate identifiers with the labeled candidates. A candidate is relevant when its
+`relevanceScore` is at least 60. Report per-case Recall@20 and the macro mean across applicable
+successful cases, giving each case equal weight. Include the relevant-candidate denominator and
+number retrieved. Preserve the existing evaluation where it is correct, but ensure empty relevant
+sets and invalid data are handled as required by this specification.
 
-For each ranking case, rank the fixed benchmark candidate pool using the configured ranking and
-aggregation path, then compare the returned order with graded human relevance labels. Report
-NDCG@K per case and in aggregate. Report Precision@K when the configured relevance threshold makes
-it applicable. Report invalid or incomplete ranking responses as case failures, not as low-quality
-rankings or empty results. The ranking cutoff K is identified in the report.
+### FR03 — Evaluate LLM ranking NDCG@5
 
-### FR05 — Evaluate the full pipeline
+For each valid case with a usable judged candidate pool, invoke the same ranking and aggregation
+behavior used by candidate matching and compare the returned order with the case's human relevance
+labels. Calculate gain as `2^(relevanceScore / 100) - 1` and DCG as the sum of gain divided by
+`log2(rank + 1)` for one-based ranks up to five. Calculate ideal DCG from the case's judged
+candidates sorted by descending score, also truncated at five. Exclude unjudged candidates from
+both lists and report their count. Report per-case NDCG@5 and the macro mean over applicable,
+successful cases. If ideal DCG is zero, mark NDCG not applicable. Ranking evaluation must not
+treat a ranking failure or malformed output as an empty ranking with a valid score.
 
-For each full-pipeline case, retrieve candidates and rank the retrieved pool. Report retrieval
-Recall@K and ranking metrics as separate results. Ranking metrics for full-pipeline cases must
-state that they are conditional on the candidates returned by retrieval. Do not claim ranking
-quality for relevant candidates that retrieval did not supply to the ranker.
+### FR04 — Evaluate generated explanations
 
-### FR06 — Produce a report
+For each evaluated ranked candidate, pass the generated explanation and the corresponding position
+and candidate evidence to a Spring AI `Evaluator`. Record the evaluator outcome and aggregate result
+separately from retrieval and NDCG. Do not expose the explanation, evidence, prompt, or raw model
+response in the report. The design specifies the Spring AI evaluator implementation, result
+interpretation, threshold if applicable, and whether the evaluator requires a separate model call.
 
-Produce an aggregate summary and per-case results for the requested mode. Include benchmark
-version, evaluation mode, run status, run time, cutoffs, relevance threshold, model identifier when
-available, matching configuration, completed/failed case counts, and applicable metric values.
-Represent non-applicable metrics explicitly. Reports must not include candidate or position
-content, prompt text, raw model responses, or vector values. Output format and destination are
-defined in `02-design.md`.
+### FR05 — Report results and failures
 
-### FR07 — Isolate evaluation configuration
+Provide per-case and aggregate results for each requested evaluation. Identify metric names and
+cutoffs, the retrieval relevance threshold, applicable case counts, not-applicable cases, and
+failed cases with safe failure categories. A failed stage must not be included as a zero-valued
+success in an aggregate. Write both the configured JSON report and a privacy-safe HTML report with
+the same report data. Store the HTML file beside the JSON file, using the same filename stem and
+the `.html` extension. Report invocation and output behavior are defined in `02-design.md`.
 
-Allow evaluation-specific benchmark and cutoff settings without changing production matching
-defaults. Validate required settings before running. A missing or invalid benchmark, cutoff, or
-relevance threshold must produce a clear evaluation error and a non-successful run status. Exact
-configuration keys and defaults are defined in `02-design.md`.
+### FR06 — Keep evaluation isolated
 
-### FR08 — Preserve production behavior
-
-Running or configuring evaluation must not change production matching API responses, matching
-configuration, candidate or position data, or startup behavior when evaluation is not invoked.
-Evaluation failures must not prevent normal application features from starting or serving requests.
+Evaluation must be explicitly invoked and use isolated evaluation configuration. It must not run
+during ordinary application startup or normal matching requests, and must not create, update, or
+delete production candidate, position, or vector records. Failure of an evaluation must not impair
+normal application startup or matching.
 
 ## 6. Non-Functional Requirements
 
-- **NFR01 — Privacy:** Only opaque benchmark-local IDs and aggregate metrics may appear in reports
-  and evaluation logs. Do not commit real candidate or position data.
-- **NFR02 — Reproducibility:** A run records its benchmark revision, mode, cutoffs, model
-  identifier,
-  and relevant matching configuration so scores can be compared meaningfully. Model-generated
-  rankings may vary between runs; the report must not imply deterministic output where the provider
-  does not guarantee it.
-- **NFR03 — Metric correctness:** Metric calculations must follow the benchmark relevance scale and
-  declared cutoffs. Undefined metrics are marked not applicable rather than treated as zero or
-  perfect.
-- **NFR04 — Failure isolation:** Evaluation is opt-in and failures do not impair production
-  matching or application startup.
-- **NFR05 — Testability:** Benchmark validation, Recall@K, NDCG@K, Precision@K, metric aggregation,
-  run status, and privacy-safe reporting are independently testable without live external services.
-- **NFR06 — Bounded execution:** Evaluation processes only the configured benchmark and candidate
-  corpus, applies explicit cutoffs, and reports incomplete runs rather than silently truncating
-  cases.
+- **NFR01 — Privacy:** Reports and logs contain no candidate personal data, position content,
+  candidate evidence, generated explanation, prompt, raw model/evaluator response, or credentials.
+- **NFR02 — Metric correctness:** Recall and NDCG follow the definitions and label semantics in
+  this specification. Undefined metrics are explicitly not applicable.
+- **NFR03 — Reproducibility:** Results identify the dataset revision, evaluation mode, metric
+  cutoffs, relevance threshold, evaluator identity, and model identifiers when available. Do not
+  imply deterministic LLM results when the provider does not guarantee them.
+- **NFR04 — Failure isolation:** Evaluation is opt-in; its external dependencies and failures do
+  not affect production behavior.
+- **NFR05 — Testability:** Dataset validation and metric calculations can be tested without live
+  model or vector-store services. Evaluator orchestration and failure handling are independently
+  testable with a deterministic evaluator adapter.
 
 ## 7. Acceptance Criteria
 
-### AC01 — Valid benchmark is evaluated
+### AC01 — Dataset structure and duplicate labels are validated
 
-- **Given** a valid versioned benchmark with positions, candidate inputs, and relevance labels
-- **When** evaluation is invoked in a supported mode
-- **Then** the selected cases are evaluated using that mode's retrieval and/or ranking path
-- **And** the report identifies the benchmark version, mode, cutoffs, model identifier when
-  available, and matching configuration.
+- **Given** a valid dataset using the documented JSON shape
+- **When** it is loaded
+- **Then** each job case and candidate relevance label is available to the evaluation
+- **And given** a missing required field, duplicate job ID, duplicate candidate identifier, or
+  out-of-range/non-integer score
+- **When** the dataset is validated
+- **Then** the invalid data is reported as a validation failure and no ambiguous metric is
+  calculated.
 
-### AC02 — Retrieval metric reflects relevant candidates found
+### AC02 — Retrieval quality is measured at 20
 
-- **Given** a retrieval case with labeled relevant candidates present in its corpus
-- **When** retrieval returns candidate IDs up to cutoff K
-- **Then** Recall@K equals the fraction of corpus relevant candidates present in the retrieved set
-- **And** the report includes the relevant-candidate denominator and retrieved count.
+- **Given** a valid case with one or more candidates scored at least 60
+- **When** retrieval evaluation completes
+- **Then** Recall@20 is the fraction of those candidates found in the retrieved set, capped at 20
+- **And** the result includes relevant and retrieved counts.
 
-### AC03 — Ranking metric reflects relevance order
+### AC03 — Empty relevant set has no fabricated recall
 
-- **Given** a ranking case with a fixed candidate pool and graded relevance labels
-- **When** the ranker returns an ordered candidate list
-- **Then** the report includes NDCG@K calculated from that order and the case labels
-- **And** Precision@K is included when the benchmark defines a relevant threshold.
+- **Given** a valid case with no candidate score at least 60
+- **When** retrieval evaluation completes
+- **Then** Recall@20 is marked not applicable and is excluded from the aggregate mean.
 
-### AC04 — Retrieval and ranking are reported separately
+### AC04 — Ranking quality is measured at five
 
-- **Given** evaluation is run in full-pipeline mode
-- **When** retrieval and ranking complete
-- **Then** retrieval Recall@K and conditional ranking metrics are reported separately
-- **And** the report does not imply that ranking assessed candidates omitted by retrieval.
+- **Given** a valid case with judged candidates and a valid ordered ranking
+- **When** ranking evaluation completes
+- **Then** NDCG@5 is calculated from the returned order and human relevance scores using the
+  documented safe gain calculation
+- **And** the aggregate includes only applicable successful cases.
 
-### AC05 — Ranking uses human labels
+### AC05 — Explanation evaluator is applied separately
 
-- **Given** ranking results contain candidate IDs and returned order
-- **When** evaluation metrics are calculated
-- **Then** retrieval and ranking metrics use only candidate IDs, returned rank order, and human
-  relevance labels
+- **Given** a matching result containing candidate explanations
+- **When** explanation evaluation runs
+- **Then** each explanation is evaluated by the configured Spring AI `Evaluator` against its
+  matching position and candidate evidence
+- **And** evaluator results are reported separately from Recall@20 and NDCG@5.
 
-### AC06 — Empty relevant set is explicit
+### AC06 — Evaluator failures do not masquerade as poor explanations
 
-- **Given** a retrieval case has no labeled relevant candidate in its corpus
-- **When** retrieval evaluation runs
-- **Then** Recall@K is reported as not applicable for that case
-- **And** the case is not assigned a fabricated zero or perfect recall score.
+- **Given** the evaluator service fails or returns an unusable result
+- **When** explanation evaluation runs
+- **Then** the affected evaluation is marked failed with a safe category
+- **And** no quality score is fabricated or included in the successful aggregate.
 
-### AC07 — Invalid benchmark/configuration fails clearly
+### AC07 — Privacy-safe results are produced
 
-- **Given** the benchmark structure or required evaluation settings are invalid
-- **When** evaluation is invoked
-- **Then** evaluation returns a clear error and non-successful run status
-- **And** no benchmark case is silently skipped as if successfully evaluated.
+- **Given** evaluation uses job descriptions, candidate identifiers, evidence, and explanations
+- **When** its logs and report are produced
+- **Then** they include only opaque case identifiers, metrics, bounded outcomes, and safe failure
+  categories
+- **And** both report formats independently exclude personal data, position content, candidate
+  evidence, prompts, explanations, raw model/evaluator output, vectors, and credentials.
+- **And** both the JSON and HTML reports contain the same report data.
+- **And** the HTML report is stored beside the JSON report with the same filename stem and the
+  `.html` extension, and uses a simple professional CSS presentation.
 
-### AC08 — Case failures are visible
-
-- **Given** retrieval or ranking fails for one or more cases
-- **When** the run report is produced
-- **Then** failed cases and their safe failure category are identified
-- **And** aggregate metrics identify the number of cases included and excluded due to failure
-- **And** the run is marked partial or failed according to completion status.
-
-### AC09 — Privacy is preserved
-
-- **Given** evaluation uses candidate and position content
-- **When** reports and logs are produced
-- **Then** they contain no real personal data, resume text, prompts, raw model responses, or vectors
-- **And** cases are identified only by opaque benchmark-local IDs.
-
-### AC10 — Evaluation does not alter production behavior
+### AC08 — Evaluation is opt-in and isolated
 
 - **Given** evaluation is not explicitly invoked
-- **When** the application starts and serves matching requests
-- **Then** no evaluation is run and existing matching behavior and defaults remain unchanged.
-- **Given** evaluation is invoked and fails
-- **Then** the failure does not disable normal matching or other application features.
+- **When** the application starts and handles a normal matching request
+- **Then** evaluation does not run and production behavior is unchanged
+- **And given** an evaluation run fails
+- **Then** ordinary application startup and matching remain available.
+
+### AC09 — Additional data format is available
+
+- **Given** the user is asked to provide another historical golden dataset
+- **When** the request is made
+- **Then** it includes the expected JSON format shown in FR01 and requests the associated
+  human-assigned relevance scores.
 
 ## 8. Error Cases
 
-- Benchmark file is missing, unreadable, malformed, or has an unsupported version: fail before
-  evaluation with a clear safe error.
-- A benchmark case has duplicate IDs, unknown candidate references, invalid labels, or missing
-  required inputs: report the invalid case and fail validation; do not silently exclude it.
-- Required evaluation configuration is missing or invalid: fail the evaluation invocation without
-  affecting application startup or normal matching.
-- Qdrant or candidate storage is unavailable in retrieval/full-pipeline mode: mark affected cases
-  failed with a sanitized stage category; do not report them as empty-success retrievals.
-- LLM ranking fails or returns invalid/incomplete output: mark the affected case failed and do not
-  calculate ranking metrics from partial output.
-- No relevant candidate is present in a retrieval case's corpus: mark recall not applicable and
-  retain the case outcome in the report.
-- Some cases fail while others complete: report the completed metrics, failed case count, and a
-  partial run status; do not hide the failures.
-- Report output cannot be written: return a clear non-successful evaluation result without
-  exposing benchmark content in logs.
+- Dataset is missing, unreadable, malformed JSON, or has an unsupported shape: fail validation
+  before external evaluation calls.
+- A case is missing a required field, repeats a job/candidate identifier, or contains an invalid
+  relevance score: mark validation failure; do not resolve ambiguous labels arbitrarily.
+- Retrieval service is unavailable: mark retrieval failed, not as a successful empty result.
+- No candidates meet the retrieval relevance threshold: mark Recall@20 not applicable.
+- Ranking fails, returns malformed/duplicate candidate order, or cannot be matched to judged labels:
+  mark ranking failed or not applicable according to the documented case, and do not report a
+  fabricated NDCG score.
+- Explanation generation or Spring AI evaluation fails: mark the affected explanation evaluation
+  failed; do not treat the failure as a low evaluator score.
+- Some cases or stages fail while others succeed: preserve all outcomes, calculate aggregates
+  from successful applicable results only, and mark the run as partial when the design provides
+  run-level status.
+- Evaluation output cannot be written or emitted: return a non-successful evaluation outcome and
+  do not log sensitive inputs while describing the failure. A failure writing either report format
+  is a report-output failure.
 
 ## 9. Assumptions for Design
 
-- Feature 05's retrieval, candidate resolution, chunk ranking, response validation, and aggregation
-  define the production behavior evaluation should exercise.
-- Benchmark relevance labels are produced or reviewed by qualified humans and are supplied with the
-  benchmark; this feature does not define a labeling workflow.
-- Benchmark examples use synthetic or otherwise non-identifying candidate and position data. The
-  detailed mechanism for providing the fixed ranking pool and retrieval corpus is decided in
-  `02-design.md`.
-- `02-design.md` defines the invocation mechanism, benchmark schema, configuration keys/defaults,
-  report format/destination, and precise metric aggregation policy.
-- Evaluation is a developer/operator workflow and is not exposed to end users or as a production
-  API.
+- Candidate retrieval, ranking, aggregation, and explanation generation should reuse the
+  production matching components where practical, while evaluation remains isolated from production
+  data and side effects.
+- The supplied `relevanceScore` values are human-assigned labels. Scores from 0 to 100 are ordered
+  grades; 60 is the established retrieval relevance threshold. The design must select and document
+  a mathematically safe gain for NDCG over this scale.
+- The current JSON's `email` field is an identifier used to associate expected candidates with
+  retrieved/ranked candidates. It must not be emitted in logs or evaluation reports. A future
+  benchmark format may replace personal identifiers with opaque IDs, subject to an explicit design
+  update and data mapping.
+- Spring AI provides the evaluator mechanism; the exact evaluator class, evaluator prompt/context,
+  result threshold or interpretation, and model configuration are design decisions that must
+  preserve the separation between evaluator judgment and human relevance labels.
+- The invocation mechanism, report schema and destination, case failure policy, model configuration,
+  and precise aggregate presentation are defined in `02-design.md` and must remain consistent with
+  these requirements.
+
+## 10. Implementation Notes
+
+- The evaluation harness and its adapters are test-scoped code. The `evaluation` Maven profile
+  invokes them through `CandidateMatchingEvaluationIT`; normal application startup does not
+  create or run the harness.
+- Live evaluation requires a user-provided or user-approved `evaluation.candidate-fixtures`
+  corpus that resolves every golden candidate join. The current workspace contains 11 fixture
+  records, but two golden candidate references are unresolved and fixture approval is unconfirmed.
+- The current golden set has no duplicate candidate labels. Strict validation continues to reject
+  any future duplicate or conflicting labels rather than selecting a score arbitrarily.

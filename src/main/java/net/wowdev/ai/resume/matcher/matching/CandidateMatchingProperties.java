@@ -30,8 +30,7 @@ public class CandidateMatchingProperties {
     this.seed = parseOptionalInteger(seed, "candidate.matching.seed");
   }
 
-  public CandidateMatchingProperties(
-      String maxResults, String poolCap, String chunkSize) {
+  public CandidateMatchingProperties(String maxResults, String poolCap, String chunkSize) {
     this(maxResults, poolCap, chunkSize, "0", "1", "");
   }
 
@@ -95,5 +94,4 @@ public class CandidateMatchingProperties {
     }
     throw new IllegalStateException(propertyName + " must be a positive integer");
   }
-
 }

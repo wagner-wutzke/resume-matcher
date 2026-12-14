@@ -1,67 +1,71 @@
 # Task List: Add Evaluation
 
-- **Status:** [ ] Draft | [ ] Ready | [ ] Active | [ ] Paused | [x] Completed
+- **Status:** [ ] Draft | [ ] Ready | [x] Active | [ ] Paused | [ ] Completed
 - **Target Agent:** @engineer
 - **Validation Agent:** @reviewer
 - **References:** `01-requirements.md`, `02-design.md`
 
-## Phase 1: Benchmark, Configuration, and Metrics
+## Phase 1: Inputs and Metrics
 
-- [x] **Task 1.1 — Define evaluation benchmark models and loader:** Add versioned benchmark DTOs,
-  resource/file loading, and structural validation for IDs, references, splits, grades, and
-  relevance threshold. Add a small synthetic benchmark and focused tests for valid and invalid
-  inputs. Do not include real personal data (**FR01, AC07, NFR01**).
-- [x] **Task 1.2 — Add evaluation settings and validation:** Define isolated evaluation mode, split,
-  dataset, cutoffs, relevance threshold, report destination, and Qdrant collection settings with
-  design defaults. Reject invalid values and prevent equality with the configured production
-  collection. Test defaults, overrides, invalid values, and production setting isolation
-  (**FR07, AC07, AC10**).
-- [x] **Task 1.3 — Implement offline metric calculations:** Add independently testable Recall@K,
-  graded NDCG@K, Precision@K, macro aggregation, and not-applicable outcomes as defined in the
-  design. Ensure metrics depend on IDs, rank order, and labels only.
-  Cover cutoffs, short/empty result lists, zero ideal DCG, and no relevant corpus candidates
-  (**BR03–BR06, FR03–FR05, AC02–AC06, NFR03**).
+- [x] **Task 1.1 — Validate golden labels and candidate fixtures:** Implement strict loading and
+  validation for the current golden JSON and the documented `candidates` fixture schema. Reject
+  missing fields, duplicate job/candidate/fixture IDs, invalid score ranges/types, missing evidence,
+  and unresolved candidate joins before external calls. Add focused unit tests. Do not add
+  historical labels or a committed candidate fixture corpus without user-provided or approved data
+  (**FR01, AC01, BR05–BR06**).
+- [x] **Task 1.2 — Implement Recall@20 and NDCG@5:** Add pure metric functions using the specified
+  threshold, normalized gain, cutoffs, judged-candidate handling, not-applicable outcomes, and
+  macro aggregation. Cover boundary cases with unit tests (**FR02–FR03, AC02–AC04, NFR02**).
+- [x] **Task 1.3 — Validate evaluation settings and opt-in profile:** Add isolated evaluation
+  settings, mode selection, resource-name guards, and Maven invocation configuration. Verify the
+  default build does not run the live evaluation and the evaluation resources cannot target
+  production (**FR06, AC08, NFR04**).
 
-## Phase 2: Evaluation Runner and Reporting
+## Phase 2: Evaluation Stages
 
-- [x] **Task 2.1 — Implement ranking-only evaluation:** Select benchmark cases by split and send
-  each fixed ranking pool through the existing ranker and aggregator. Produce NDCG@K and
-  Precision@K from human labels, record safe per-case failures, and continue independent cases.
-  Unit-test orchestration with deterministic adapters and prove percentage independence
-  (**FR02, FR04, FR07, AC01, AC03, AC05, AC08**).
-- [ ] **Task 2.2 — Implement safe evaluation reports:** Serialize run metadata, aggregate and
-  per-case metrics, not-applicable reasons, bounded error categories, and run status to the
-  configured JSON file. Verify report output failure behavior and assert no candidate/position
-  content, prompt, model response, vector, or credentials are included (**FR06, BR09–BR11, AC08–AC09**).
-- [x] **Task 2.3 — Add opt-in Maven evaluation profile:** Add a dedicated profile that runs live
-  evaluation only when explicitly invoked, and prove the default Maven lifecycle does not run
-  it or require its external services. Provide required external settings and ensure the
-  evaluation Qdrant collection cannot equal the production collection (**FR02, FR07–FR08, AC01,
-  AC07, AC10**).
+- [x] **Task 2.1 — Implement isolated retrieval evaluation:** Seed and query only the dedicated
+  evaluation Qdrant collection using fixture candidates and the production semantic retriever.
+  Map results internally to golden join keys, calculate Recall@20, and clean up the evaluation
+  resource. Test hit/miss, empty relevant set, empty results, dependency failure, and cleanup
+  (**FR02, AC02–AC03, BR07**).
+- [x] **Task 2.2 — Implement ranking evaluation:** Pass the fixed judged candidate pool through the
+  production ranker and aggregator. Validate output before NDCG calculation and keep unjudged
+  candidates out of the metric. Test ordering, malformed output, failure, and deterministic
+  orchestration (**FR03, AC04**).
+- [x] **Task 2.3 — Implement Spring AI explanation evaluation:** Evaluate each generated explanation
+  with `RelevancyEvaluator` using the position as query and candidate evidence as supporting
+  context. Aggregate native pass values separately. Test request construction, outcomes, and
+  service failures without live model calls (**FR04, AC05–AC06, NFR05**).
 
-## Phase 3: Retrieval and Full-Pipeline Evaluation
+## Phase 3: Reporting and End-to-End Verification
 
-- [x] **Task 3.1 — Implement isolated Qdrant benchmark retrieval:** Prepare the selected synthetic
-  corpus in the dedicated evaluation collection, execute the production semantic retriever,
-  map results to benchmark-local IDs, calculate Recall@K, and clean up only the evaluation
-  collection in all outcomes. Add tests for isolation, empty retrieval, failure, cleanup, and
-  retrieval cutoff (**FR03, BR03, BR08, AC02, AC06, AC10**).
-- [x] **Task 3.2 — Implement full-pipeline evaluation:** Compose isolated retrieval with the
-  production ranker and aggregator. Report retrieval and conditional ranking measures separately;
-  do not rank missed candidates or treat empty retrieval as failure. Add deterministic integration
-  tests for candidate flow, conditional ideal ranking, and independent stage failures
-  (**FR05, AC04, AC08, NFR04**).
-
-## Phase 4: Acceptance Verification and Review
-
-- [x] **Task 4.1 — Verify requirements and quality:** Map every acceptance criterion to automated
-  tests, run the standard test/build/format checks, and verify the opt-in Maven invocation and
-  privacy boundaries. Resolve any failures (**all ACs, NFR01–NFR06**).
-- [x] **Task 4.2 — Reviewer report and completion status:** Record spec compliance, acceptance
-  criteria coverage, gaps, and improvement suggestions in `04-review.md`. Update task and feature
-  statuses only after the review finds no unresolved gaps (**all ACs**).
+- [x] **Task 3.1 — Implement privacy-safe JSON reporting and run status:** Write configured JSON
+  reports with metadata, aggregates, per-case stage status, not-applicable reasons, sanitized 
+  failure
+  categories, and correct completion status. Test write failures and prove report/log output omits
+  emails, content, prompts, model responses, vectors, and credentials.
+  Verify output path derivation, matching data, styling, escaping, and failures in either format
+  (**FR05, AC07, BR08–BR09**).
+- [x] **Task 3.2 — Implement privacy-safe HTML reporting and run status:**
+  report beside the configured JSON report, with the same report data presented in table format, an
+  equivalent privacy boundary, escaped dynamic text, and simple professional CSS. The document
+  must have 4 sections: General information, Recall@20, NDCG@5, Generated Explanation Evaluation.
+  Verify HTML independently omits representative private fixture values for candidate identity,
+  position content, evidence, prompts, explanations, model/evaluator responses, vectors, and
+  credentials.
+- [x] **Task 3.3 — Integrate evaluation modes and cleanup:** Wire `retrieval`, `ranking`,
+  `explanation`, and `all` modes; ensure full-mode ranking is conditional on retrieved judged
+  candidates. Add a Failsafe integration-test entry point, and test stage independence, empty
+  retrieval semantics, failure behavior, cleanup, and production isolation (**AC02–AC08,
+  NFR04–NFR05**).
+- [x] **Task 3.4 — Verify requirements and record review:** Run focused evaluation tests, the
+  standard build and formatting checks. Map each acceptance criterion to test evidence, record
+  unresolved live-data/provider prerequisites in `04-review.md`, and update statuses only when
+  criteria are met (**all ACs**).
 
 ## Execution Rule
 
 Complete and verify one task before starting the next. Do not mark a task complete until its
-implementation and corresponding tests satisfy the listed requirements.
+implementation and corresponding tests satisfy the listed requirements. Live evaluation is not
+considered verified until the user supplies or approves the isolated candidate fixture corpus and
+all required golden candidate joins resolve to fixture records.

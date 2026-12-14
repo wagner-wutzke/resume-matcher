@@ -24,7 +24,8 @@ class CandidateMatchingPropertiesTest {
     contextRunner.run(
         context -> {
           assertThat(context).hasNotFailed();
-          CandidateMatchingProperties properties = context.getBean(CandidateMatchingProperties.class);
+          CandidateMatchingProperties properties =
+              context.getBean(CandidateMatchingProperties.class);
           assertThat(properties.getMaxResults()).isEqualTo(10);
           assertThat(properties.getPoolCap()).isEqualTo(20);
           assertThat(properties.getChunkSize()).isEqualTo(10);
@@ -41,7 +42,8 @@ class CandidateMatchingPropertiesTest {
         .run(
             context -> {
               assertThat(context).hasNotFailed();
-              CandidateMatchingProperties properties = context.getBean(CandidateMatchingProperties.class);
+              CandidateMatchingProperties properties =
+                  context.getBean(CandidateMatchingProperties.class);
               assertThat(properties.getTemperature()).isEqualTo(0.4);
               assertThat(properties.getTopP()).isEqualTo(0.8);
               assertThat(properties.getSeed()).isEqualTo(42);
@@ -54,8 +56,7 @@ class CandidateMatchingPropertiesTest {
       for (String value : List.of("invalid", "0", "-1")) {
         contextRunner
             .withPropertyValues(propertyName + "=" + value)
-            .run(
-                context -> assertThat(context).hasFailed());
+            .run(context -> assertThat(context).hasFailed());
       }
     }
   }
@@ -69,11 +70,8 @@ class CandidateMatchingPropertiesTest {
             "candidate.matching.top-p=-0.1",
             "candidate.matching.top-p=1.1",
             "candidate.matching.seed=not-an-integer")) {
-      contextRunner.run(
-          context -> assertThat(context).hasNotFailed());
-      contextRunner
-          .withPropertyValues(property)
-          .run(context -> assertThat(context).hasFailed());
+      contextRunner.run(context -> assertThat(context).hasNotFailed());
+      contextRunner.withPropertyValues(property).run(context -> assertThat(context).hasFailed());
     }
   }
 

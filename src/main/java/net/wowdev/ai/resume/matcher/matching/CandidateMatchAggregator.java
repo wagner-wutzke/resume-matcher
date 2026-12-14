@@ -31,10 +31,7 @@ public class CandidateMatchAggregator {
       for (CandidateChunkRanking ranking : chunk) {
         Candidate candidate = candidatesById.get(ranking.candidateId());
         rankedCandidates.add(
-            new RankedCandidateWithScore(
-                candidate,
-                ranking.explanation(),
-                ranking.rubricScore()));
+            new RankedCandidateWithScore(candidate, ranking.explanation(), ranking.rubricScore()));
       }
       candidateOffset += chunkSize;
     }
@@ -62,16 +59,11 @@ public class CandidateMatchAggregator {
       RankedCandidateWithScore result = rankedCandidates.get(index);
       limitedResults.add(
           new RankedCandidate(
-              result.candidate(),
-              index + 1,
-              result.explanation(),
-              result.rubricScore()));
+              result.candidate(), index + 1, result.explanation(), result.rubricScore()));
     }
     return List.copyOf(limitedResults);
   }
 
   private record RankedCandidateWithScore(
-      Candidate candidate,
-      String explanation,
-      CandidateRubricScore rubricScore) {}
+      Candidate candidate, String explanation, CandidateRubricScore rubricScore) {}
 }

@@ -1,0 +1,80 @@
+[
+  {
+    "jobId": "JD-00000006",
+    "jobDescription": "Staff Software Engineer. Job description: Develop, release and run large-scale web applications\nDevelop and define the backend architecture and tech stack for a product area\nImprove performance, reliability, scalability and security for our backend systems\nBe involved in transitioning our monolithic codebase to a microservice-based architecture\nCompletely disrupt logistics by tackling bleeding-edge, technical problems. Required qualifications: B.S., M.S., or PhD. in Computer Science or equivalent\n8+ years of industry experience\nProficiency in using AI coding tools (e.g., Claude Code, Codex, Cursor) in the full software development lifecycle, including designing, generating code, testing, monitoring and releasing software\nPrior experience working with backend tech stacks\nAbility to analyze and improve efficiency, scalability, and stability of various system resources\nExperience with service oriented architecture, writing REST API's, unit testing, and architectural design\nUnderstanding of modern web stacks and architecture (HTTP, REST)\nExperience with SQL and NoSQL databases and other technologies (e.g. Postgres, Redis, Kafka, Spark, S3).",
+    "expectedCandidates": [
+      {
+        "email": "andres.salazar99@icloud.com",
+        "relevanceScore": 83
+      },
+      {
+        "email": "antonia.reyes14@icloud.com",
+        "relevanceScore": 83
+      },
+      {
+        "email": "camila.herrera48@proton.me",
+        "relevanceScore": 83
+      },
+      {
+        "email": "andres.leon49@icloud.com",
+        "relevanceScore": 79
+      },
+      {
+        "email": "iker.nunez65@example.net",
+        "relevanceScore": 79
+      }
+    ]
+  },
+  {
+    "jobId": "JD-00000003",
+    "jobDescription": "Senior Backend Engineer. As a Senior Full Stack Engineer (Backend oriented) on our Growth Platform team, you will help shape and own the core services behind Accounts & Identity, including authentication, user accounts, and the foundations of a shared notification system.\n\nWorking closely with our Staff Engineer, you will take ownership from technical design through implementation, rollout, and operation in production. You will evolve our authentication platform and User Service, build reliable integrations across services, and establish reusable capabilities that enable product teams to deliver timely, relevant notifications across channels.\n\nThis role calls for strong backend engineering expertise and sound judgment around distributed systems, database design, performance, and real-time and event-driven architectures. You should be comfortable investigating slow queries, designing APIs and asynchronous workflows, and making practical tradeoffs around consistency, scalability, security, and reliability.\n\nYou will partner with engineers across CookUnity to understand their needs and turn them into clear service boundaries and dependable integrations. Your impact will come from both delivering new capabilities and ensuring that the systems other teams depend on remain fast, observable, and easy to build upon. Responsibilities: \n\nOwn the design, implementation, and operation of core backend services across authentication, identity, and user account management.\nPartner with our Staff Engineer to define technical direction, make architecture decisions, and deliver projects from discovery through production.\nBuild the foundations of a shared notification system, including event processing, delivery workflows, and integrations with messaging providers.\nDesign APIs and service integrations with clear contracts, reliable failure handling, and well-defined ownership.\nImprove performance and scalability through database design, query optimization, indexing, caching, and efficient data access patterns.\nBuild asynchronous and real-time capabilities, accounting for retries, idempotency, ordering, and data consistency.\nEvolve legacy functionality into independent services, planning safe migrations that preserve data integrity and service availability.\nProtect customer data through secure authentication, authorization, and access management practices.\nEstablish meaningful automated tests, observability, and rollout strategies, and participate in incident response and the on-call rotation.\nCollaborate with Product and Engineering teams to translate business needs into reusable platform capabilities, review code, and mentor other engineers.Required qualifications\n5+ years of software engineering experience, with a strong focus on backend services and production systems.\nStrong backend development experience with both Kotlin/Java and Node.js with TypeScript, including building and operating production services. Deep expertise in at least one stack and the ability to contribute independently in the other.\nSolid knowledge of relational databases, including data modeling, indexing, query optimization, transactions, and safe schema migrations.\nExperience building distributed systems and asynchronous workflows, with an understanding of retries, idempotency, and data consistency.\nExperience diagnosing and improving backend performance using metrics, logs, traces, and profiling.\nFamiliarity with authentication and authorization concepts, including OAuth 2.0, OpenID Connect, and secure session management.\nExperience integrating internal services and third-party APIs, with thoughtful handling of failures and service dependencies.\nA track record of owning projects from technical design through testing, deployment, and production support.\nClear communication skills, advanced English, and the ability to collaborate on technical decisions and explain tradeoffs.",
+    "expectedCandidates": [
+      {
+        "email": "andres.salazar99@icloud.com",
+        "relevanceScore": 83
+      },
+      {
+        "email": "camila.herrera48@proton.me",
+        "relevanceScore": 83
+      },
+      {
+        "email": "emiliano.luna31@mail.com",
+        "relevanceScore": 77
+      },
+      {
+        "email": "diego.quiroga73@proton.me",
+        "relevanceScore": 77
+      },
+      {
+        "email": "iker.nunez65@example.net",
+        "relevanceScore": 62
+      }
+    ]
+  },
+  {
+    "jobId": "JD-00000010",
+    "jobDescription": "About the Role\n\nWe are looking for an exceptional Cloud Solutions Architect (Azure) to design, build and deploy cloud solutions in Azure, lead modernization conversations with customer teams and act as a hands-on individual contributor. This role requires strong engineering experience and customer facing soft skills. The ideal candidate brings positive energy, resilience, and a strong bias for action to lead complex projects through challenges and across the finish line. A background in formal engineering is a strong advantage. \n\n\nYou will own a AWS to Azure migration effort, working together with existing team and customer stakeholders. This includes designing the cloud agnostic layer, picking the proper service replacements, contributing to scope and estimates, designing the deployment and cutover approach and contributing to upgrading a very large codebase. You will make key technical tradeoff decisions, communicate progress and risks to management, escalate scope or feasibility concerns early, and ensure projects reach successful milestone and final completion. Architect & Build: Design and implement solutions leveraging Azure services and their AWS analogue ones (AKS / ECS, Azure Container Apps / Fargate, Blob Storage / S3, Document Intelligence / Textract, Azure App Service / EC2).\nMigrate existing Infrastructure and Data: Given a microservices based architecture, design and execute a migration plan along with the Enterprise Architects for both the services and data.\nScalable & Secure Solutions: Create applications that are resilient, secure, and optimized for high performance. This includes networking setup across the stack.\nCollaboration: Work closely with cross-functional teams, including data scientists and engineers, to turn abstract ideas into functional solutions.\nInnovate & Optimize: Explore new tools, frameworks, and methodologies to stay at the forefront of AI and software engineering.\nMultiple Project Support: Being able to manage competing priorities while allocated to 1+ project is expected.\n\nCollaborate directly with client stakeholders and our internal team. Required Skills:\n\nProven expertise in software engineering with experience in C#, Typescript and/or Python, working in both front and back end.\nHands-on experience with cloud platforms, particularly Azure.\nAI driven software development skills, not only using AI to produce code but also creating systems with it that provide the LLMs with tools, in particular evaluation mechanisms.\nStrong grasp of modern development practices, such as containerization, CI/CD, API design and AI SDLC.\nDemonstrated ability to design and build secure, scalable, and maintainable systems. \nPreferred Skills:\n\nFamiliarity with AI frameworks like LangChain, Semantic Kernel, and other AI libraries or tools, as well as techniques such as RAG, Agentic patterns, and workflow orchestration. \nFormal training in engineering disciplines. \nUnderstanding of AI SDLC.\nFamiliarity with observability platforms like DataDog or NewRelic\nCore Qualities:\n\nProblem-Solving Excellence: A creative and analytical approach to tackling technical challenges. \nOwnership & Accountability: Ability to take full responsibility for the design, implementation, and success of projects. \nAdaptability: Comfortable learning and implementing new technologies in a fast-evolving field. \nTeam Collaboration: Strong communication skills and a mindset that thrives in a team-driven environment.",
+    "expectedCandidates": [
+      {
+        "email": "diego.quiroga73@proton.me",
+        "relevanceScore": 82
+      },
+      {
+        "email": "renata.cardenas22@outlook.com",
+        "relevanceScore": 82
+      },
+      {
+        "email": "felipe.paz5@example.net",
+        "relevanceScore": 72
+      },
+      {
+        "email": "ezequiel.mendoza39@icloud.com",
+        "relevanceScore": 70
+      },
+      {
+        "email": "bruno.campos17@outlook.com",
+        "relevanceScore": 68
+      }
+    ]
+  }
+]

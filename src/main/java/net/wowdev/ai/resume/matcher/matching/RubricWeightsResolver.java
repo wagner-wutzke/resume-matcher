@@ -30,7 +30,8 @@ public class RubricWeightsResolver {
           String professionalExperience,
       @Value("${candidate.matching.rubric-weights.certifications:20}") String certifications) {
     this.defaultWeights =
-        configuredDefaults(requiredSkills, yearsOfExperience, professionalExperience, certifications);
+        configuredDefaults(
+            requiredSkills, yearsOfExperience, professionalExperience, certifications);
   }
 
   public RubricWeights resolve(CandidateMatchRequest request) {
@@ -81,13 +82,15 @@ public class RubricWeightsResolver {
           || weights.yearsOfExperience().signum() < 0
           || weights.professionalExperience().signum() < 0
           || weights.certifications().signum() < 0
-          || weights.requiredSkills()
+          || weights
+                  .requiredSkills()
                   .add(weights.yearsOfExperience())
                   .add(weights.professionalExperience())
                   .add(weights.certifications())
                   .compareTo(TOTAL_WEIGHT)
               != 0) {
-        throw new IllegalStateException("Configured rubric weights must be non-negative and sum to 100");
+        throw new IllegalStateException(
+            "Configured rubric weights must be non-negative and sum to 100");
       }
       return weights;
     } catch (NumberFormatException exception) {

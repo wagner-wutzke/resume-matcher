@@ -13,10 +13,7 @@ public record CandidateMatchItemResponse(
     String explanation) {
 
   public static CandidateMatchItemResponse from(
-      int rank,
-      CandidateRubricScore rubricScore,
-      Candidate candidate,
-      String explanation) {
+      int rank, CandidateRubricScore rubricScore, Candidate candidate, String explanation) {
     return new CandidateMatchItemResponse(
         rank,
         rubricScore.weightedTotalScore(),
