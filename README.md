@@ -55,6 +55,27 @@ The diagram shows the main application components and their external dependencie
 Qdrant store different parts of the candidate data: profile records live in MongoDB, while vectors
 support semantic retrieval in Qdrant. Observability export is separate from the match request path.
 
+## Main architecture components
+
+The application is organized around the request and ingestion flows shown above. Spring-managed
+controllers handle HTTP boundaries, services coordinate use cases, and repository and integration
+components isolate persistence and external systems.
+
+| Component | Responsibilities | Main implementation characteristics |
+|-----------|------------------|--------------------------------------|
+| **Web UI and REST API** | Let recruiters browse candidates and job offers, manage positions, and request candidate matches. | A static JavaScript UI is served by Spring Boot. REST controllers expose focused endpoints and map requests and responses through DTOs; controller advice converts expected failures into API error responses. |
+| **Job-offer and candidate services** | Validate and manage job offers, and provide candidate details and paginated summaries. | Services hold use-case logic while repository interfaces separate it from MongoDB. Candidate summary queries project only the fields needed by the list view and use stable sorting and pagination. |
+| **Candidate matching** | Find a candidate pool for a position, rank candidates, and return an ordered shortlist with scores, criterion evidence, and explanations. | `CandidateMatchService` coordinates the stages. `CandidateSemanticRetriever` abstracts retrieval; `CandidatePoolResolver` resolves normalized emails from MongoDB and applies a configured pool cap. `CandidateMatchRanker` sends bounded chunks to Spring AI `ChatClient` using structured output, and `CandidateMatchAggregator` merges and deterministically orders the results. `RubricWeightsResolver` validates request weights or supplies configured defaults. |
+| **Resume ingestion** | Turn incoming PDFs into validated candidate profiles and searchable vectors. | A startup scan and `WatchService`-based directory watcher feed a deduplicating queue. A readiness gate waits for completed file writes; extraction, cleanup, LLM structuring, validation, and experience calculation run as explicit stages. The pipeline logs stage outcomes without logging resume contents. |
+| **Persistence and vector search** | Store candidate and job-offer records, and support semantic candidate retrieval. | MongoDB is accessed through repository abstractions and Spring Data `MongoTemplate`. Qdrant stores vectors generated from structured candidate fields. `CandidateStoreCoordinator` snapshots the prior state and attempts rollback when updating MongoDB and Qdrant cannot complete in sequence, since the stores do not share a transaction. |
+| **Configuration and observability** | Configure model, storage, ingestion, and matching behavior; provide operational signals. | Spring Boot configuration binds settings from YAML and environment variables. Actuator and Micrometer expose metrics, OpenTelemetry exports traces and logs, and an observation filter removes configured high-cardinality AI and vector-search attributes to reduce sensitive data exposure. |
+
+The main online matching path is synchronous: the API request loads its position, retrieves candidate
+emails, resolves candidate records, ranks the bounded pool in chunks, then assembles the response.
+Resume ingestion is a separate background flow started by the application and can be disabled with
+`RESUME_INGESTION_ENABLED`. Offline evaluation lives in the test sources and is described in the
+[Evals](#evals) chapter.
+
 ## Rubric Weighted Rankings
 
 The ranking approach evaluates each candidate against four independent criteria: required skills,
@@ -367,3 +388,69 @@ docker stop resume-matcher-mongodb resume-matcher-qdrant resume-matcher-grafana
 ```
 
 Remove them with `docker rm ...` if desired. Named data volumes persist between runs.
+
+## Application Gaps and Risks
+
+This assessment is based on the current application code and configuration. It describes engineering gaps to address before treating the application as a production service; it is not a security audit or a production load test.
+
+### Security
+
+- **No application authentication or authorization.** The API permits access to candidate details and job-offer operations without a user identity or role checks. Any deployment reachable by untrusted users needs an access-control boundary.
+- **No tenant isolation.** Candidate records and job offers are not partitioned by organization or recruiter, so the application does not provide a multi-tenant security boundary.
+- **Sensitive personal data needs stronger operational safeguards.** Resumes and extracted profiles contain personal information. The repository does not define encryption, retention, deletion, access auditing, or backup protection policies for MongoDB, Qdrant, or the watched resume directory.
+- **Review telemetry content settings before deployment.** Prompt and completion logging default to off, but vector query response logging and tool-content observation are enabled in `application.yaml`. These paths may expose query or candidate-related content in telemetry. Configure privacy-safe defaults and confirm exported data handling.
+- **No visible request throttling or input size limits.** Job-offer fields and match requests have required-field validation, but no maximum lengths or API rate limits are evident. Large or repeated requests could consume model quota and application resources.
+- **Resume ingestion accepts files from a watched directory without an explicit size or page limit.** Restrict who can write to that directory and consider file size, page count, and parser resource limits to reduce abuse and malformed-file risk.
+- **Development credentials are present as defaults.** MongoDB defaults include a username and password. Production deployments should require externally managed credentials and use least-privilege database accounts and protected network connections.
+
+### Scalability
+
+- **Matching is synchronous and request-bound.** Each match request performs semantic retrieval, candidate resolution, one or more model-ranking calls, and aggregation before returning. This holds request resources for the full workflow and makes throughput dependent on model and database capacity.
+- **Concurrent chunk ranking is not bounded by a shared application-wide limit.** A virtual thread is started per ranking chunk per request. The candidate pool is capped, which limits work per request, but concurrent requests can still create many simultaneous model calls and exceed provider quotas.
+- **Candidate resolution performs sequential database lookups.** Retrieved emails are resolved one at a time, creating a potential latency and database-load bottleneck as the pool cap grows.
+- **Ingestion is local and single-worker.** The folder watcher and single-thread queue suit a single application instance, but do not provide shared queue coordination, horizontal worker scaling, or durable work recovery across restarts.
+- **Candidate-list pagination uses offset/skip.** This is simple for modest collections, but deep pages can become more expensive as the candidate collection grows.
+- **The job-offer catalogue is returned as a whole list.** There is no pagination shown for that endpoint, so its response and database work grow with the number of positions.
+
+### Resilience
+
+- **External dependency timeouts and retry policies are not explicit in the application configuration.** Model, MongoDB, and Qdrant calls can affect request duration and availability. Define bounded timeouts, selective retries with backoff, and clear failure behavior.
+- **There is no durable queue or dead-letter workflow for ingestion.** A process restart can interrupt queued work; failed PDFs are moved to an error directory, but automated replay and operational recovery are not described.
+- **MongoDB and Qdrant updates rely on compensating rollback.** The code snapshots prior state and attempts rollback, but the stores do not share a transaction. A failed rollback can leave inconsistent candidate and vector data and require manual repair.
+- **No circuit breaker or dependency isolation is visible.** Persistent failure in the model or vector store can continue affecting incoming match requests. Add dependency health policies and avoid cascading resource exhaustion.
+- **No explicit graceful drain for in-flight matching or queued ingestion is documented.** Shutdown behavior should account for active model calls and pending files.
+- **The filesystem watcher is a single-process mechanism.** Its health and recovery after invalid watch keys or filesystem disruptions need operational handling, especially for production ingestion.
+
+### Observability
+
+- **Stage logs exist, but end-to-end service indicators are incomplete.** Matching and ingestion stages are logged, and metrics/traces can be exported. Add operational dashboards and alerts for request rate, error rate, latency percentiles, queue depth/age, ingestion outcomes, dependency failures, and model token/cost usage.
+- **Trace sampling is configured at 100%.** This can create unnecessary telemetry volume and cost under production traffic. Use a deliberate sampling policy appropriate to traffic and incident needs.
+- **Telemetry export and dashboard provisioning are deployment responsibilities.** The repository does not provision the collector, scrape configuration, dashboards, alert rules, or retention policies as part of the app.
+- **Privacy filtering is attribute-based and should be validated against emitted telemetry.** Keep prompt/completion and vector query content logging disabled unless there is a reviewed need, and verify that logs, traces, exceptions, and metrics do not expose personal data or high-cardinality identifiers.
+- **Operational health checks need dependency coverage.** The application exposes Actuator health, but production readiness should confirm that health signals reflect the availability of MongoDB, Qdrant, model access where appropriate, and ingestion state without making health probes slow or expensive.
+
+### Accuracy and fairness
+
+- **Model-generated extraction and ranking can be incomplete or incorrect.** Candidate extraction validates structure and some field formats, but structural validation cannot verify claims against the original resume. Recruiters must review source evidence before relying on results.
+- **Ranking responses are not fully validated against the submitted candidate set and rubric constraints.** Structured output maps to typed objects, but the ranker does not perform a separate response-validation pass. Invalid candidate IDs, missing or duplicate candidates, out-of-range scores, or inconsistent rubric totals should be detected and handled explicitly.
+- **Semantic retrieval can omit relevant candidates.** Ranking only sees the retrieved and capped candidate pool. Retrieval quality should be measured on representative job cases, and pool limits should be selected using recall, latency, and cost evidence.
+- **Evaluation coverage is limited to the current labeled examples.** The existing harness measures retrieval, ranking, explanation relevance, and score error on a fixed golden set. It does not establish performance across all roles, applicant populations, languages, resume formats, or changing model versions.
+- **Fairness and disparate impact are not measured.** Before using the system in a hiring workflow, define appropriate review criteria, evaluate results across relevant groups where lawful and ethically appropriate, and involve human decision-makers. Match scores are not probabilities or hiring decisions.
+- **Input variation and prompt injection defenses need assessment.** Resume and job-description text is supplied to language models. Test adversarial or instruction-like content, and ensure model output cannot bypass application validation or policy.
+- **No OCR limits resume coverage.** Scanned or image-only PDFs are not extractable by the current pipeline, which can exclude otherwise eligible applicants.
+
+### Low latency
+
+- **Each match request waits for model inference.** Ranking latency depends on provider response times and the number of chunks. Establish latency targets and measure percentiles separately for retrieval, candidate resolution, ranking, and total response time.
+- **Request-level model concurrency and time budgets are not explicit.** Bound concurrent calls across requests, apply deadlines and cancellation, and return a clear partial/unavailable response policy when the time budget is exceeded.
+- **Sequential candidate lookups add avoidable round trips.** Use batched repository queries or another bulk resolution approach where practical.
+- **No cache or reuse strategy is defined.** Consider carefully scoped caching for stable embeddings or repeated matching inputs, with invalidation tied to candidate, job, model, and configuration changes.
+- **Candidate pool and ranking chunk defaults are configuration-sensitive.** Larger pools can improve coverage but increase ranking time and cost; tune them against measured evaluation quality and production latency rather than assuming one setting fits all workloads.
+
+### Suggested priority
+
+1. Add authentication, authorization, tenant boundaries where needed, and privacy-safe production configuration.
+2. Define request, file, and model-call limits, plus rate limiting and bounded shared model concurrency.
+3. Add explicit dependency timeouts, retry/circuit-breaker behavior, durable ingestion recovery, and reconciliation for MongoDB/Qdrant drift.
+4. Expand observability with latency/error SLOs, queue and dependency metrics, alerting, and production sampling.
+5. Strengthen ranking-output validation and evaluate accuracy, fairness, and latency across representative datasets and model changes.
