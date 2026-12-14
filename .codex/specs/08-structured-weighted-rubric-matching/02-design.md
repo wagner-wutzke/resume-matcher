@@ -11,10 +11,9 @@ views. Keep semantic retrieval, candidate resolution, chunk sizing, parallel Vir
 execution, and existing empty/error UI behavior. Replace chunk-local rank aggregation with application-calculated weighted totals and
 global deterministic sorting.
 
-The implementation has no rubric weights on `JobOffer`, no weight editor, and an empty-body match
-endpoint. Therefore optional custom weights will be request-scoped input to the match endpoint;
-they will not be added to job-offer persistence or its form. A missing request body or absent
-weights selects the default set.
+The implementation has no rubric weights on `JobOffer` and no weight editor. Optional custom
+weights are request-scoped input to the match endpoint and are not added to job-offer persistence or
+its form. A missing request body or absent weights selects the default set.
 
 ## 2. Existing Components and Responsibilities
 
@@ -112,7 +111,7 @@ embedding data to the prompt. Existing chunking and Virtual Thread execution rem
 ## 5. Validation and Calculation
 
 Use Spring AI `ChatClient` structured output to deserialize the required `items` object into typed
-ranking data. No separate response validator is required. The typed response contract includes the
+ranking data. No separate response validator is implemented. The typed response contract includes the
 following item fields:
 
 - candidate ID, weighted total score, rubric breakdown, and explanation;
@@ -121,13 +120,14 @@ following item fields:
 
 The prompt specifies effective weights, score bounds, arithmetic, citation rules, and exact response
 shape. These semantic constraints are model instructions; structured output provides typed
-deserialization rather than a second application validator. Do not expose raw model content in
-errors or logs.
+deserialization rather than a separate application validator. The application calculates returned
+scores from typed raw scores and effective weights; model-supplied weighted values are not
+authoritative. Do not expose raw model content in errors or logs.
 
 Calculate each criterion as `(rawScore / 5) * weight`, rounded to one decimal using decimal
-half-up rounding. Sum those rounded criterion values and round the total to one decimal. Store the
-returned raw score, weight, weighted score, and citation as a typed rubric breakdown so downstream
-sorting and DTO mapping use the same structured values.
+half-up rounding. Sum those rounded criterion values and round the total to one decimal. Store each
+typed raw score, effective weight, calculated weighted score, and citation in the rubric breakdown
+so downstream sorting and DTO mapping use consistent application-calculated values.
 
 Any invalid chunk response or worker failure fails the complete request. Cancel outstanding chunk
 work where possible and return no partial results, preserving Feature 05 failure handling.

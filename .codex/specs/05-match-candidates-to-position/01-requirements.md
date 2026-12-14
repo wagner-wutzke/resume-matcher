@@ -36,8 +36,8 @@ responses, or embedding vectors to the UI or application logs.
 - Collapse multiple retrieved embeddings belonging to one candidate into one candidate result.
 - Load structured candidate data from MongoDB and ask the configured LLM to rank the retrieved
   candidate pool for the position.
-- Display up to the configured maximum number of ranked candidates, including a rank, an
-  LLM-estimated match percentage, and a concise position-specific explanation.
+- Display up to the configured maximum number of ranked candidates, including a rank and concise
+  position-specific explanation. Feature 08 defines the current score and rubric breakdown.
 - Open a dedicated match-details view for a ranked candidate, showing the candidate's structured
   details and position-specific explanation.
 - Represent loading, empty-result, and matching-failure states in the application UI.
@@ -65,7 +65,7 @@ responses, or embedding vectors to the UI or application logs.
 - **BR03 — Candidate deduplication:** A candidate may have profile and multiple experience vectors.
   Treat all hits with the same normalized email as one candidate and provide the candidate's
   structured profile, certifications, and experiences to ranking at most once.
-- **BR04 — Ranking:** Rank retrieved candidates from best fit to least fit using only the selected
+- **BR04 — Ranking (superseded by Feature 08):** Rank retrieved candidates from best fit to least fit using only the selected
   position requirements and structured candidate data. Prioritize evidence for required
   qualifications, followed by relevant experience; use the remaining position fields as additional
   fit context. Divide the candidate pool into chunks and rank every candidate in each chunk using a
@@ -80,7 +80,7 @@ responses, or embedding vectors to the UI or application logs.
   estimated from the supplied structured candidate and position evidence. This estimate is
   uncalibrated and is not a probability. It is display-only and must not affect within-chunk ranks,
   normalized cross-chunk ordering, candidate-ID tie-breaking, final ordinal ranks, or result limits.
-- **BR05 — Evidence and missing data:** Do not infer or invent candidate qualifications. Explanations
+- **BR05 — Evidence and missing data (superseded for scoring by Feature 08):** Do not infer or invent candidate qualifications. Explanations
   must concisely identify relevant supporting evidence and gaps against position requirements, and
   be supported by available candidate and position data. Identify a gap only when available data
   shows a requirement is unmet; missing information is unknown, not evidence that a candidate meets
@@ -105,7 +105,7 @@ responses, or embedding vectors to the UI or application logs.
   assembled semantic retrieval query (position title, job description, and required qualifications)
   is logged for retrieval diagnostics. Do not return resume source text, prompt/model content, or
   embedding vectors.
-- **BR11 — Minimum displayed match:** Do not return or display any candidate whose
+- **BR11 — Minimum displayed match (superseded by Feature 08):** Do not return or display any candidate whose
   `matchPercentage` is below 60. Apply this cutoff after chunk rankings are validated and before
   final global ordering, rank assignment, and result limiting. If no candidate meets the cutoff,
   treat the successful response as empty.
@@ -137,7 +137,7 @@ Send no more than the configured pool cap of unique retrieved candidates to rank
 hits that cannot be resolved to a persisted MongoDB candidate; they must not be fabricated into
 results.
 
-### FR04 — Rank the candidate pool
+### FR04 — Rank the candidate pool (scoring superseded by Feature 08)
 
 Divide the retrieved candidate pool, up to the pool cap, into chunks no larger than the configured
 chunk size and send each chunk with the selected position requirements and candidate structured
@@ -161,7 +161,7 @@ candidate-ID tie-break rules. Do not use `matchPercentage`, Qdrant scores, or re
 rank candidates, and do not make another LLM call to merge the chunk rankings. Omit results below
 the BR11 cutoff, then assign contiguous one-based final ranks before applying the display limit.
 
-### FR05 — Bound and return results
+### FR05 — Bound and return results (score fields superseded by Feature 08)
 
 Return at most the configured maximum number of ranked candidates. Each result includes candidate
 ID, ordinal rank, the LLM's integer `matchPercentage` from 0 through 100, concise match explanation,
@@ -172,7 +172,7 @@ assign contiguous one-based ranks to the remaining candidates, then apply the ma
 Return no resume text, prompts, raw model output, or vectors. The service must not modify candidate
 or position records.
 
-### FR06 — Show and refresh matches
+### FR06 — Show and refresh matches (score presentation superseded by Feature 08)
 
 Provide an explicit **Find Matches** action only when a position is selected. Place it in the
 existing top job-offer action row immediately to the right of **Delete**, and style it with the exact
@@ -184,8 +184,8 @@ that candidate's current match-details view. Display a right-aligned score badge
 `weightedTotalScore% match`, and show the concise explanation below the heading. Do not display
 list-number markers or ordinal ranks in the result heading. Use the same 14px body typography and
 text color as the Job Description details field. Label the list **Matching Candidates**. The badge
-value is `weightedTotalScore`; its color follows the `matchPercentage` thresholds, which remains
-display-only for ordering. Keep the **Matching Candidates** title and result list
+value and color use `weightedTotalScore` according to Feature 08. `matchPercentage` is superseded
+and is not present in the current API or UI. Keep the **Matching Candidates** title and result list
 hidden before a search and while it is running. Reveal the titled results region only after a
 successful response completes; keep it hidden after a failed search. After a successful search has
 loaded the result list, collapse the selected Job Offer Details panel and provide a control to
@@ -439,7 +439,7 @@ failure must not prevent use of position management or the Candidates tab.
 - **And** clicking the X closes the modal.
 - **And** the modal contains no retry button.
 
-### AC16 — Minimum match percentage
+### AC16 — Minimum match percentage (superseded by Feature 08)
 
 - **Given** the LLM returns candidates with match percentages below and at or above 60
 - **When** matching results are aggregated

@@ -7,10 +7,10 @@
 ## Spec compliance
 
 The implementation follows the four criteria and default weights in BR01–BR02. Optional
-request-scoped weights are validated before retrieval and passed into prompt generation and model
-response validation. Application-calculated rubric scores are rounded half-up to one decimal and
-used for the final global ordering. The configured match-percentage threshold is inclusive at the
-boundary and does not influence ranking.
+request-scoped weights are validated before retrieval and passed into prompt generation and typed
+ranking. Application-calculated rubric scores are rounded half-up to one decimal and used for final
+global ordering. Feature 08 supersedes Feature 05's match-percentage field and cutoff; neither a
+separate match percentage nor score-based candidate filtering is implemented.
 
 Chunk responses use Spring AI `ChatClient` typed structured output and map into the ranking model
 without a separate response validator. Semantic constraints such as candidate coverage, score
@@ -26,7 +26,7 @@ citations, and explanations using text rendering.
 | AC01–AC02 | `RubricWeightsResolverTest`, controller/service tests, and `CandidateMatchWorkflowTest` cover defaults, custom weights, validation, and propagation.                                   |
 | AC03–AC04 | `CandidateMatchPromptBuilderTest` and `CandidateMatchRankerTest` cover criterion instructions, typed chunk ranking, and worker behavior.                                                |
 | AC05      | `RubricScoreCalculatorTest` covers per-criterion calculation, half-up rounding, totals, and invalid raw scores.                                                                        |
-| AC06–AC07 | `CandidateMatchAggregatorTest` covers global ordering, tie-breaks, threshold boundaries, empty filtered results, and result limits.                                                    |
+| AC06–AC07 | `CandidateMatchAggregatorTest` covers global ordering, tie-breaks, and result limits.                                                                                                      |
 | AC08–AC09 | `CandidateMatchRankerTest` and `CandidateMatchServiceTest` cover typed chunk responses and failure without partial results.                                                              |
 | AC10      | `CandidateMatchResponseMappingTest` and `CandidateMatchControllerTest` cover the API envelope, rubric fields, and sensitive-field exclusions.                                          |
 | AC11–AC12 | `src/test/js/app.test.mjs` covers safe rendering and existing empty/error flows; controller tests cover controlled invalid-weight and unavailable responses.                           |

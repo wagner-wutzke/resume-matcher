@@ -1,6 +1,6 @@
 # Feature Specification: 08 — Structured Weighted Rubric Matching
 
-- **Status:** [ ] Draft | [ ] Approved for Design | [x] In Implementation | [ ] Completed
+- **Status:** [ ] Draft | [ ] Approved for Design | [ ] In Implementation | [x] Completed
 - **Author/Agent:** @architect
 - **Date:** 2026-12-02
 
@@ -32,7 +32,7 @@ payloads, or embedding values.
 
 - Evaluate each supplied candidate against the selected position using the four rubric criteria
   defined in BR01.
-- Apply custom criterion weights supplied with the structured position input, or the defaults in
+- Apply optional request-scoped custom criterion weights, or the defaults in
   BR02 when custom weights are absent.
 - Assign a 0–5 raw score and a resume-grounded citation for each criterion.
 - Calculate criterion weighted scores and a 0–100 weighted total.
@@ -51,9 +51,8 @@ payloads, or embedding values.
 - Extracting new candidate attributes or changing resume ingestion. This feature consumes the
   existing candidate profile, derived experience total, work experiences, skills, and
   certifications.
-- Creating a rubric editor or changing the job offer form. A design must define how optional custom
-  criterion weights enter the structured position input without changing this requirement's
-  scoring rules.
+- Creating a rubric editor or changing the job offer form. Custom weights are supplied in the
+  optional match request body and are not stored on positions.
 - Persisting match history, rubric evaluations, or model responses.
 - Using any criteria beyond required skills, years of experience, professional experience, and
   certifications to score or rank candidates.
@@ -172,8 +171,9 @@ expose prompts, raw model output, source resumes, candidate email, or vectors.
 Keep the existing match result ordering and candidate navigation. Display each candidate's weighted
 total as the match score and base badge color on that weighted total. In the candidate match-details view, display all
 four criterion weights, raw scores, weighted scores, and citations, followed by the overall
-explanation. Render candidate-derived text safely as text, not HTML. Preserve the empty-result
-modal, the configured filter, and the existing behavior for failed requests.
+explanation. Render candidate-derived text safely as text, not HTML. Preserve empty-result and
+failed-request behavior from Feature 05, except that the superseded percentage cutoff no longer
+applies.
 
 ### FR07 — Return model output as JSON
 
