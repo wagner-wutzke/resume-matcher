@@ -108,7 +108,7 @@ class RetrievalEvaluationRunnerTest {
   }
 
   private RetrievalEvaluationRunner runner(int retrievalK) {
-    return new RetrievalEvaluationRunner(vectorStore, retriever, documentBuilder, retrievalK, 60);
+    return new RetrievalEvaluationRunner(vectorStore, retriever, documentBuilder, retrievalK);
   }
 
   private static GoldenJobCase jobCase(int score) {

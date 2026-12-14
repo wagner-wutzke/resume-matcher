@@ -133,7 +133,13 @@ class ExplanationEvaluationRunnerTest {
         candidates.size(),
         0,
         null,
-        candidates);
+        candidates,
+        EvaluationMetricValue.notApplicable("NOT_EVALUATED"),
+        EvaluationMetricValue.notApplicable("NOT_EVALUATED"),
+        0,
+        0,
+        0,
+        Map.of());
   }
 
   private static RankedCandidate rankedCandidate(String explanation) {

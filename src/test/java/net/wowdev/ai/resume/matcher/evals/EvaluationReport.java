@@ -10,7 +10,6 @@ public record EvaluationReport(
     EvaluationMode mode,
     int retrievalK,
     int rankingK,
-    int relevanceThreshold,
     String chatModelId,
     String evaluatorId,
     EvaluationMatchingConfiguration matchingConfiguration,
@@ -23,6 +22,9 @@ public record EvaluationReport(
     String runFailureCategory,
     EvaluationMetricSummary recallAt20,
     EvaluationMetricSummary ndcgAt5,
+    EvaluationMetricSummary matchScoreMae,
+    EvaluationMetricSummary matchScoreRmse,
+    EvaluationMetricSummary scoreEvaluatorPassRate,
     EvaluationMetricSummary explanationPassRate,
     List<EvaluationCaseReport> cases) {
 

@@ -6,10 +6,10 @@
 
 ## 1. Objective
 
-Provide repeatable evaluations of candidate retrieval, LLM candidate ranking, and generated match
-explanations. Use the existing recruiter golden dataset as the initial source of human relevance
-labels. Report each evaluation independently so that retrieval misses, ranking quality, and
-explanation quality remain distinguishable.
+Provide repeatable evaluations of candidate retrieval, LLM candidate ranking, numeric match-score
+accuracy, and generated match explanations. Use the existing recruiter golden dataset as the initial
+source of reference relevance scores. Report each evaluation independently so retrieval misses,
+ranking quality, score accuracy, and explanation quality remain distinguishable.
 
 ## 2. Context
 
@@ -17,18 +17,17 @@ Candidate matching retrieves candidates for a job position, ranks the candidate 
 an explanation with each ranked candidate. The existing
 `src/test/resources/evals/recruiter-golden-set.json` contains job cases with a `jobId`,
 `jobDescription`, and `expectedCandidates`; each expected candidate has an `email` identifier and
-integer `relevanceScore` from 0 to 100. The existing retrieval evaluation uses scores of 60 or
-higher as relevant and measures Recall@20.
+integer `relevanceScore` from 0 to 100. Retrieval relevance is derived from the fixed
+`matchingLabel` categories and measured with Recall@20.
 
 The current dataset is the starting point for retrieval and ranking evaluation. Its entries must
 be validated before metrics are calculated. A candidate identifier must not occur more than once
 in a job case; duplicate or conflicting labels must fail validation rather than be resolved
 arbitrarily.
 
-The feature also evaluates the explanations returned by the matching flow using Spring AI's
-evaluation support. Explanation evaluation is a quality signal separate from human relevance
-labels and ranking metrics. It must not silently replace human labels or be presented as a
-ground-truth relevance judgment.
+The feature also evaluates explanations and score-to-label discrepancies returned by the matching
+flow using Spring AI's evaluation support. Evaluator output is diagnostic only; it must not replace
+numeric reference scores or be presented as ground truth.
 
 ## 3. Scope
 
@@ -37,8 +36,14 @@ ground-truth relevance judgment.
 - Evaluate semantic candidate retrieval using Recall@20, reusing the existing evaluation where
   practical and correcting its metric or validation behavior where needed.
 - Evaluate the LLM's ordered candidate ranking using NDCG@5 and the golden-set relevance scores.
+- Evaluate returned numeric weighted match scores against the same job/candidate `relevanceScore`
+  with MAE and RMSE on the 0–100 scale.
+- Derive categorical `matchingLabel` values from existing numeric scores: 0–50 `no match`, 51–70
+  `low match`, 71–85 `good match`, and 86–100 `strong match`.
 - Evaluate generated candidate-match explanations with a Spring AI `Evaluator` using the position,
   candidate evidence available to matching, and generated explanation as evaluation context.
+- Use a score-focused Spring AI evaluator to flag numeric score discrepancies for human review;
+  keep its diagnostic outcome separate from the reproducible metrics.
 - Validate golden-set structure and labels before using a case in an evaluation.
 - Produce understandable evaluation results that identify the dataset/case, metric, cutoff or
   evaluator outcome, and failures without exposing candidate details in logs or reports.
@@ -51,6 +56,7 @@ ground-truth relevance judgment.
 - Training or fine-tuning models, automatically changing prompts, or automatically changing
   relevance labels based on evaluation output.
 - Treating an LLM evaluator's judgment as the human relevance label for Recall@20 or NDCG@5.
+- Treating score-focused evaluator output as an authoritative label or numeric metric.
 - Production evaluation endpoints, dashboards, alerts, or collection of end-user feedback.
 - Adding new historical examples or inventing relevance labels without data supplied or confirmed
   by the user.
@@ -58,8 +64,8 @@ ground-truth relevance judgment.
 ## 4. Business Rules
 
 - **BR01 — Human labels are authoritative for retrieval and ranking.** The supplied
-  `relevanceScore` is the reference label. The retrieval relevant threshold is 60, consistent with
-  the existing retrieval evaluation. Evaluation output must identify this threshold.
+  `relevanceScore` is the reference label. Retrieval considers `good match` and `strong match`
+  relevant using the four fixed `matchingLabel` bands. There is no configurable relevance threshold.
 - **BR02 — Retrieval is measured independently.** Recall@20 is the count of retrieved candidates
   labeled relevant divided by the count of relevant candidates in that case. A case with no
   relevant labeled candidates has an undefined recall and must be marked not applicable, not
@@ -74,6 +80,17 @@ ground-truth relevance judgment.
   evaluator, its input fields, output interpretation, and any pass threshold must be explicit in
   the design and visible in the results. This judgment does not change the human relevance labels
   or ranking metric.
+- **BR04a — Numeric score comparison uses the existing reference score.** Compare each returned
+  weighted score to the same job case's labeled candidate score, only when that candidate has a
+  label for that job. Report MAE and RMSE in score points (0–100); do not call these metrics
+  precision.
+- **BR04b — Matching labels are deterministic categories.** Derive `matchingLabel` from the
+  returned weighted match score: 0–50 `no match`, 51–70 `low match`, 71–85 `good match`,
+  86–100 `strong match`.
+  Boundaries are inclusive. The category does not replace the numeric score.
+- **BR04c — Score evaluator is diagnostic.** A Spring AI evaluator may flag cases where returned
+  score and reference score appear inconsistent. Do not persist/report free-form feedback or
+  candidate-level evaluator details; summarize bounded outcomes only.
 - **BR05 — Unique identifiers and labels.** Each job case has a non-empty unique `jobId`; each
   candidate identifier is unique within its case and has exactly one integer relevance score in
   the supported 0–100 range. Invalid or conflicting labels fail validation for that case and are
@@ -123,7 +140,7 @@ provided or confirmed by the user.
 
 For each valid job case, retrieve at most 20 candidates using the candidate retrieval path and
 compare candidate identifiers with the labeled candidates. A candidate is relevant when its
-`relevanceScore` is at least 60. Report per-case Recall@20 and the macro mean across applicable
+derived `matchingLabel` is `good match` or `strong match`. Report per-case Recall@20 and the macro mean across applicable
 successful cases, giving each case equal weight. Include the relevant-candidate denominator and
 number retrieved. Preserve the existing evaluation where it is correct, but ensure empty relevant
 sets and invalid data are handled as required by this specification.
@@ -147,10 +164,21 @@ separately from retrieval and NDCG. Do not expose the explanation, evidence, pro
 response in the report. The design specifies the Spring AI evaluator implementation, result
 interpretation, threshold if applicable, and whether the evaluator requires a separate model call.
 
+### FR04a — Evaluate numeric match-score accuracy
+
+For each returned candidate with a `relevanceScore` under the same job case, compare the returned
+`weightedTotalScore` (0–100) with the reference score. Calculate per-job MAE and RMSE and macro
+averages across applicable jobs. Report labeled, compared, and unjudged returned candidate counts.
+Unlabeled candidates are excluded and must not be treated as zero. A job with no comparable
+candidates is not applicable. Derive `matchingLabel` from the returned score using BR04b. A score-focused Spring AI
+evaluator receives job context, candidate evidence, returned score, reference score, and derived
+label, then returns a bounded discrepancy flag. Its free-form feedback is private and is neither
+persisted nor reported.
+
 ### FR05 — Report results and failures
 
 Provide per-case and aggregate results for each requested evaluation. Identify metric names and
-cutoffs, the retrieval relevance threshold, applicable case counts, not-applicable cases, and
+cutoffs, the fixed relevant categories, applicable case counts, not-applicable cases, and
 failed cases with safe failure categories. A failed stage must not be included as a zero-valued
 success in an aggregate. Write both the configured JSON report and a privacy-safe HTML report with
 the same report data. Store the HTML file beside the JSON file, using the same filename stem and
@@ -170,7 +198,7 @@ normal application startup or matching.
 - **NFR02 — Metric correctness:** Recall and NDCG follow the definitions and label semantics in
   this specification. Undefined metrics are explicitly not applicable.
 - **NFR03 — Reproducibility:** Results identify the dataset revision, evaluation mode, metric
-  cutoffs, relevance threshold, evaluator identity, and model identifiers when available. Do not
+  cutoffs, fixed relevant categories, evaluator identity, and model identifiers when available. Do not
   imply deterministic LLM results when the provider does not guarantee them.
 - **NFR04 — Failure isolation:** Evaluation is opt-in; its external dependencies and failures do
   not affect production behavior.
@@ -193,14 +221,14 @@ normal application startup or matching.
 
 ### AC02 — Retrieval quality is measured at 20
 
-- **Given** a valid case with one or more candidates scored at least 60
+- **Given** a valid case with one or more candidates labeled `good match` or `strong match`
 - **When** retrieval evaluation completes
 - **Then** Recall@20 is the fraction of those candidates found in the retrieved set, capped at 20
 - **And** the result includes relevant and retrieved counts.
 
 ### AC03 — Empty relevant set has no fabricated recall
 
-- **Given** a valid case with no candidate score at least 60
+- **Given** a valid case with no candidates labeled `good match` or `strong match`
 - **When** retrieval evaluation completes
 - **Then** Recall@20 is marked not applicable and is excluded from the aggregate mean.
 
@@ -219,6 +247,15 @@ normal application startup or matching.
 - **Then** each explanation is evaluated by the configured Spring AI `Evaluator` against its
   matching position and candidate evidence
 - **And** evaluator results are reported separately from Recall@20 and NDCG@5.
+
+### AC05a — Numeric scores and categories are evaluated against golden values
+
+- **Given** a returned candidate with a golden `relevanceScore` for the same job
+- **When** score evaluation completes
+- **Then** absolute and squared errors contribute to per-job MAE/RMSE and aggregate macro means
+- **And** returned candidates without a same-job label are counted as unjudged and excluded
+- **And** `matchingLabel` uses the four inclusive ranges specified by BR04b
+- **And** evaluator discrepancy outcomes are summarized separately from numeric metrics.
 
 ### AC06 — Evaluator failures do not masquerade as poor explanations
 
@@ -261,12 +298,14 @@ normal application startup or matching.
 - A case is missing a required field, repeats a job/candidate identifier, or contains an invalid
   relevance score: mark validation failure; do not resolve ambiguous labels arbitrarily.
 - Retrieval service is unavailable: mark retrieval failed, not as a successful empty result.
-- No candidates meet the retrieval relevance threshold: mark Recall@20 not applicable.
+- No candidates have a relevant category (`good match` or `strong match`): mark Recall@20 not applicable.
 - Ranking fails, returns malformed/duplicate candidate order, or cannot be matched to judged labels:
   mark ranking failed or not applicable according to the documented case, and do not report a
   fabricated NDCG score.
 - Explanation generation or Spring AI evaluation fails: mark the affected explanation evaluation
   failed; do not treat the failure as a low evaluator score.
+- A returned score is missing, non-finite, or outside 0–100: fail numeric score comparison for the
+  affected case without clamping. Score-evaluator failure does not invalidate computed MAE/RMSE.
 - Some cases or stages fail while others succeed: preserve all outcomes, calculate aggregates
   from successful applicable results only, and mark the run as partial when the design provides
   run-level status.
@@ -280,7 +319,8 @@ normal application startup or matching.
   production matching components where practical, while evaluation remains isolated from production
   data and side effects.
 - The supplied `relevanceScore` values are human-assigned labels. Scores from 0 to 100 are ordered
-  grades; 60 is the established retrieval relevance threshold. The design must select and document
+  grades; retrieval relevance is derived from `matchingLabel` categories `good match` and
+  `strong match`. The design must select and document
   a mathematically safe gain for NDCG over this scale.
 - The current JSON's `email` field is an identifier used to associate expected candidates with
   retrieved/ranked candidates. It must not be emitted in logs or evaluation reports. A future

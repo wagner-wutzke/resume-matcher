@@ -85,8 +85,7 @@ public final class EvaluationHarness {
         retrieval =
             runRetrieval(properties, productionQdrantCollection, goldenSet, candidatesByEmail);
       } catch (RuntimeException exception) {
-        retrieval =
-            failedRetrieval(goldenSet, properties.relevanceThreshold(), failureCategory(exception));
+        retrieval = failedRetrieval(goldenSet, failureCategory(exception));
         if (hasCleanupFailure(exception)) {
           runFailureCategory = "CLEANUP_FAILED";
         }
@@ -98,7 +97,12 @@ public final class EvaluationHarness {
       Map<String, List<Candidate>> rankingPools =
           rankingPools(properties.mode(), goldenSet, candidatesByEmail, retrieval);
       ranking =
-          new RankingEvaluationRunner(ranker, aggregator, weightsResolver, properties.rankingK())
+          new RankingEvaluationRunner(
+                  ranker,
+                  aggregator,
+                  weightsResolver,
+                  properties.rankingK(),
+                  runsExplanations(properties.mode()) ? evaluator : null)
               .evaluate(goldenSet, candidatesByEmail, rankingPools);
     }
 
@@ -117,7 +121,9 @@ public final class EvaluationHarness {
             endedAt,
             properties,
             chatModelId,
-            runsExplanations(properties.mode()) ? "spring-ai-RelevancyEvaluator" : null,
+            runsRanking(properties.mode()) || runsExplanations(properties.mode())
+                ? "spring-ai-Evaluator(score-discrepancy)+RelevancyEvaluator"
+                : null,
             new EvaluationMatchingConfiguration(
                 matchingProperties.getChunkSize(),
                 matchingProperties.getPoolCap(),
@@ -156,8 +162,7 @@ public final class EvaluationHarness {
         evaluationVectorStore,
         new QdrantCandidateSemanticRetriever(evaluationVectorStore, evaluationMatchingProperties),
         documentBuilder,
-        properties.retrievalK(),
-        properties.relevanceThreshold());
+        properties.retrievalK());
   }
 
   private static Map<String, List<Candidate>> rankingPools(
@@ -181,7 +186,10 @@ public final class EvaluationHarness {
         if (retrievalCase != null && retrievalCase.status() == EvaluationStageStatus.COMPLETED) {
           eligibleEmails.addAll(retrievalCase.retrievedCandidateEmails());
         }
-        eligibleEmails.retainAll(judgedEmails);
+        eligibleEmails.retainAll(
+            candidatesByEmail.keySet().stream()
+                .map(Candidate::normalizeEmail)
+                .collect(java.util.stream.Collectors.toSet()));
       } else {
         eligibleEmails.addAll(judgedEmails);
       }
@@ -197,13 +205,15 @@ public final class EvaluationHarness {
   }
 
   private static RetrievalEvaluationResult failedRetrieval(
-      List<GoldenJobCase> goldenSet, int threshold, String failureCategory) {
+      List<GoldenJobCase> goldenSet, String failureCategory) {
     List<RetrievalCaseResult> failures = new ArrayList<>();
     for (GoldenJobCase jobCase : goldenSet) {
       int relevant =
           (int)
               jobCase.expectedCandidates().stream()
-                  .filter(candidate -> candidate.relevanceScore() >= threshold)
+                  .filter(
+                      candidate ->
+                          EvaluationMetricCalculator.isRelevant(candidate.relevanceScore()))
                   .count();
       failures.add(
           new RetrievalCaseResult(

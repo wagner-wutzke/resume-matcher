@@ -5,4 +5,5 @@ public record EvaluationCaseReport(
     EvaluationRunStatus status,
     EvaluationStageReport retrieval,
     EvaluationStageReport ranking,
+    EvaluationStageReport matchScore,
     EvaluationStageReport explanation) {}

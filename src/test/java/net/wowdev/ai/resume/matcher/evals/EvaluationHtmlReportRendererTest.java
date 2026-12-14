@@ -20,15 +20,19 @@ class EvaluationHtmlReportRendererTest {
             "<h2>Recall@20</h2>",
             "<h2>NDCG@5</h2>",
             "<h2>Generated Explanation Evaluation</h2>",
+            "Match Score Accuracy — MAE",
+            "Match Score Accuracy — RMSE",
             "<h3>Case status</h3>",
             "<h3>Case results</h3>",
             "NO_CANDIDATES",
             "count=2",
             "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;",
             "<table>",
+            "tbody td {",
+            "font-family: ui-monospace",
             "background: #f3f6fb")
         .doesNotContain("<script", "alert('x')", "http://", "https://");
-    assertThat(html.split("<section>")).hasSize(5);
+    assertThat(html.split("<section>")).hasSize(8);
   }
 
   private static EvaluationReport reportWithUnsafeJobId(String jobId) {
@@ -46,7 +50,6 @@ class EvaluationHtmlReportRendererTest {
         EvaluationMode.ALL,
         20,
         5,
-        60,
         "chat-model",
         "relevancy-evaluator",
         new EvaluationMatchingConfiguration(10, 20, 10),
@@ -60,12 +63,16 @@ class EvaluationHtmlReportRendererTest {
         new EvaluationMetricSummary(1.0, 1, 0, 0),
         new EvaluationMetricSummary(1.0, 1, 0, 0),
         new EvaluationMetricSummary(1.0, 1, 0, 0),
+        new EvaluationMetricSummary(0.0, 1, 0, 0),
+        new EvaluationMetricSummary(0.0, 1, 0, 0),
+        new EvaluationMetricSummary(1.0, 1, 0, 0),
         List.of(
             new EvaluationCaseReport(
                 jobId,
                 EvaluationRunStatus.COMPLETED,
                 completedStage,
                 notApplicableStage,
+                completedStage,
                 completedStage)));
   }
 }

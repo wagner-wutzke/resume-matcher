@@ -29,6 +29,8 @@ public final class EvaluationReportFactory {
           reportRanking(metadata.properties().mode(), rankingByJob.get(jobCase.jobId()));
       EvaluationStageReport explanationReport =
           reportExplanation(metadata.properties().mode(), explanationByJob.get(jobCase.jobId()));
+      EvaluationStageReport scoreReport =
+          reportScore(metadata.properties().mode(), rankingByJob.get(jobCase.jobId()));
       boolean failed =
           isSelected(metadata.properties().mode(), "retrieval")
                   && retrievalReport.status() == EvaluationStageStatus.FAILED
@@ -42,6 +44,7 @@ public final class EvaluationReportFactory {
               failed ? EvaluationRunStatus.FAILED : EvaluationRunStatus.COMPLETED,
               retrievalReport,
               rankingReport,
+              scoreReport,
               explanationReport));
     }
 
@@ -68,7 +71,6 @@ public final class EvaluationReportFactory {
         metadata.properties().mode(),
         metadata.properties().retrievalK(),
         metadata.properties().rankingK(),
-        metadata.properties().relevanceThreshold(),
         metadata.chatModelId(),
         metadata.evaluatorId(),
         metadata.matchingConfiguration(),
@@ -81,8 +83,93 @@ public final class EvaluationReportFactory {
         runFailureCategory,
         metricSummary(retrieval, metadata.properties().mode()),
         metricSummary(ranking, metadata.properties().mode()),
+        scoreMetricSummary(ranking, metadata.properties().mode(), true),
+        scoreMetricSummary(ranking, metadata.properties().mode(), false),
+        scoreEvaluatorSummary(ranking, metadata.properties().mode()),
         metricSummary(explanation, metadata.properties().mode()),
         reports);
+  }
+
+  private static EvaluationMetricSummary scoreEvaluatorSummary(
+      RankingEvaluationResult result, EvaluationMode mode) {
+    if ((!isSelected(mode, "ranking") && !isSelected(mode, "explanation")) || result == null) {
+      return new EvaluationMetricSummary(null, 0, 0, 0);
+    }
+    int passed = result.cases().stream().mapToInt(RankingCaseResult::scoreEvaluatorPassed).sum();
+    int flagged = result.cases().stream().mapToInt(RankingCaseResult::scoreEvaluatorFlagged).sum();
+    int failed = result.cases().stream().mapToInt(RankingCaseResult::scoreEvaluatorFailed).sum();
+    int included = passed + flagged;
+    int notApplicable =
+        (int) result.cases().stream().filter(item -> item.rankedCandidates().isEmpty()).count();
+    return new EvaluationMetricSummary(
+        included == 0 ? null : (double) passed / included, included, failed, notApplicable);
+  }
+
+  private static EvaluationStageReport reportScore(EvaluationMode mode, RankingCaseResult result) {
+    if (!isSelected(mode, "ranking") && !isSelected(mode, "explanation")) {
+      return notSelected();
+    }
+    if (result == null) {
+      return missingResult();
+    }
+    EvaluationMetricValue metric = result.meanAbsoluteError();
+    Map<String, Integer> counts = new HashMap<>();
+    counts.put("judgedCandidates", result.rankedJudgedCandidates());
+    counts.put("unjudgedCandidates", result.unjudgedCandidates());
+    counts.put("evaluatorPassed", result.scoreEvaluatorPassed());
+    counts.put("evaluatorFlagged", result.scoreEvaluatorFlagged());
+    counts.put("evaluatorFailed", result.scoreEvaluatorFailed());
+    if (result.rootMeanSquaredError().isApplicable()) {
+      counts.put("rmseHundredths", (int) Math.round(result.rootMeanSquaredError().value() * 100));
+    }
+    result.matchingLabelCounts().forEach((label, count) -> counts.put(safeLabelKey(label), count));
+    return new EvaluationStageReport(
+        result.status(),
+        roundedScorePoints(metric.value()),
+        metricReason(metric),
+        result.failureCategory(),
+        counts);
+  }
+
+  private static String safeLabelKey(String label) {
+    return switch (label) {
+      case "no match" -> "noMatch";
+      case "low match" -> "lowMatch";
+      case "good match" -> "goodMatch";
+      case "strong match" -> "strongMatch";
+      default -> "otherLabel";
+    };
+  }
+
+  private static EvaluationMetricSummary scoreMetricSummary(
+      RankingEvaluationResult result, EvaluationMode mode, boolean mae) {
+    if ((!isSelected(mode, "ranking") && !isSelected(mode, "explanation")) || result == null) {
+      return new EvaluationMetricSummary(null, 0, 0, 0);
+    }
+    EvaluationMetricAggregate aggregate =
+        mae ? result.meanAbsoluteError() : result.rootMeanSquaredError();
+    List<EvaluationStageStatus> statuses =
+        result.cases().stream().map(RankingCaseResult::status).toList();
+    int notApplicable =
+        (int)
+            result.cases().stream()
+                .filter(
+                    item ->
+                        !(mae ? item.meanAbsoluteError() : item.rootMeanSquaredError())
+                            .isApplicable())
+                .count();
+    return new EvaluationMetricSummary(
+        roundedScorePoints(aggregate.mean()),
+        aggregate.observationsIncluded(),
+        (int) statuses.stream().filter(status -> status == EvaluationStageStatus.FAILED).count(),
+        notApplicable);
+  }
+
+  private static Double roundedScorePoints(Double value) {
+    if (value == null) {
+      return null;
+    }
+    return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).doubleValue();
   }
 
   private static EvaluationStageReport reportRetrieval(
@@ -229,6 +316,8 @@ public final class EvaluationReportFactory {
       EvaluationMode mode, EvaluationCaseReport report) {
     return (!isSelected(mode, "retrieval") || report.retrieval().score() == null)
         && (!isSelected(mode, "ranking") || report.ranking().score() == null)
+        && (!isSelected(mode, "ranking") && !isSelected(mode, "explanation")
+            || report.matchScore().score() == null)
         && (!isSelected(mode, "explanation") || report.explanation().score() == null);
   }
 

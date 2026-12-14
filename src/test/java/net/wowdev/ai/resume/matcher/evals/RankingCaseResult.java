@@ -11,9 +11,16 @@ public record RankingCaseResult(
     int rankedJudgedCandidates,
     int unjudgedCandidates,
     String failureCategory,
-    List<RankedCandidate> rankedCandidates) {
+    List<RankedCandidate> rankedCandidates,
+    EvaluationMetricValue meanAbsoluteError,
+    EvaluationMetricValue rootMeanSquaredError,
+    int scoreEvaluatorPassed,
+    int scoreEvaluatorFlagged,
+    int scoreEvaluatorFailed,
+    java.util.Map<String, Integer> matchingLabelCounts) {
 
   public RankingCaseResult {
     rankedCandidates = List.copyOf(rankedCandidates);
+    matchingLabelCounts = java.util.Map.copyOf(matchingLabelCounts);
   }
 }

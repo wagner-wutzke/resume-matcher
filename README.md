@@ -159,11 +159,17 @@ engineering review; they do not make or replace a hiring decision.
 The harness can run three stages independently or together:
 
 1. **Semantic retrieval** checks whether candidates judged relevant appear in the retrieved pool.
-   Its primary metric is Recall@K, using a configurable relevance threshold.
+   Its primary metric is Recall@K, counting the `good match` and `strong match` categories as
+   relevant.
 2. **Ranking** checks whether candidates are ordered in line with graded recruiter relevance labels.
    Its metric is nDCG@K, calculated over the candidates in the ranking pool.
 3. **Explanation relevance** checks model-generated match explanations with Spring AI's
    `RelevancyEvaluator`. It reports the proportion of evaluated explanations that pass.
+4. **Match-score accuracy** compares each returned weighted score with the same job/candidate
+   `relevanceScore` using MAE and RMSE in 0–100 score points. Unlabeled returned candidates are
+   counted and excluded. The derived `matchingLabel` bands are 0–50 `no match`, 51–70 `low match`,
+   71–85 `good match`, and 86–100 `strong match`. A Spring evaluator separately flags score
+   discrepancies for review; its judgment is diagnostic and does not change the numeric metrics.
 
 Per-case results include stage status and applicable metrics. Aggregate metrics are macro-averages
 over cases where the metric applies; cases without usable labels or results are reported as not
@@ -176,7 +182,9 @@ points toward retrieval, candidate representation, or query quality as areas to 
 indicates whether the ranking places stronger recruiter-labeled candidates nearer the top; a low
 value can motivate review of the ranking prompt, criteria, weights, or candidate data. Explanation
 pass rate gives a signal about whether explanations address the supplied match context. Failures and
-not-applicable cases should be read alongside the aggregate values, since an aggregate alone can
+not-applicable cases should be read alongside the aggregate values. MAE/RMSE indicate the average
+distance between returned and reference scores; lower values indicate closer numeric agreement.
+The evaluator flag rate is a separate LLM judgment and can vary. An aggregate alone can
 hide individual job cases or stage outages.
 
 These metrics describe behavior on the current labeled examples and configured model, not general
@@ -202,7 +210,7 @@ mvn -Pevaluation verify
 The profile defaults to `evaluation.mode=all`; it can be set to `retrieval`, `ranking`, or
 `explanation` to run one stage. Key settings include `evaluation.dataset`,
 `evaluation.candidate-fixtures`, `evaluation.retrieval-k` (default 20),
-`evaluation.ranking-k` (default 5), `evaluation.relevance-threshold` (default 60),
+`evaluation.ranking-k` (default 5),
 `evaluation.qdrant-collection` (default `candidate-matching-evaluation`), and
 `evaluation.report` (default `target/evaluation/evaluation-report.json`). The HTML report is
 written alongside the JSON report. The run requires the configured model and Qdrant services and

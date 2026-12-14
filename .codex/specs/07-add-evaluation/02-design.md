@@ -72,14 +72,12 @@ Evaluation settings use a dedicated `evaluation.*` namespace and do not override
 | `evaluation.mode`                | `all`                                       | `retrieval`, `ranking`, `explanation`, or `all`       |
 | `evaluation.retrieval-k`         | `20`                                        | Retrieval cutoff                                      |
 | `evaluation.ranking-k`           | `5`                                         | NDCG cutoff                                           |
-| `evaluation.relevance-threshold` | `60`                                        | Minimum score considered relevant for retrieval       |
 | `evaluation.report`              | `target/evaluation/evaluation-report.json`  | JSON report output path; HTML is derived beside it    |
 | `evaluation.qdrant-collection`   | `candidate-matching-evaluation`             | Dedicated temporary evaluation collection             |
 
-Mode, cutoffs, threshold, both report destinations, and resource names are validated before
+Mode, cutoffs, both report destinations, and resource names are validated before
 dependencies are called.
-Cutoffs and threshold are positive integers; the threshold must remain within the golden score
-range 0–100. The evaluation collection name must not equal the production collection name. The
+Cutoffs are positive integers. The evaluation collection name must not equal the production collection name. The
 configured JSON report location and its derived HTML sibling must be writable before the run begins
 where this can be checked without creating or truncating either report. Derive the HTML path by
 replacing the JSON path's final extension with `.html`, preserving its parent directory and
@@ -187,11 +185,10 @@ golden identifier is a preflight validation failure.
 4. For retrieval or all mode, create the dedicated evaluation Qdrant collection, index the fixture
    corpus, and invoke the production semantic retriever for each job description. Map vector
    metadata to fixture join keys internally and cap unique results at 20.
-5. For ranking, explanation, or all mode, resolve the judged candidates from the evaluation
-   fixture corpus and send them through the production ranker and aggregator. Ranking-only mode
-   uses this fixed judged pool. In all mode, rank only candidates returned by evaluation retrieval
-   that also have human labels. Do not rank retrieval misses or treat unjudged candidates as
-   non-relevant.
+5. For ranking, explanation, or all mode, resolve candidates from the evaluation fixture corpus
+   and send them through the production ranker and aggregator. Ranking-only mode uses the judged
+   pool. In all mode, rank retrieved candidates that resolve to fixtures, including unjudged
+   candidates. Do not rank retrieval misses or treat unjudged candidates as non-relevant.
 6. Calculate Recall@20 and NDCG@5 from identifier matches and human labels. For each generated
    candidate explanation, construct a Spring AI `EvaluationRequest` for `RelevancyEvaluator`:
    position description as `userText`, the explanation as `responseContent`, and one supporting
@@ -199,22 +196,32 @@ golden identifier is a preflight validation failure.
    experience, and certifications. Omit candidate ID, email, and full name from evaluator context.
    The evaluator checks whether the explanation is in line with the position and candidate evidence.
    Its boolean pass and score are recorded separately from the human-label metrics.
-7. Continue independent cases after a case-level failure where the shared service remains usable.
+7. For every ranked result with a same-job golden label, compare the returned `weightedTotalScore`
+   with `relevanceScore` (both 0–100). Derive `matchingLabel` from the returned score as 0–50 `no match`, 51–70 `low
+   match`, 71–85 `good match`, 86–100 `strong match`. Compute per-job MAE/RMSE, then macro-average
+   per-job values across applicable cases. Count unjudged returned candidates and exclude them.
+   Use a score-focused Spring `Evaluator` with job description, candidate evidence, returned score,
+   reference score, and category; accept only native binary pass/score values. Store counts of
+   pass/flag/failure, but discard evaluator feedback. Evaluator failure does not invalidate numeric
+   metrics.
+9. Continue independent cases after a case-level failure where the shared service remains usable.
    Record success, not-applicable, or a bounded failure category for every stage. Calculate
    aggregates only from successful applicable results.
-8. Write the report and clean up the isolated Qdrant collection in `finally` cleanup. Cleanup
+10. Write the report and clean up the isolated Qdrant collection in `finally` cleanup. Cleanup
    failure changes the run status to failed and is represented by a sanitized category.
 
 Retrieval-only mode does not call the ranker or evaluator. Ranking-only mode does not call Qdrant.
 Explanation mode runs ranking to obtain explanations but does not calculate retrieval Recall@20.
-For `all` mode, ranking metrics are explicitly conditional on candidates retrieved from the
-evaluation collection. A successful empty retrieval has Recall@20 of zero when its denominator is
-non-zero and ranking/explanation are not applicable; a retrieval error is a failure.
+For `all` mode, ranking and score metrics are conditional on candidates retrieved from the
+evaluation collection and resolved to fixtures. Unjudged results may be ranked and reported as
+coverage, but are excluded from NDCG and numeric score comparison. A successful empty retrieval has
+Recall@20 of zero when its denominator is non-zero and ranking/explanation/score accuracy are not
+applicable; a retrieval error is a failure.
 
 ## 5. Metric and Evaluator Definitions
 
-- **Recall@20:** relevant retrieved candidates divided by all candidates with score at least the
-  configured threshold (default 60) in that job's golden labels. Use unique candidate identifiers
+- **Recall@20:** relevant retrieved candidates divided by all candidates whose derived
+  `matchingLabel` is `good match` or `strong match` in that job's golden labels. Use unique candidate identifiers
   and cap retrieval results at 20. A zero denominator is not applicable.
 - **NDCG@5:** for one-based rank `i`, gain is `2^(relevanceScore / 100) - 1` and discounted gain
   is `gain / log2(i + 1)`. DCG uses returned candidates that have human labels, up to five. Ideal
@@ -231,6 +238,19 @@ non-zero and ranking/explanation are not applicable; a retrieval error is a fail
   failed-quality score. The explanation pass rate is the mean of successful candidate-level pass
   values, with successful and failed evaluation counts reported. Evaluator feedback is not
   included in reports.
+- **Score evaluator:** uses the configured Spring `Evaluator` separately for each labeled ranked
+  candidate with the job description, candidate evidence, returned score, golden reference score,
+  and returned-score `matchingLabel` as context. Native pass means no discrepancy flagged; native
+  fail means review flag. Free-form feedback is discarded. Evaluator errors are counted separately
+  and do not fail ranking or alter MAE/RMSE. In `explanation`/`all` modes this is an additional
+  model evaluation call using the configured evaluator model.
+- **Numeric score accuracy:** calculate absolute error `abs(returned-reference)` and squared error
+  for each labeled returned candidate. Per-job MAE is the mean absolute error; per-job RMSE is the
+  square root of mean squared error. Aggregate each metric as a macro mean over jobs with at least
+  one comparable result. These values are in 0–100 score points and are not precision. Scores are
+  validated, not clamped. Unjudged candidates are counted and excluded. A job with no comparable
+  returned candidates is not applicable. The score evaluator flags discrepancies using its native
+  pass/fail result; its free-form response is discarded and its failures are reported separately.
 - **Aggregate:** macro-average per-case Recall@20 and NDCG@5 across successful applicable cases.
   Explanation pass rate averages successful candidate-level outcomes. Include each denominator and
   failed/not-applicable counts. Do not combine these measures into a single score.
@@ -240,7 +260,8 @@ non-zero and ranking/explanation are not applicable; a retrieval error is a fail
 Write the JSON report to `evaluation.report` and an HTML report beside it with the same filename
 stem and `.html` extension. Render both from the same `EvaluationReport` data so the HTML presents
 the same metadata, settings, aggregate values, per-case outcomes, and final status as the JSON.
-Report numeric metric values are rounded to four decimal places in the range 0–1. Represent
+Report retrieval/ranking/explanation metrics are rounded to four decimal places in the range 0–1;
+MAE/RMSE are rounded to two decimal score points in the range 0–100. Represent
 not-applicable values as JSON `null` with a reason and as a clearly labeled not-applicable value in
 HTML. Per-case results use only `jobId`, counts, numeric scores, stage statuses, and sanitized
 failure categories; candidate-level evaluator outcomes are summarized by counts, never keyed by
@@ -258,7 +279,7 @@ identity, position content, evidence, prompts, explanations, model/evaluator res
 credentials. A JSON-only privacy assertion does not verify the HTML report.
 
 Include dataset revision/checksum, run ID, UTC start/end time, mode, retrieval/ranking cutoffs,
-relevance threshold, model identifiers when available, evaluator identity, matching configuration,
+fixed relevant categories, model identifiers when available, evaluator identity, matching configuration,
 fixture coverage counts, and whether integrations were live or deterministic adapters. Do not
 include job descriptions, candidate emails, candidate IDs, fixture data, candidate evidence,
 explanations, prompts, raw model/evaluator responses, exception messages, vector values, or
@@ -304,9 +325,9 @@ status counts these case outcomes; a run-level cleanup failure overrides the agg
 | Requirement     | Design verification                                                                                                                                                               |
 |-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | FR01, AC01      | `GoldenSetLoaderTest`, `CandidateFixtureLoaderTest`, and `EvaluationHarnessTest` cover structure, joins, and rejection before vector-store invocation. |
-| FR02, AC02–AC03 | `EvaluationMetricCalculatorTest` and `RetrievalEvaluationRunnerTest` cover threshold 60, Recall@20, empty relevant sets, and macro aggregation. |
+| FR02, AC02–AC03 | `EvaluationMetricCalculatorTest` and `RetrievalEvaluationRunnerTest` cover fixed relevant categories, Recall@20, empty relevant sets, and macro aggregation. |
 | FR03, AC04      | `EvaluationMetricCalculatorTest`, `RankingEvaluationRunnerTest`, and `EvaluationHarnessTest` cover graded gain, cutoff, judged candidates, conditional pools, and empty retrieval. |
-| FR04, AC05–AC06 | `ExplanationEvaluationRunnerTest` covers evaluator request construction, outcome aggregation, and unusable or failed evaluator responses. |
+| FR04, FR04a, AC05–AC06 | Explanation and score-evaluation tests cover evaluator request construction, numeric metrics, outcome aggregation, and unusable or failed evaluator responses. |
 | FR05, AC07      | `EvaluationReportWriterTest` and `EvaluationHarnessTest` cover matching JSON/HTML data, sibling paths, HTML escaping/styling, privacy assertions against both formats, statuses, and report failures. |
 | FR06, AC08      | `CandidateMatchingEvaluationIT`, the `evaluation` Failsafe profile, and `EvaluationVectorStoreManagerTest` cover opt-in execution and collection isolation. |
 | BR06, AC09      | The golden-set schema example in `01-requirements.md` documents the requested future-data shape. |

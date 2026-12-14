@@ -52,13 +52,14 @@ class EvaluationReportWriterTest {
             "<h2>General information</h2>",
             "<h2>Recall@20</h2>",
             "<h2>NDCG@5</h2>",
+            "Match Score Accuracy — MAE",
+            "Match Score Accuracy — RMSE",
             "<h2>Generated Explanation Evaluation</h2>",
             "<h3>Case status</h3>",
             "<h3>Case results</h3>",
             "Run ID",
             "run-123",
             "sha256:benchmark",
-            "Relevance threshold",
             "0.8543",
             "0.9",
             "1.0",
@@ -80,7 +81,7 @@ class EvaluationReportWriterTest {
             "PRIVATE_PROMPT",
             "PRIVATE_MODEL_RESPONSE",
             "OPENAI_KEY_SECRET");
-    assertThat(html.split("<section>")).hasSize(5);
+    assertThat(html.split("<section>")).hasSize(8);
     try (var reportFiles = Files.list(output.getParent())) {
       assertThat(reportFiles).hasSize(2);
     }
@@ -107,7 +108,6 @@ class EvaluationReportWriterTest {
             report.mode(),
             report.retrievalK(),
             report.rankingK(),
-            report.relevanceThreshold(),
             report.chatModelId(),
             report.evaluatorId(),
             report.matchingConfiguration(),
@@ -120,12 +120,16 @@ class EvaluationReportWriterTest {
             null,
             report.recallAt20(),
             report.ndcgAt5(),
+            report.matchScoreMae(),
+            report.matchScoreRmse(),
+            report.scoreEvaluatorPassRate(),
             report.explanationPassRate(),
             List.of(
                 new EvaluationCaseReport(
                     "JD-1",
                     EvaluationRunStatus.FAILED,
                     failedStage(),
+                    notSelected(),
                     notSelected(),
                     notSelected())));
 
@@ -335,12 +339,24 @@ class EvaluationReportWriterTest {
             1,
             0,
             status == EvaluationStageStatus.FAILED ? "RANKING_FAILED" : null,
-            List.of(ranked));
+            List.of(ranked),
+            status == EvaluationStageStatus.COMPLETED
+                ? EvaluationMetricValue.applicable(0.0)
+                : EvaluationMetricValue.notApplicable("RANKING_FAILED"),
+            status == EvaluationStageStatus.COMPLETED
+                ? EvaluationMetricValue.applicable(0.0)
+                : EvaluationMetricValue.notApplicable("RANKING_FAILED"),
+            0,
+            0,
+            0,
+            Map.of("strong match", 1));
     return new RankingEvaluationResult(
         List.of(ranking),
         new EvaluationMetricAggregate(
             status == EvaluationStageStatus.COMPLETED ? 0.9 : null,
-            status == EvaluationStageStatus.COMPLETED ? 1 : 0));
+            status == EvaluationStageStatus.COMPLETED ? 1 : 0),
+        new EvaluationMetricAggregate(0.0, 1),
+        new EvaluationMetricAggregate(0.0, 1));
   }
 
   private static ExplanationEvaluationResult explanationResult(EvaluationStageStatus status) {

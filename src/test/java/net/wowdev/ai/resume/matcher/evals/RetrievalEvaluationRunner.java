@@ -22,19 +22,16 @@ public final class RetrievalEvaluationRunner {
   private final CandidateSemanticRetriever semanticRetriever;
   private final CandidateEmbeddingDocumentBuilder documentBuilder;
   private final int retrievalK;
-  private final int relevanceThreshold;
 
   public RetrievalEvaluationRunner(
       VectorStore evaluationVectorStore,
       CandidateSemanticRetriever semanticRetriever,
       CandidateEmbeddingDocumentBuilder documentBuilder,
-      int retrievalK,
-      int relevanceThreshold) {
+      int retrievalK) {
     this.evaluationVectorStore = evaluationVectorStore;
     this.semanticRetriever = semanticRetriever;
     this.documentBuilder = documentBuilder;
     this.retrievalK = retrievalK;
-    this.relevanceThreshold = relevanceThreshold;
   }
 
   public RetrievalEvaluationResult evaluate(
@@ -58,7 +55,7 @@ public final class RetrievalEvaluationRunner {
   private RetrievalCaseResult evaluateCase(GoldenJobCase jobCase) {
     Map<String, Integer> labels = normalizedLabels(jobCase);
     int relevantCount =
-        (int) labels.values().stream().filter(score -> score >= relevanceThreshold).count();
+        (int) labels.values().stream().filter(EvaluationMetricCalculator::isRelevant).count();
     try {
       Set<String> retrieved = semanticRetriever.retrieveCandidateEmails(jobCase.jobDescription());
       if (retrieved == null) {
@@ -71,12 +68,12 @@ public final class RetrievalEvaluationRunner {
           retrieved.stream().map(Candidate::normalizeEmail).collect(Collectors.toSet());
       long hits =
           labels.entrySet().stream()
-              .filter(entry -> entry.getValue() >= relevanceThreshold)
+              .filter(entry -> EvaluationMetricCalculator.isRelevant(entry.getValue()))
               .filter(entry -> normalizedRetrieved.contains(entry.getKey()))
               .count();
       EvaluationMetricValue recall =
           EvaluationMetricCalculator.recallAtK(
-              List.copyOf(normalizedRetrieved), labels, relevanceThreshold, retrievalK);
+              List.copyOf(normalizedRetrieved), labels, retrievalK);
       return new RetrievalCaseResult(
           jobCase.jobId(),
           EvaluationStageStatus.COMPLETED,

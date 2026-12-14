@@ -95,11 +95,11 @@ public final class ExplanationEvaluationRunner {
     }
     return new EvaluationRequest(
         jobCase.jobDescription(),
-        List.of(new Document(candidateEvidence(candidate))),
+        List.of(new Document(candidateEvidenceForEvaluation(candidate))),
         ranked.explanation());
   }
 
-  private static String candidateEvidence(Candidate candidate) {
+  static String candidateEvidenceForEvaluation(Candidate candidate) {
     StringBuilder evidence = new StringBuilder();
     append(evidence, "position", candidate.position());
     append(evidence, "skills", candidate.skills());

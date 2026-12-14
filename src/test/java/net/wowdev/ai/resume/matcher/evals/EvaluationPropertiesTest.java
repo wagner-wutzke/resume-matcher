@@ -23,7 +23,6 @@ class EvaluationPropertiesTest {
     assertThat(properties.mode()).isEqualTo(EvaluationMode.ALL);
     assertThat(properties.retrievalK()).isEqualTo(20);
     assertThat(properties.rankingK()).isEqualTo(5);
-    assertThat(properties.relevanceThreshold()).isEqualTo(60);
     assertThat(properties.report()).isEqualTo(EvaluationProperties.DEFAULT_REPORT);
     assertThat(properties.qdrantCollection()).isNotEqualTo("candidate-resumes");
   }
@@ -38,7 +37,6 @@ class EvaluationPropertiesTest {
                 "evaluation.mode", "explanation",
                 "evaluation.retrieval-k", "8",
                 "evaluation.ranking-k", "3",
-                "evaluation.relevance-threshold", "70",
                 "evaluation.report", "target/custom-report.json",
                 "evaluation.qdrant-collection", "evaluation-test"),
             "candidate-resumes");
@@ -48,7 +46,6 @@ class EvaluationPropertiesTest {
     assertThat(properties.mode()).isEqualTo(EvaluationMode.EXPLANATION);
     assertThat(properties.retrievalK()).isEqualTo(8);
     assertThat(properties.rankingK()).isEqualTo(3);
-    assertThat(properties.relevanceThreshold()).isEqualTo(70);
     assertThat(properties.report()).isEqualTo("target/custom-report.json");
     assertThat(properties.htmlReportPath()).isEqualTo(Path.of("target/custom-report.html"));
     assertThat(properties.qdrantCollection()).isEqualTo("evaluation-test");
@@ -69,7 +66,6 @@ class EvaluationPropertiesTest {
     assertInvalid(Map.of("evaluation.mode", "production"), "evaluation.mode");
     assertInvalid(Map.of("evaluation.retrieval-k", "0"), "positive integer");
     assertInvalid(Map.of("evaluation.ranking-k", "abc"), "positive integer");
-    assertInvalid(Map.of("evaluation.relevance-threshold", "101"), "between 1 and 100");
   }
 
   @Test

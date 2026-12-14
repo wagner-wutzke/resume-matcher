@@ -14,16 +14,12 @@ public final class EvaluationMetricCalculator {
   private EvaluationMetricCalculator() {}
 
   public static EvaluationMetricValue recallAtK(
-      List<String> retrievedIds,
-      Map<String, Integer> relevanceById,
-      int relevanceThreshold,
-      int k) {
+      List<String> retrievedIds, Map<String, Integer> relevanceById, int k) {
     requirePositive(k, "k");
-    requireThreshold(relevanceThreshold);
     requireScoreRange(relevanceById);
     Set<String> relevantIds =
         relevanceById.entrySet().stream()
-            .filter(entry -> entry.getValue() >= relevanceThreshold)
+            .filter(entry -> isRelevant(entry.getValue()))
             .map(Map.Entry::getKey)
             .collect(Collectors.toSet());
     if (relevantIds.isEmpty()) {
@@ -33,6 +29,11 @@ public final class EvaluationMetricCalculator {
     Set<String> uniqueRetrieved = uniqueNonEmptyIds(retrievedIds);
     long hits = uniqueRetrieved.stream().limit(k).filter(relevantIds::contains).count();
     return EvaluationMetricValue.applicable((double) hits / relevantIds.size());
+  }
+
+  public static boolean isRelevant(int relevanceScore) {
+    return "good match".equals(matchingLabel(relevanceScore))
+        || "strong match".equals(matchingLabel(relevanceScore));
   }
 
   public static EvaluationMetricValue ndcgAtK(
@@ -81,6 +82,68 @@ public final class EvaluationMetricCalculator {
     }
     double mean = applicable.stream().mapToDouble(Double::doubleValue).average().orElseThrow();
     return new EvaluationMetricAggregate(mean, applicable.size());
+  }
+
+  public static EvaluationMetricValue meanAbsoluteError(
+      List<Double> predicted, List<Integer> actual) {
+    validateScorePairs(predicted, actual);
+    if (predicted.isEmpty()) {
+      return EvaluationMetricValue.notApplicable("NO_JUDGED_SCORES");
+    }
+    double total = 0.0;
+    for (int index = 0; index < predicted.size(); index++) {
+      total += Math.abs(predicted.get(index) - actual.get(index));
+    }
+    return EvaluationMetricValue.applicable(total / predicted.size());
+  }
+
+  public static EvaluationMetricValue rootMeanSquaredError(
+      List<Double> predicted, List<Integer> actual) {
+    validateScorePairs(predicted, actual);
+    if (predicted.isEmpty()) {
+      return EvaluationMetricValue.notApplicable("NO_JUDGED_SCORES");
+    }
+    double meanSquaredError = 0.0;
+    for (int index = 0; index < predicted.size(); index++) {
+      double error = predicted.get(index) - actual.get(index);
+      meanSquaredError += error * error;
+    }
+    return EvaluationMetricValue.applicable(Math.sqrt(meanSquaredError / predicted.size()));
+  }
+
+  public static String matchingLabel(int score) {
+    if (score < 0 || score > 100) {
+      throw new IllegalArgumentException("matching score must be between 0 and 100");
+    }
+    if (score <= 50) {
+      return "no match";
+    }
+    if (score <= 70) {
+      return "low match";
+    }
+    if (score <= 85) {
+      return "good match";
+    }
+    return "strong match";
+  }
+
+  private static void validateScorePairs(List<Double> predicted, List<Integer> actual) {
+    if (predicted == null || actual == null || predicted.size() != actual.size()) {
+      throw new IllegalArgumentException("predicted and reference scores must have equal size");
+    }
+    for (int index = 0; index < predicted.size(); index++) {
+      Double score = predicted.get(index);
+      Integer reference = actual.get(index);
+      if (score == null
+          || !Double.isFinite(score)
+          || score < 0
+          || score > 100
+          || reference == null
+          || reference < 0
+          || reference > 100) {
+        throw new IllegalArgumentException("scores must be finite values between 0 and 100");
+      }
+    }
   }
 
   private static double discountedGain(List<Integer> grades) {
@@ -144,12 +207,6 @@ public final class EvaluationMetricCalculator {
   private static void requirePositive(int value, String name) {
     if (value <= 0) {
       throw new IllegalArgumentException(name + " must be positive");
-    }
-  }
-
-  private static void requireThreshold(int relevanceThreshold) {
-    if (relevanceThreshold < 0 || relevanceThreshold > 100) {
-      throw new IllegalArgumentException("relevance threshold must be between 0 and 100");
     }
   }
 }

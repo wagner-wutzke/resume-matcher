@@ -3,10 +3,8 @@ package net.wowdev.ai.resume.matcher.evals;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -23,18 +21,22 @@ import net.wowdev.ai.resume.matcher.matching.RubricWeightsResolver;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.JobOffer;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.evaluation.EvaluationRequest;
+import org.springframework.ai.evaluation.EvaluationResponse;
+import org.springframework.ai.evaluation.Evaluator;
 
 class RankingEvaluationRunnerTest {
 
   private static final Candidate HIGH = candidate("candidate-high", "high@example.test");
   private static final Candidate LOW = candidate("candidate-low", "low@example.test");
+  private static final Candidate UNJUDGED = candidate("candidate-unjudged", "unknown@example.test");
   private final CandidateMatchRanker ranker = mock(CandidateMatchRanker.class);
   private final CandidateMatchAggregator aggregator =
       new CandidateMatchAggregator(
           new net.wowdev.ai.resume.matcher.matching.CandidateMatchingProperties("5", "20", "10"));
   private final RubricWeightsResolver weightsResolver = new RubricWeightsResolver();
   private final RankingEvaluationRunner runner =
-      new RankingEvaluationRunner(ranker, aggregator, weightsResolver, 5);
+      new RankingEvaluationRunner(ranker, aggregator, weightsResolver, 5, null);
 
   @Test
   void shouldRankFixedJudgedPoolAndCalculateNdcg() {
@@ -92,14 +94,40 @@ class RankingEvaluationRunnerTest {
   }
 
   @Test
-  void shouldRejectUnjudgedCandidateInRankingPoolBeforeModelCall() {
-    Candidate unjudged = candidate("candidate-unjudged", "unknown@example.test");
+  void shouldExcludeUnjudgedCandidateFromNumericComparison() {
+    when(ranker.rankChunks(any(JobOffer.class), eq(List.of(HIGH, UNJUDGED)), any()))
+        .thenReturn(List.of(List.of(ranking(HIGH, 100), ranking(UNJUDGED, 50))));
 
-    assertThatThrownBy(() -> runner.evaluateCase(jobCase(), List.of(HIGH, unjudged)))
-        .isInstanceOf(EvaluationDataValidationException.class)
-        .hasMessageContaining("without a human relevance label");
+    RankingCaseResult result = runner.evaluateCase(jobCase(), List.of(HIGH, UNJUDGED));
 
-    verify(ranker, never()).rankChunks(any(), anyList(), any());
+    assertThat(result.rankedCandidates()).hasSize(2);
+    assertThat(result.rankedJudgedCandidates()).isEqualTo(1);
+    assertThat(result.unjudgedCandidates()).isEqualTo(1);
+    assertThat(result.meanAbsoluteError().value()).isEqualTo(0.0);
+  }
+
+  @Test
+  void shouldCalculateScoreErrorsAndPassScoreContextToEvaluator() {
+    Evaluator evaluator = mock(Evaluator.class);
+    when(evaluator.evaluate(any()))
+        .thenReturn(new EvaluationResponse(false, 0.0f, "PRIVATE_FEEDBACK", Map.of()));
+    RankingEvaluationRunner scoreRunner =
+        new RankingEvaluationRunner(ranker, aggregator, weightsResolver, 5, evaluator);
+    when(ranker.rankChunks(any(JobOffer.class), eq(List.of(HIGH, LOW)), any()))
+        .thenReturn(List.of(List.of(ranking(HIGH, 80), ranking(LOW, 50))));
+
+    RankingCaseResult result = scoreRunner.evaluateCase(jobCase(), List.of(HIGH, LOW));
+
+    assertThat(result.meanAbsoluteError().value()).isEqualTo(25.0);
+    assertThat(result.rootMeanSquaredError().value())
+        .isCloseTo(25.4951, org.assertj.core.data.Offset.offset(0.0001));
+    assertThat(result.scoreEvaluatorFlagged()).isEqualTo(2);
+    org.mockito.ArgumentCaptor<EvaluationRequest> request =
+        org.mockito.ArgumentCaptor.forClass(EvaluationRequest.class);
+    verify(evaluator, org.mockito.Mockito.times(2)).evaluate(request.capture());
+    assertThat(request.getAllValues().getFirst().getDataList().getFirst().getText())
+        .contains(
+            "Returned weighted match score: 80.0", "Reference relevance score: 100", "good match");
   }
 
   @Test

@@ -12,7 +12,6 @@ public record EvaluationProperties(
     EvaluationMode mode,
     int retrievalK,
     int rankingK,
-    int relevanceThreshold,
     String report,
     String qdrantCollection) {
 
@@ -32,10 +31,6 @@ public record EvaluationProperties(
     EvaluationMode mode = parseMode(values.getOrDefault("evaluation.mode", "all"));
     int retrievalK = positiveInteger(values, "evaluation.retrieval-k", 20);
     int rankingK = positiveInteger(values, "evaluation.ranking-k", 5);
-    int relevanceThreshold = positiveInteger(values, "evaluation.relevance-threshold", 60);
-    if (relevanceThreshold > 100) {
-      throw invalid("evaluation.relevance-threshold must be between 1 and 100");
-    }
     String report =
         writableReport(
             nonBlank(
@@ -48,7 +43,7 @@ public record EvaluationProperties(
       throw invalid("evaluation.qdrant-collection must differ from the production collection");
     }
     return new EvaluationProperties(
-        dataset, fixtures, mode, retrievalK, rankingK, relevanceThreshold, report, collection);
+        dataset, fixtures, mode, retrievalK, rankingK, report, collection);
   }
 
   public static EvaluationProperties fromSystemProperties(String productionQdrantCollection) {

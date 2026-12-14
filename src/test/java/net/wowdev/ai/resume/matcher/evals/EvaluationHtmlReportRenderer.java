@@ -96,11 +96,16 @@ final class EvaluationHtmlReportRenderer {
           }
           td:first-child {
             color: #42536a;
-            font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+            font-weight: 400;
+          }
+          tbody td {
+            color: #1f2d42;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
                 "Liberation Mono", monospace;
+            font-size: 0.82rem;
+            line-height: 1.5;
           }
           td:last-child {
-            color: #1f2d42;
             white-space: pre-wrap;
           }
           tbody tr:nth-child(even) {
@@ -175,6 +180,24 @@ final class EvaluationHtmlReportRenderer {
     appendMetricSection("Recall@20", report.recallAt20(), report, Stage.RETRIEVAL, html);
     appendMetricSection("NDCG@5", report.ndcgAt5(), report, Stage.RANKING, html);
     appendMetricSection(
+        "Match Score Accuracy — MAE (score points)",
+        report.matchScoreMae(),
+        report,
+        Stage.MATCH_SCORE,
+        html);
+    appendMetricSection(
+        "Match Score Accuracy — RMSE (score points)",
+        report.matchScoreRmse(),
+        report,
+        Stage.MATCH_SCORE,
+        html);
+    appendMetricSection(
+        "Score Evaluator Diagnostic Pass Rate",
+        report.scoreEvaluatorPassRate(),
+        report,
+        Stage.MATCH_SCORE,
+        html);
+    appendMetricSection(
         "Generated Explanation Evaluation",
         report.explanationPassRate(),
         report,
@@ -193,7 +216,6 @@ final class EvaluationHtmlReportRenderer {
     appendRow(html, "Mode", report.mode());
     appendRow(html, "Retrieval cutoff", report.retrievalK());
     appendRow(html, "Ranking cutoff", report.rankingK());
-    appendRow(html, "Relevance threshold", report.relevanceThreshold());
     appendRow(html, "Chat model", report.chatModelId());
     appendRow(html, "Evaluator", report.evaluatorId());
     appendRow(html, "Integration mode", report.integrationMode());
@@ -312,6 +334,12 @@ final class EvaluationHtmlReportRenderer {
       @Override
       EvaluationStageReport get(EvaluationCaseReport evaluationCase) {
         return evaluationCase.explanation();
+      }
+    },
+    MATCH_SCORE {
+      @Override
+      EvaluationStageReport get(EvaluationCaseReport evaluationCase) {
+        return evaluationCase.matchScore();
       }
     };
 
