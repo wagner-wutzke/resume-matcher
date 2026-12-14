@@ -111,6 +111,22 @@ class ExplanationEvaluationRunnerTest {
   }
 
   @Test
+  void shouldMatchRankingResultsByJobId() {
+    when(evaluator.evaluate(any())).thenReturn(response(true, 1.0f));
+
+    ExplanationEvaluationResult result =
+        runner.evaluate(
+            List.of(new GoldenJobCase("JD-1", "Backend position", List.of())),
+            List.of(
+                rankingResult("JD-2", List.of(rankedCandidate("Other job."))),
+                rankingResult("JD-1", List.of(rankedCandidate("Matching job.")))));
+
+    assertThat(result.cases()).hasSize(1);
+    assertThat(result.cases().getFirst().status()).isEqualTo(EvaluationStageStatus.COMPLETED);
+    verify(evaluator).evaluate(any());
+  }
+
+  @Test
   void shouldFailExplanationEvaluationWhenExplanationIsBlank() {
     ExplanationEvaluationResult result =
         runner.evaluate(List.of(jobCase()), List.of(rankingResult(List.of(rankedCandidate(" ")))));
@@ -125,8 +141,12 @@ class ExplanationEvaluationRunnerTest {
   }
 
   private static RankingCaseResult rankingResult(List<RankedCandidate> candidates) {
+    return rankingResult("JD-1", candidates);
+  }
+
+  private static RankingCaseResult rankingResult(String jobId, List<RankedCandidate> candidates) {
     return new RankingCaseResult(
-        "JD-1",
+        jobId,
         EvaluationStageStatus.COMPLETED,
         EvaluationMetricValue.applicable(1.0),
         candidates.size(),

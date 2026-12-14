@@ -78,39 +78,12 @@ public final class EvaluationHarness {
         candidateFixtureLoader.load(new ByteArrayInputStream(fixtureBytes));
     candidateFixtureLoader.validateCoverage(goldenSet, candidatesByEmail);
 
-    RetrievalEvaluationResult retrieval = null;
-    String runFailureCategory = null;
-    if (runsRetrieval(properties.mode())) {
-      try {
-        retrieval =
-            runRetrieval(properties, productionQdrantCollection, goldenSet, candidatesByEmail);
-      } catch (RuntimeException exception) {
-        retrieval = failedRetrieval(goldenSet, failureCategory(exception));
-        if (hasCleanupFailure(exception)) {
-          runFailureCategory = "CLEANUP_FAILED";
-        }
-      }
-    }
-
-    RankingEvaluationResult ranking = null;
-    if (runsRanking(properties.mode()) || properties.mode() == EvaluationMode.EXPLANATION) {
-      Map<String, List<Candidate>> rankingPools =
-          rankingPools(properties.mode(), goldenSet, candidatesByEmail, retrieval);
-      ranking =
-          new RankingEvaluationRunner(
-                  ranker,
-                  aggregator,
-                  weightsResolver,
-                  properties.rankingK(),
-                  runsExplanations(properties.mode()) ? evaluator : null)
-              .evaluate(goldenSet, candidatesByEmail, rankingPools);
-    }
-
-    ExplanationEvaluationResult explanations = null;
-    if (runsExplanations(properties.mode())) {
-      explanations =
-          new ExplanationEvaluationRunner(evaluator).evaluate(goldenSet, ranking.cases());
-    }
+    RetrievalRun retrievalRun =
+        evaluateRetrieval(properties, productionQdrantCollection, goldenSet, candidatesByEmail);
+    RankingEvaluationResult ranking =
+        evaluateRanking(properties, goldenSet, candidatesByEmail, retrievalRun.result());
+    ExplanationEvaluationResult explanations =
+        evaluateExplanations(properties.mode(), goldenSet, ranking);
 
     Instant endedAt = Instant.now();
     EvaluationRunMetadata metadata =
@@ -131,9 +104,60 @@ public final class EvaluationHarness {
             integrationMode);
     EvaluationReport report =
         reportFactory.create(
-            metadata, goldenSet, retrieval, ranking, explanations, runFailureCategory);
+            metadata,
+            goldenSet,
+            retrievalRun.result(),
+            ranking,
+            explanations,
+            retrievalRun.failureCategory());
     reportWriter.write(report, Path.of(properties.report()));
     return report;
+  }
+
+  private RetrievalRun evaluateRetrieval(
+      EvaluationProperties properties,
+      String productionQdrantCollection,
+      List<GoldenJobCase> goldenSet,
+      Map<String, Candidate> candidatesByEmail) {
+    if (!runsRetrieval(properties.mode())) {
+      return new RetrievalRun(null, null);
+    }
+    try {
+      return new RetrievalRun(
+          runRetrieval(properties, productionQdrantCollection, goldenSet, candidatesByEmail), null);
+    } catch (RuntimeException exception) {
+      return new RetrievalRun(
+          failedRetrieval(goldenSet, failureCategory(exception)),
+          hasCleanupFailure(exception) ? "CLEANUP_FAILED" : null);
+    }
+  }
+
+  private RankingEvaluationResult evaluateRanking(
+      EvaluationProperties properties,
+      List<GoldenJobCase> goldenSet,
+      Map<String, Candidate> candidatesByEmail,
+      RetrievalEvaluationResult retrieval) {
+    if (!runsRanking(properties.mode()) && properties.mode() != EvaluationMode.EXPLANATION) {
+      return null;
+    }
+    return new RankingEvaluationRunner(
+            ranker,
+            aggregator,
+            weightsResolver,
+            properties.rankingK(),
+            runsExplanations(properties.mode()) ? evaluator : null)
+        .evaluate(
+            goldenSet,
+            candidatesByEmail,
+            rankingPools(properties, goldenSet, candidatesByEmail, retrieval));
+  }
+
+  private ExplanationEvaluationResult evaluateExplanations(
+      EvaluationMode mode, List<GoldenJobCase> goldenSet, RankingEvaluationResult ranking) {
+    if (!runsExplanations(mode)) {
+      return null;
+    }
+    return new ExplanationEvaluationRunner(evaluator).evaluate(goldenSet, ranking.cases());
   }
 
   private RetrievalEvaluationResult runRetrieval(
@@ -166,43 +190,65 @@ public final class EvaluationHarness {
   }
 
   private static Map<String, List<Candidate>> rankingPools(
-      EvaluationMode mode,
+      EvaluationProperties properties,
       List<GoldenJobCase> goldenSet,
       Map<String, Candidate> candidatesByEmail,
       RetrievalEvaluationResult retrieval) {
-    Map<String, RetrievalCaseResult> retrievalByJob = new HashMap<>();
-    if (retrieval != null) {
-      retrieval.cases().forEach(result -> retrievalByJob.put(result.jobId(), result));
-    }
+    Map<String, RetrievalCaseResult> retrievalByJob = indexRetrieval(retrieval);
+    Set<String> availableEmails = normalizedEmails(candidatesByEmail);
     Map<String, List<Candidate>> pools = new HashMap<>();
     for (GoldenJobCase jobCase : goldenSet) {
-      Set<String> judgedEmails = new HashSet<>();
-      jobCase
-          .expectedCandidates()
-          .forEach(candidate -> judgedEmails.add(Candidate.normalizeEmail(candidate.email())));
-      Set<String> eligibleEmails = new HashSet<>();
-      if (mode == EvaluationMode.ALL) {
-        RetrievalCaseResult retrievalCase = retrievalByJob.get(jobCase.jobId());
-        if (retrievalCase != null && retrievalCase.status() == EvaluationStageStatus.COMPLETED) {
-          eligibleEmails.addAll(retrievalCase.retrievedCandidateEmails());
-        }
-        eligibleEmails.retainAll(
-            candidatesByEmail.keySet().stream()
-                .map(Candidate::normalizeEmail)
-                .collect(java.util.stream.Collectors.toSet()));
-      } else {
-        eligibleEmails.addAll(judgedEmails);
-      }
-      List<Candidate> pool =
-          eligibleEmails.stream()
-              .map(candidatesByEmail::get)
-              .filter(candidate -> candidate != null)
-              .sorted(java.util.Comparator.comparing(Candidate::email))
-              .toList();
-      pools.put(jobCase.jobId(), pool);
+      Set<String> eligible = eligibleEmails(properties.mode(), jobCase, retrievalByJob);
+      eligible.retainAll(availableEmails);
+      pools.put(jobCase.jobId(), candidates(eligible, candidatesByEmail));
     }
     return Map.copyOf(pools);
   }
+
+  private static Set<String> eligibleEmails(
+      EvaluationMode mode, GoldenJobCase jobCase, Map<String, RetrievalCaseResult> retrievalByJob) {
+    if (mode != EvaluationMode.ALL) {
+      return jobCase.expectedCandidates().stream()
+          .map(candidate -> Candidate.normalizeEmail(candidate.email()))
+          .collect(java.util.stream.Collectors.toSet());
+    }
+    RetrievalCaseResult result = retrievalByJob.get(jobCase.jobId());
+    if (result == null || result.status() != EvaluationStageStatus.COMPLETED) {
+      return new HashSet<>();
+    }
+    return new HashSet<>(result.retrievedCandidateEmails());
+  }
+
+  private static Set<String> normalizedEmails(Map<String, Candidate> candidatesByEmail) {
+    return candidatesByEmail.keySet().stream()
+        .map(Candidate::normalizeEmail)
+        .collect(java.util.stream.Collectors.toSet());
+  }
+
+  private static List<Candidate> candidates(
+      Set<String> emails, Map<String, Candidate> candidatesByEmail) {
+    return emails.stream()
+        .map(candidatesByEmail::get)
+        .filter(java.util.Objects::nonNull)
+        .sorted(java.util.Comparator.comparing(Candidate::email))
+        .toList();
+  }
+
+  private static Map<String, RetrievalCaseResult> indexRetrieval(RetrievalEvaluationResult result) {
+    if (result == null) {
+      return Map.of();
+    }
+    return index(result.cases(), RetrievalCaseResult::jobId);
+  }
+
+  private static <T> Map<String, T> index(
+      List<T> cases, java.util.function.Function<T, String> jobId) {
+    Map<String, T> indexed = new HashMap<>();
+    cases.forEach(item -> indexed.put(jobId.apply(item), item));
+    return indexed;
+  }
+
+  private record RetrievalRun(RetrievalEvaluationResult result, String failureCategory) {}
 
   private static RetrievalEvaluationResult failedRetrieval(
       List<GoldenJobCase> goldenSet, String failureCategory) {

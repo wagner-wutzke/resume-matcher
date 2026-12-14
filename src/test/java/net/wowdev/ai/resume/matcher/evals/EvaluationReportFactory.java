@@ -17,9 +17,12 @@ public final class EvaluationReportFactory {
       ExplanationEvaluationResult explanation,
       String runFailureCategory) {
     validateFailureCategory(runFailureCategory);
-    Map<String, RetrievalCaseResult> retrievalByJob = indexRetrieval(retrieval);
-    Map<String, RankingCaseResult> rankingByJob = indexRanking(ranking);
-    Map<String, ExplanationCaseResult> explanationByJob = indexExplanation(explanation);
+    Map<String, RetrievalCaseResult> retrievalByJob =
+        index(retrieval == null ? List.of() : retrieval.cases(), RetrievalCaseResult::jobId);
+    Map<String, RankingCaseResult> rankingByJob =
+        index(ranking == null ? List.of() : ranking.cases(), RankingCaseResult::jobId);
+    Map<String, ExplanationCaseResult> explanationByJob =
+        index(explanation == null ? List.of() : explanation.cases(), ExplanationCaseResult::jobId);
     List<EvaluationCaseReport> reports = new ArrayList<>();
 
     for (GoldenJobCase jobCase : goldenSet) {
@@ -32,12 +35,10 @@ public final class EvaluationReportFactory {
       EvaluationStageReport scoreReport =
           reportScore(metadata.properties().mode(), rankingByJob.get(jobCase.jobId()));
       boolean failed =
-          isSelected(metadata.properties().mode(), "retrieval")
-                  && retrievalReport.status() == EvaluationStageStatus.FAILED
-              || isSelected(metadata.properties().mode(), "ranking")
-                  && rankingReport.status() == EvaluationStageStatus.FAILED
-              || isSelected(metadata.properties().mode(), "explanation")
-                  && explanationReport.status() == EvaluationStageStatus.FAILED;
+          selectedReports(
+                  metadata.properties().mode(), retrievalReport, rankingReport, explanationReport)
+              .stream()
+              .anyMatch(report -> report.status() == EvaluationStageStatus.FAILED);
       reports.add(
           new EvaluationCaseReport(
               jobCase.jobId(),
@@ -245,58 +246,72 @@ public final class EvaluationReportFactory {
 
   private static EvaluationMetricSummary metricSummary(
       RetrievalEvaluationResult result, EvaluationMode mode) {
-    if (!isSelected(mode, "retrieval")) {
-      return new EvaluationMetricSummary(null, 0, 0, 0);
-    }
+    if (!isSelected(mode, "retrieval")) return emptySummary();
     return summary(
         result == null ? null : result.recallAt20(),
-        result == null
-            ? List.of()
-            : result.cases().stream().map(RetrievalCaseResult::status).toList(),
-        result == null
-            ? 0
-            : (int)
-                result.cases().stream()
-                    .filter(item -> item.status() != EvaluationStageStatus.FAILED)
-                    .filter(item -> !item.recallAt20().isApplicable())
-                    .count());
+        statuses(result == null ? List.of() : result.cases(), RetrievalCaseResult::status),
+        notApplicable(
+            result == null ? List.of() : result.cases(),
+            RetrievalCaseResult::status,
+            RetrievalCaseResult::recallAt20));
   }
 
   private static EvaluationMetricSummary metricSummary(
       RankingEvaluationResult result, EvaluationMode mode) {
-    if (!isSelected(mode, "ranking")) {
-      return new EvaluationMetricSummary(null, 0, 0, 0);
-    }
+    if (!isSelected(mode, "ranking")) return emptySummary();
     return summary(
         result == null ? null : result.ndcgAt5(),
-        result == null
-            ? List.of()
-            : result.cases().stream().map(RankingCaseResult::status).toList(),
-        result == null
-            ? 0
-            : (int)
-                result.cases().stream()
-                    .filter(item -> item.status() != EvaluationStageStatus.FAILED)
-                    .filter(item -> !item.ndcgAt5().isApplicable())
-                    .count());
+        statuses(result == null ? List.of() : result.cases(), RankingCaseResult::status),
+        notApplicable(
+            result == null ? List.of() : result.cases(),
+            RankingCaseResult::status,
+            RankingCaseResult::ndcgAt5));
   }
 
   private static EvaluationMetricSummary metricSummary(
       ExplanationEvaluationResult result, EvaluationMode mode) {
-    if (!isSelected(mode, "explanation")) {
-      return new EvaluationMetricSummary(null, 0, 0, 0);
-    }
+    if (!isSelected(mode, "explanation")) return emptySummary();
     return summary(
         result == null ? null : result.passRate(),
-        result == null
-            ? List.of()
-            : result.cases().stream().map(ExplanationCaseResult::status).toList(),
+        statuses(result == null ? List.of() : result.cases(), ExplanationCaseResult::status),
         result == null
             ? 0
             : (int)
                 result.cases().stream()
                     .filter(item -> item.status() == EvaluationStageStatus.NOT_APPLICABLE)
                     .count());
+  }
+
+  private static EvaluationMetricSummary emptySummary() {
+    return new EvaluationMetricSummary(null, 0, 0, 0);
+  }
+
+  private static <T> List<EvaluationStageStatus> statuses(
+      List<T> cases, java.util.function.Function<T, EvaluationStageStatus> status) {
+    return cases.stream().map(status).toList();
+  }
+
+  private static <T> int notApplicable(
+      List<T> cases,
+      java.util.function.Function<T, EvaluationStageStatus> status,
+      java.util.function.Function<T, EvaluationMetricValue> metric) {
+    return (int)
+        cases.stream()
+            .filter(item -> status.apply(item) != EvaluationStageStatus.FAILED)
+            .filter(item -> !metric.apply(item).isApplicable())
+            .count();
+  }
+
+  private static List<EvaluationStageReport> selectedReports(
+      EvaluationMode mode,
+      EvaluationStageReport retrieval,
+      EvaluationStageReport ranking,
+      EvaluationStageReport explanation) {
+    List<EvaluationStageReport> selected = new ArrayList<>();
+    if (isSelected(mode, "retrieval")) selected.add(retrieval);
+    if (isSelected(mode, "ranking")) selected.add(ranking);
+    if (isSelected(mode, "explanation")) selected.add(explanation);
+    return selected;
   }
 
   private static EvaluationMetricSummary summary(
@@ -346,28 +361,10 @@ public final class EvaluationReportFactory {
     }
   }
 
-  private static Map<String, RetrievalCaseResult> indexRetrieval(RetrievalEvaluationResult result) {
-    Map<String, RetrievalCaseResult> indexed = new HashMap<>();
-    if (result != null) {
-      result.cases().forEach(item -> indexed.put(item.jobId(), item));
-    }
-    return indexed;
-  }
-
-  private static Map<String, RankingCaseResult> indexRanking(RankingEvaluationResult result) {
-    Map<String, RankingCaseResult> indexed = new HashMap<>();
-    if (result != null) {
-      result.cases().forEach(item -> indexed.put(item.jobId(), item));
-    }
-    return indexed;
-  }
-
-  private static Map<String, ExplanationCaseResult> indexExplanation(
-      ExplanationEvaluationResult result) {
-    Map<String, ExplanationCaseResult> indexed = new HashMap<>();
-    if (result != null) {
-      result.cases().forEach(item -> indexed.put(item.jobId(), item));
-    }
+  private static <T> Map<String, T> index(
+      List<T> cases, java.util.function.Function<T, String> key) {
+    Map<String, T> indexed = new HashMap<>();
+    cases.forEach(item -> indexed.put(key.apply(item), item));
     return indexed;
   }
 }

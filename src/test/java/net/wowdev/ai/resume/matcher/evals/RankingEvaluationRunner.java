@@ -47,28 +47,15 @@ public final class RankingEvaluationRunner {
       Map<String, Candidate> candidatesByEmail,
       Map<String, List<Candidate>> rankingPoolsByJobId) {
     validateInputs(goldenSet, candidatesByEmail, rankingPoolsByJobId);
-    List<RankingCaseResult> results = new ArrayList<>();
-    List<EvaluationMetricValue> metrics = new ArrayList<>();
-    List<EvaluationMetricValue> maeMetrics = new ArrayList<>();
-    List<EvaluationMetricValue> rmseMetrics = new ArrayList<>();
-    for (GoldenJobCase jobCase : goldenSet) {
-      RankingCaseResult result = evaluateCase(jobCase, rankingPoolsByJobId.get(jobCase.jobId()));
-      results.add(result);
-      if (result.status() == EvaluationStageStatus.COMPLETED) {
-        metrics.add(result.ndcgAt5());
-        if (result.meanAbsoluteError().isApplicable()) {
-          maeMetrics.add(result.meanAbsoluteError());
-        }
-        if (result.rootMeanSquaredError().isApplicable()) {
-          rmseMetrics.add(result.rootMeanSquaredError());
-        }
-      }
-    }
+    List<RankingCaseResult> results =
+        goldenSet.stream()
+            .map(job -> evaluateCase(job, rankingPoolsByJobId.get(job.jobId())))
+            .toList();
     return new RankingEvaluationResult(
         results,
-        EvaluationMetricCalculator.macroAverage(metrics),
-        EvaluationMetricCalculator.macroAverage(maeMetrics),
-        EvaluationMetricCalculator.macroAverage(rmseMetrics));
+        aggregate(results, RankingCaseResult::ndcgAt5, false),
+        aggregate(results, RankingCaseResult::meanAbsoluteError, true),
+        aggregate(results, RankingCaseResult::rootMeanSquaredError, true));
   }
 
   public RankingCaseResult evaluateCase(GoldenJobCase jobCase, List<Candidate> rankingPool) {
@@ -98,46 +85,63 @@ public final class RankingEvaluationRunner {
       validateRankerOutput(rankingPool, chunks);
       List<RankedCandidate> ranked = aggregator.aggregate(rankingPool, chunks);
       validateAggregatedOutput(rankingPool, ranked);
-      List<String> rankedEmails =
-          ranked.stream()
-              .map(candidate -> Candidate.normalizeEmail(candidate.candidate().email()))
-              .toList();
-      EvaluationMetricValue ndcg =
-          EvaluationMetricCalculator.ndcgAtK(
-              rankedEmails,
-              labels,
-              poolEmails.stream()
-                  .map(Candidate::normalizeEmail)
-                  .filter(labels::containsKey)
-                  .collect(java.util.stream.Collectors.toSet()),
-              rankingK);
-      ScoreEvaluation scoreEvaluation = evaluateScores(jobCase, ranked, labels);
-      int rankedJudgedCount = (int) rankedEmails.stream().filter(labels::containsKey).count();
-      int unjudgedCount = rankedEmails.size() - rankedJudgedCount;
-      int scoreJudgedCount =
-          (int)
-              ranked.stream()
-                  .map(result -> Candidate.normalizeEmail(result.candidate().email()))
-                  .filter(labels::containsKey)
-                  .count();
-      return new RankingCaseResult(
-          jobCase.jobId(),
-          EvaluationStageStatus.COMPLETED,
-          ndcg,
-          poolIds.size(),
-          scoreJudgedCount,
-          unjudgedCount,
-          null,
-          ranked,
-          scoreEvaluation.mae(),
-          scoreEvaluation.rmse(),
-          scoreEvaluation.passed(),
-          scoreEvaluation.flagged(),
-          scoreEvaluation.failed(),
-          scoreEvaluation.labelCounts());
+      return completed(jobCase, rankingPool, poolIds, labels, ranked);
     } catch (RuntimeException exception) {
       return failed(jobCase.jobId(), poolIds.size());
     }
+  }
+
+  private RankingCaseResult completed(
+      GoldenJobCase jobCase,
+      List<Candidate> pool,
+      Set<String> poolIds,
+      Map<String, Integer> labels,
+      List<RankedCandidate> ranked) {
+    List<String> rankedEmails = ranked.stream().map(RankingEvaluationRunner::email).toList();
+    EvaluationMetricValue ndcg =
+        EvaluationMetricCalculator.ndcgAtK(
+            rankedEmails, labels, judgedPool(pool, labels), rankingK);
+    ScoreEvaluation scores = evaluateScores(jobCase, ranked, labels);
+    int judgedCount = (int) rankedEmails.stream().filter(labels::containsKey).count();
+    return new RankingCaseResult(
+        jobCase.jobId(),
+        EvaluationStageStatus.COMPLETED,
+        ndcg,
+        poolIds.size(),
+        judgedCount,
+        ranked.size() - judgedCount,
+        null,
+        ranked,
+        scores.mae(),
+        scores.rmse(),
+        scores.passed(),
+        scores.flagged(),
+        scores.failed(),
+        scores.labelCounts());
+  }
+
+  private static String email(RankedCandidate candidate) {
+    return Candidate.normalizeEmail(candidate.candidate().email());
+  }
+
+  private static Set<String> judgedPool(List<Candidate> pool, Map<String, Integer> labels) {
+    return pool.stream()
+        .map(Candidate::email)
+        .map(Candidate::normalizeEmail)
+        .filter(labels::containsKey)
+        .collect(java.util.stream.Collectors.toSet());
+  }
+
+  private static EvaluationMetricAggregate aggregate(
+      List<RankingCaseResult> results,
+      java.util.function.Function<RankingCaseResult, EvaluationMetricValue> metric,
+      boolean applicableOnly) {
+    return EvaluationMetricCalculator.macroAverage(
+        results.stream()
+            .filter(result -> result.status() == EvaluationStageStatus.COMPLETED)
+            .map(metric)
+            .filter(value -> !applicableOnly || value.isApplicable())
+            .toList());
   }
 
   private ScoreEvaluation evaluateScores(

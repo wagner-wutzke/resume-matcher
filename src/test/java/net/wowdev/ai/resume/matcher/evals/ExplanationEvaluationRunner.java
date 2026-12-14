@@ -1,7 +1,9 @@
 package net.wowdev.ai.resume.matcher.evals;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.wowdev.ai.resume.matcher.matching.RankedCandidate;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.CandidateExperience;
@@ -21,16 +23,13 @@ public final class ExplanationEvaluationRunner {
 
   public ExplanationEvaluationResult evaluate(
       List<GoldenJobCase> goldenSet, List<RankingCaseResult> rankingResults) {
+    Map<String, RankingCaseResult> rankingByJob = new HashMap<>();
+    rankingResults.forEach(result -> rankingByJob.put(result.jobId(), result));
     List<ExplanationCaseResult> results = new ArrayList<>();
     int totalPassed = 0;
     int totalEvaluated = 0;
     for (GoldenJobCase jobCase : goldenSet) {
-      RankingCaseResult ranking =
-          rankingResults.stream()
-              .filter(result -> result.jobId().equals(jobCase.jobId()))
-              .findFirst()
-              .orElse(null);
-      ExplanationCaseResult result = evaluateCase(jobCase, ranking);
+      ExplanationCaseResult result = evaluateCase(jobCase, rankingByJob.get(jobCase.jobId()));
       results.add(result);
       totalPassed += result.passed();
       totalEvaluated += result.explanationsEvaluated();
