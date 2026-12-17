@@ -21,9 +21,6 @@ import net.wowdev.ai.resume.matcher.matching.RubricWeightsResolver;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.JobOffer;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.evaluation.EvaluationRequest;
-import org.springframework.ai.evaluation.EvaluationResponse;
-import org.springframework.ai.evaluation.Evaluator;
 
 class RankingEvaluationRunnerTest {
 
@@ -36,7 +33,7 @@ class RankingEvaluationRunnerTest {
           new net.wowdev.ai.resume.matcher.matching.CandidateMatchingProperties("5", "20", "10"));
   private final RubricWeightsResolver weightsResolver = new RubricWeightsResolver();
   private final RankingEvaluationRunner runner =
-      new RankingEvaluationRunner(ranker, aggregator, weightsResolver, 5, null);
+      new RankingEvaluationRunner(ranker, aggregator, weightsResolver, 5);
 
   @Test
   void shouldRankFixedJudgedPoolAndCalculateNdcg() {
@@ -94,7 +91,7 @@ class RankingEvaluationRunnerTest {
   }
 
   @Test
-  void shouldExcludeUnjudgedCandidateFromNumericComparison() {
+  void shouldIncludeUnjudgedCandidateInDescriptiveScoreBands() {
     when(ranker.rankChunks(any(JobOffer.class), eq(List.of(HIGH, UNJUDGED)), any()))
         .thenReturn(List.of(List.of(ranking(HIGH, 100), ranking(UNJUDGED, 50))));
 
@@ -103,31 +100,19 @@ class RankingEvaluationRunnerTest {
     assertThat(result.rankedCandidates()).hasSize(2);
     assertThat(result.rankedJudgedCandidates()).isEqualTo(1);
     assertThat(result.unjudgedCandidates()).isEqualTo(1);
-    assertThat(result.meanAbsoluteError().value()).isEqualTo(0.0);
+    assertThat(result.matchingLabelCounts()).containsEntry("strong match", 1);
   }
 
   @Test
-  void shouldCalculateScoreErrorsAndPassScoreContextToEvaluator() {
-    Evaluator evaluator = mock(Evaluator.class);
-    when(evaluator.evaluate(any()))
-        .thenReturn(new EvaluationResponse(false, 0.0f, "PRIVATE_FEEDBACK", Map.of()));
-    RankingEvaluationRunner scoreRunner =
-        new RankingEvaluationRunner(ranker, aggregator, weightsResolver, 5, evaluator);
+  void shouldReportReturnedScoreBandsAsDescriptiveCounts() {
     when(ranker.rankChunks(any(JobOffer.class), eq(List.of(HIGH, LOW)), any()))
         .thenReturn(List.of(List.of(ranking(HIGH, 80), ranking(LOW, 50))));
 
-    RankingCaseResult result = scoreRunner.evaluateCase(jobCase(), List.of(HIGH, LOW));
+    RankingCaseResult result = runner.evaluateCase(jobCase(), List.of(HIGH, LOW));
 
-    assertThat(result.meanAbsoluteError().value()).isEqualTo(25.0);
-    assertThat(result.rootMeanSquaredError().value())
-        .isCloseTo(25.4951, org.assertj.core.data.Offset.offset(0.0001));
-    assertThat(result.scoreEvaluatorFlagged()).isEqualTo(2);
-    org.mockito.ArgumentCaptor<EvaluationRequest> request =
-        org.mockito.ArgumentCaptor.forClass(EvaluationRequest.class);
-    verify(evaluator, org.mockito.Mockito.times(2)).evaluate(request.capture());
-    assertThat(request.getAllValues().getFirst().getDataList().getFirst().getText())
-        .contains(
-            "Returned weighted match score: 80.0", "Reference relevance score: 100", "good match");
+    assertThat(result.matchingLabelCounts())
+        .containsEntry("good match", 1)
+        .containsEntry("no match", 1);
   }
 
   @Test

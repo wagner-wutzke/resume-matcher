@@ -1,7 +1,8 @@
 # Task List: Match Candidates to an Open Position
 
 > The percentage field/cutoff tasks record the original implementation. Feature 08 later removed
-> that field and cutoff; weighted total now drives ordering, display, and badge color.
+> that field and cutoff; weighted total drives ordering, while its band label and color are shown
+> in the candidate list without the numeric score.
 
 - **Status:** [ ] Draft | [ ] Ready | [x] Active | [ ] Paused | [ ] Completed
 - **Target Agent:** @engineer
@@ -118,11 +119,9 @@
 - [x] **Task 6.2 — Return match percentages in the API:** Add `matchPercentage` to each API match item
   and update DTO mapping/serialization and controller tests. Keep the existing candidate summary and
   explanation fields and do not expose raw model output (**FR05, AC04, AC11**).
-- [x] **Task 6.3 — Display the match score in each result:** Render the candidate name and position
-  with a right-aligned badge formatted as `weightedTotalScore% match`, without a visible ordinal
-  rank or list-number marker. Use `matchPercentage` for the badge color thresholds and preserve
-  result order independently of that percentage. Open candidate details from the heading. Add UI
-  tests for score formatting, safe text rendering, navigation, and unchanged order (**FR06, AC04–AC05, AC11**).
+- [x] **Task 6.3 — Display the initial match score (superseded by Feature 08):** The initial badge
+  showed a percentage. Feature 08 replaces it with a weighted-score band label and color; see the
+  current presentation task in Phase 7.
 - [x] **Task 6.4 — Re-verify percentage and ranking boundaries:** Test that match percentages do not
   affect within-chunk ranking, normalized cross-chunk ordering, candidate-ID ties, final ranks, or
   display-limit selection. Re-run relevant backend/UI suites, coverage checks, and formatting; update
@@ -145,12 +144,12 @@
   the result region hidden after failures and keep the details panel expanded during loading and
   failures. Empty results use a centered red modal with no gear; failures are retried through
   **Find Matches** without a separate retry button. Add focused UI tests (**FR06, AC12, AC15**).
-- [ ] **Task 7.3 — Style and collapse individual matching results:** Render each match in a light-gray
-  rounded card; align its candidate link and score badge on one line; remove link underlining; omit
-  candidates below 60 and apply the green/yellow/orange score thresholds to the remaining results;
-  add an accessible collapse control for
-  the Matching Candidates content. Add UI checks for layout semantics, percentage boundaries,
-  color classes, and expanded/collapsed state (**FR06, AC13**).
+- [x] **Task 7.3 — Show match bands without numeric scores:** Render each match in a light-gray
+  rounded card; align its candidate link and band-label badge on one line; remove link underlining;
+  map 0–50 to no match/red, 51–70 to low match/orange, 71–85 to good match/yellow, and 86–100 to
+  strong match/green. Do not show the numeric score or percentage in the list. Add an accessible
+  collapse control for Matching Candidates. UI tests cover band boundaries, colors, score omission,
+  layout, and expanded/collapsed state (**FR06, AC13**).
 - [ ] **Task 7.4 — Style and align the Job Offer Details toggle:** Render the existing
   expand/collapse control as a button matching the Matching Candidates toggle; align both controls
   to the right edge of the panel and preserve the existing label and `aria-expanded` behavior. Add

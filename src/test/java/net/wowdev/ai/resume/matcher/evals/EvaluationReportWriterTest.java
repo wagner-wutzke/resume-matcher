@@ -44,6 +44,14 @@ class EvaluationReportWriterTest {
             "PRIVATE_PROMPT",
             "PRIVATE_MODEL_RESPONSE",
             "OPENAI_KEY_SECRET");
+    assertThat(json)
+        .doesNotContain(
+            "matchScoreMae",
+            "matchScoreRmse",
+            "scoreEvaluatorPassRate",
+            "evaluatorPassed",
+            "evaluatorFlagged",
+            "rmseHundredths");
     assertThat(html)
         .contains(
             "<style>",
@@ -52,8 +60,7 @@ class EvaluationReportWriterTest {
             "<h2>General information</h2>",
             "<h2>Recall@20</h2>",
             "<h2>NDCG@5</h2>",
-            "Match Score Accuracy — MAE",
-            "Match Score Accuracy — RMSE",
+            "Returned Score Bands (descriptive only)",
             "<h2>Generated Explanation Evaluation</h2>",
             "<h3>Case status</h3>",
             "<h3>Case results</h3>",
@@ -66,6 +73,8 @@ class EvaluationReportWriterTest {
             "JD-1",
             "JD-2",
             "relevantCandidatesRetrieved",
+            "Returned Score Bands (descriptive only)",
+            "Descriptive distribution only; not a rubric accuracy measure.",
             "background: #f3f6fb")
         .doesNotContain(
             "<script",
@@ -81,7 +90,10 @@ class EvaluationReportWriterTest {
             "PRIVATE_PROMPT",
             "PRIVATE_MODEL_RESPONSE",
             "OPENAI_KEY_SECRET");
-    assertThat(html.split("<section>")).hasSize(8);
+    assertThat(html)
+        .doesNotContain(
+            "Match Score Accuracy", "evaluatorFlagged", "MAE", "RMSE", "scoreEvaluatorPassRate");
+    assertThat(html.split("<section>")).hasSize(6);
     try (var reportFiles = Files.list(output.getParent())) {
       assertThat(reportFiles).hasSize(2);
     }
@@ -120,9 +132,6 @@ class EvaluationReportWriterTest {
             null,
             report.recallAt20(),
             report.ndcgAt5(),
-            report.matchScoreMae(),
-            report.matchScoreRmse(),
-            report.scoreEvaluatorPassRate(),
             report.explanationPassRate(),
             List.of(
                 new EvaluationCaseReport(
@@ -340,23 +349,12 @@ class EvaluationReportWriterTest {
             0,
             status == EvaluationStageStatus.FAILED ? "RANKING_FAILED" : null,
             List.of(ranked),
-            status == EvaluationStageStatus.COMPLETED
-                ? EvaluationMetricValue.applicable(0.0)
-                : EvaluationMetricValue.notApplicable("RANKING_FAILED"),
-            status == EvaluationStageStatus.COMPLETED
-                ? EvaluationMetricValue.applicable(0.0)
-                : EvaluationMetricValue.notApplicable("RANKING_FAILED"),
-            0,
-            0,
-            0,
             Map.of("strong match", 1));
     return new RankingEvaluationResult(
         List.of(ranking),
         new EvaluationMetricAggregate(
             status == EvaluationStageStatus.COMPLETED ? 0.9 : null,
-            status == EvaluationStageStatus.COMPLETED ? 1 : 0),
-        new EvaluationMetricAggregate(0.0, 1),
-        new EvaluationMetricAggregate(0.0, 1));
+            status == EvaluationStageStatus.COMPLETED ? 1 : 0));
   }
 
   private static ExplanationEvaluationResult explanationResult(EvaluationStageStatus status) {

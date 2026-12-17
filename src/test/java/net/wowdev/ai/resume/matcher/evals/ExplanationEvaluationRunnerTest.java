@@ -154,11 +154,6 @@ class ExplanationEvaluationRunnerTest {
         0,
         null,
         candidates,
-        EvaluationMetricValue.notApplicable("NOT_EVALUATED"),
-        EvaluationMetricValue.notApplicable("NOT_EVALUATED"),
-        0,
-        0,
-        0,
         Map.of());
   }
 

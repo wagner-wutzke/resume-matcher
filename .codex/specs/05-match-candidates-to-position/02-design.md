@@ -1,8 +1,8 @@
 # Technical Design: Match Candidates to an Open Position
 
 > **Current scoring contract:** Feature 08 supersedes the percentage estimate, cutoff, and badge
-> behavior described in this original design. The current implementation scores, orders, and colors
-> results using `weightedTotalScore` only.
+> behavior described in this original design. The current implementation scores and orders by
+> `weightedTotalScore`, then derives a band-only list badge and its color from that total.
 
 - **Status:** [ ] Draft | [x] Approved for Implementation
 - **Author/Agent:** @architect
@@ -223,25 +223,24 @@ Extend the Open Positions experience in `static/app.js` and `static/index.html`:
    that request is pending.
 4. On success, render results in their existing ordinal rank order without showing list-number
    markers. Each entry heading is a keyboard-accessible link-style button for the candidate name
-   and position, with a right-aligned score badge labeled `weightedTotalScore% match`; it opens
+   and position, with a right-aligned badge showing only the weighted-score band label; it opens
    that candidate's current match-details view.
    Keep the titled result region hidden before the request and during loading. Reveal it only after a
    successful response completes. Title the list **Matching Candidates**. Use the same 14px body
    typography and text color as the Job Description details field for result headings and
-   explanations. Render all values as text, not HTML. The displayed score is `weightedTotalScore`;
-   color the badge by `matchPercentage` using green, yellow, and orange backgrounds for `>=80`,
-   `>=70`, and `>=60`. `matchPercentage` remains display-only for ordering. Omit results below 60%
-   before assigning final contiguous ranks. If the resulting
+   explanations. Render all values as text, not HTML. Derive the badge label and background from
+   `weightedTotalScore` using Feature 08 bands: no match (0–50, red), low match (51–70, orange), good
+   match (71–85, yellow), and strong match (86–100, green). Do not show the numeric score or percent
+   in the list. Feature 08 supersedes this feature’s historical `matchPercentage` display and cutoff
+   rules. If the resulting
    `items` array is empty, keep the titled result region hidden and show “No matching candidates
    found.” centered in red in a dedicated modal. The modal contains no gear; configure a static
    backdrop and keyboard dismissal disabled, with a small X button as its only
    dismissal control. Do not show a retry button; the recruiter retries with **Find Matches**. Keep
    the titled result region hidden after a failed request.
-   Render each qualifying candidate as a separate light-gray rounded card. Align the un-underlined
-   candidate link at the left and a rounded weighted-total badge at the right of the same row. Use
-   `matchPercentage` to choose green, yellow, and orange badge backgrounds at `>=80`, `>=70`, and
-   `>=60`; do not display the separate `matchPercentage` value. Results below 60 are filtered out
-   before rendering.
+   Render each candidate as a separate light-gray rounded card. Align the un-underlined candidate
+   link at the left and a rounded band-label badge at the right of the same row. Do not display the
+   superseded `matchPercentage` value or apply its historical cutoff.
    Add an accessible Matching Candidates toggle that collapses/expands only the result content,
    leaving the title and toggle visible, and reflects its state with `aria-expanded` and
    `aria-controls`.

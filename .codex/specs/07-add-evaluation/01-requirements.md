@@ -6,10 +6,9 @@
 
 ## 1. Objective
 
-Provide repeatable evaluations of candidate retrieval, LLM candidate ranking, numeric match-score
-accuracy, and generated match explanations. Use the existing recruiter golden dataset as the initial
-source of reference relevance scores. Report each evaluation independently so retrieval misses,
-ranking quality, score accuracy, and explanation quality remain distinguishable.
+Provide repeatable evaluations of candidate retrieval, LLM candidate ranking, and generated match
+explanations. Use the existing recruiter golden dataset as the source of relevance labels. Do not
+claim numeric rubric accuracy until criterion-level human labels are available.
 
 ## 2. Context
 
@@ -25,9 +24,8 @@ be validated before metrics are calculated. A candidate identifier must not occu
 in a job case; duplicate or conflicting labels must fail validation rather than be resolved
 arbitrarily.
 
-The feature also evaluates explanations and score-to-label discrepancies returned by the matching
-flow using Spring AI's evaluation support. Evaluator output is diagnostic only; it must not replace
-numeric reference scores or be presented as ground truth.
+The feature evaluates explanations using Spring AI's evaluation support. Evaluator output is
+diagnostic only and must not replace human relevance labels.
 
 ## 3. Scope
 
@@ -36,14 +34,10 @@ numeric reference scores or be presented as ground truth.
 - Evaluate semantic candidate retrieval using Recall@20, reusing the existing evaluation where
   practical and correcting its metric or validation behavior where needed.
 - Evaluate the LLM's ordered candidate ranking using NDCG@5 and the golden-set relevance scores.
-- Evaluate returned numeric weighted match scores against the same job/candidate `relevanceScore`
-  with MAE and RMSE on the 0–100 scale.
-- Derive categorical `matchingLabel` values from existing numeric scores: 0–50 `no match`, 51–70
-  `low match`, 71–85 `good match`, and 86–100 `strong match`.
+- Report returned weighted-score bands as descriptive distributions only. Do not calculate score
+  error against recruiter overall relevance labels.
 - Evaluate generated candidate-match explanations with a Spring AI `Evaluator` using the position,
   candidate evidence available to matching, and generated explanation as evaluation context.
-- Use a score-focused Spring AI evaluator to flag numeric score discrepancies for human review;
-  keep its diagnostic outcome separate from the reproducible metrics.
 - Validate golden-set structure and labels before using a case in an evaluation.
 - Produce understandable evaluation results that identify the dataset/case, metric, cutoff or
   evaluator outcome, and failures without exposing candidate details in logs or reports.
@@ -56,7 +50,7 @@ numeric reference scores or be presented as ground truth.
 - Training or fine-tuning models, automatically changing prompts, or automatically changing
   relevance labels based on evaluation output.
 - Treating an LLM evaluator's judgment as the human relevance label for Recall@20 or NDCG@5.
-- Treating score-focused evaluator output as an authoritative label or numeric metric.
+- Treating recruiter overall relevance scores as the numeric target for the weighted rubric total.
 - Production evaluation endpoints, dashboards, alerts, or collection of end-user feedback.
 - Adding new historical examples or inventing relevance labels without data supplied or confirmed
   by the user.
@@ -70,9 +64,9 @@ numeric reference scores or be presented as ground truth.
   labeled relevant divided by the count of relevant candidates in that case. A case with no
   relevant labeled candidates has an undefined recall and must be marked not applicable, not
   assigned a fabricated score.
-- **BR03 — Ranking uses graded labels.** NDCG@5 evaluates the order returned by the matching ranker
-  against the case's human relevance scores. The ranking cutoff is five. Gain is
-  `2^(relevanceScore / 100) - 1`, discounted by `log2(rank + 1)` for one-based ranks. Only judged
+- **BR03 — Ranking uses graded labels.** Map relevance scores to ordinal grades: no match (0–50) =
+  0, low match (51–70) = 1, good match (71–85) = 2, strong match (86–100) = 3. NDCG@5 gain is
+  `2^grade - 1`, discounted by `log2(rank + 1)` for one-based ranks. Only judged
   candidates participate in DCG and ideal DCG; candidates without a label are unjudged, not
   non-relevant.
 - **BR04 — Explanation quality is a separate evaluator result.** A Spring AI `Evaluator` judges the
@@ -80,17 +74,10 @@ numeric reference scores or be presented as ground truth.
   evaluator, its input fields, output interpretation, and any pass threshold must be explicit in
   the design and visible in the results. This judgment does not change the human relevance labels
   or ranking metric.
-- **BR04a — Numeric score comparison uses the existing reference score.** Compare each returned
-  weighted score to the same job case's labeled candidate score, only when that candidate has a
-  label for that job. Report MAE and RMSE in score points (0–100); do not call these metrics
-  precision.
-- **BR04b — Matching labels are deterministic categories.** Derive `matchingLabel` from the
-  returned weighted match score: 0–50 `no match`, 51–70 `low match`, 71–85 `good match`,
-  86–100 `strong match`.
-  Boundaries are inclusive. The category does not replace the numeric score.
-- **BR04c — Score evaluator is diagnostic.** A Spring AI evaluator may flag cases where returned
-  score and reference score appear inconsistent. Do not persist/report free-form feedback or
-  candidate-level evaluator details; summarize bounded outcomes only.
+- **BR04a — Relevance and rubric scales are distinct.** Recruiter `relevanceScore` is used only for
+  retrieval and ordinal ranking evaluation. It is not a reference value for the weighted rubric total.
+- **BR04b — Rubric accuracy requires criterion labels.** Report numeric rubric accuracy only when the
+  gold set contains human raw-score judgments for all four criteria using the same 0–5 rubric.
 - **BR05 — Unique identifiers and labels.** Each job case has a non-empty unique `jobId`; each
   candidate identifier is unique within its case and has exactly one integer relevance score in
   the supported 0–100 range. Invalid or conflicting labels fail validation for that case and are
@@ -148,10 +135,10 @@ sets and invalid data are handled as required by this specification.
 ### FR03 — Evaluate LLM ranking NDCG@5
 
 For each valid case with a usable judged candidate pool, invoke the same ranking and aggregation
-behavior used by candidate matching and compare the returned order with the case's human relevance
-labels. Calculate gain as `2^(relevanceScore / 100) - 1` and DCG as the sum of gain divided by
-`log2(rank + 1)` for one-based ranks up to five. Calculate ideal DCG from the case's judged
-candidates sorted by descending score, also truncated at five. Exclude unjudged candidates from
+behavior used by candidate matching and compare the returned order with human relevance labels.
+Map labels to grades 0, 1, 2, and 3 for no match, low match, good match, and strong match; use gain
+`2^grade - 1` and divide by `log2(rank + 1)` for one-based ranks up to five. Calculate ideal DCG
+from judged candidates sorted by descending grade, also truncated at five. Exclude unjudged candidates from
 both lists and report their count. Report per-case NDCG@5 and the macro mean over applicable,
 successful cases. If ideal DCG is zero, mark NDCG not applicable. Ranking evaluation must not
 treat a ranking failure or malformed output as an empty ranking with a valid score.
@@ -164,16 +151,11 @@ separately from retrieval and NDCG. Do not expose the explanation, evidence, pro
 response in the report. The design specifies the Spring AI evaluator implementation, result
 interpretation, threshold if applicable, and whether the evaluator requires a separate model call.
 
-### FR04a — Evaluate numeric match-score accuracy
+### FR04a — Keep rubric score validation distinct from accuracy
 
-For each returned candidate with a `relevanceScore` under the same job case, compare the returned
-`weightedTotalScore` (0–100) with the reference score. Calculate per-job MAE and RMSE and macro
-averages across applicable jobs. Report labeled, compared, and unjudged returned candidate counts.
-Unlabeled candidates are excluded and must not be treated as zero. A job with no comparable
-candidates is not applicable. Derive `matchingLabel` from the returned score using BR04b. A score-focused Spring AI
-evaluator receives job context, candidate evidence, returned score, reference score, and derived
-label, then returns a bounded discrepancy flag. Its free-form feedback is private and is neither
-persisted nor reported.
+The evaluation may validate score structure and deterministic weighted-score arithmetic. It must not
+calculate MAE/RMSE against recruiter `relevanceScore` or claim numeric rubric accuracy without
+criterion-level human labels.
 
 ### FR05 — Report results and failures
 
@@ -236,8 +218,7 @@ normal application startup or matching.
 
 - **Given** a valid case with judged candidates and a valid ordered ranking
 - **When** ranking evaluation completes
-- **Then** NDCG@5 is calculated from the returned order and human relevance scores using the
-  documented safe gain calculation
+- **Then** NDCG@5 is calculated from the returned order and ordinal grades using gain `2^grade - 1`
 - **And** the aggregate includes only applicable successful cases.
 
 ### AC05 — Explanation evaluator is applied separately
@@ -248,14 +229,12 @@ normal application startup or matching.
   matching position and candidate evidence
 - **And** evaluator results are reported separately from Recall@20 and NDCG@5.
 
-### AC05a — Numeric scores and categories are evaluated against golden values
+### AC05a — Relevance scores are not rubric score targets
 
-- **Given** a returned candidate with a golden `relevanceScore` for the same job
-- **When** score evaluation completes
-- **Then** absolute and squared errors contribute to per-job MAE/RMSE and aggregate macro means
-- **And** returned candidates without a same-job label are counted as unjudged and excluded
-- **And** `matchingLabel` uses the four inclusive ranges specified by BR04b
-- **And** evaluator discrepancy outcomes are summarized separately from numeric metrics.
+- **Given** a golden set containing overall recruiter relevance scores only
+- **When** the report is generated
+- **Then** no MAE/RMSE or score discrepancy evaluator is reported for weighted rubric totals
+- **And** the report clearly states that criterion-level human judgments are required for rubric accuracy.
 
 ### AC06 — Evaluator failures do not masquerade as poor explanations
 
@@ -304,8 +283,6 @@ normal application startup or matching.
   fabricated NDCG score.
 - Explanation generation or Spring AI evaluation fails: mark the affected explanation evaluation
   failed; do not treat the failure as a low evaluator score.
-- A returned score is missing, non-finite, or outside 0–100: fail numeric score comparison for the
-  affected case without clamping. Score-evaluator failure does not invalidate computed MAE/RMSE.
 - Some cases or stages fail while others succeed: preserve all outcomes, calculate aggregates
   from successful applicable results only, and mark the run as partial when the design provides
   run-level status.

@@ -179,24 +179,7 @@ final class EvaluationHtmlReportRenderer {
     appendGeneralInformation(report, html);
     appendMetricSection("Recall@20", report.recallAt20(), report, Stage.RETRIEVAL, html);
     appendMetricSection("NDCG@5", report.ndcgAt5(), report, Stage.RANKING, html);
-    appendMetricSection(
-        "Match Score Accuracy — MAE (score points)",
-        report.matchScoreMae(),
-        report,
-        Stage.MATCH_SCORE,
-        html);
-    appendMetricSection(
-        "Match Score Accuracy — RMSE (score points)",
-        report.matchScoreRmse(),
-        report,
-        Stage.MATCH_SCORE,
-        html);
-    appendMetricSection(
-        "Score Evaluator Diagnostic Pass Rate",
-        report.scoreEvaluatorPassRate(),
-        report,
-        Stage.MATCH_SCORE,
-        html);
+    appendCountSection("Returned Score Bands (descriptive only)", report, Stage.MATCH_SCORE, html);
     appendMetricSection(
         "Generated Explanation Evaluation",
         report.explanationPassRate(),
@@ -239,6 +222,33 @@ final class EvaluationHtmlReportRenderer {
           .append("</td><td>")
           .append(escapeHtml(evaluationCase.status()))
           .append("</td></tr>");
+    }
+    appendTableBodyEnd(html);
+    html.append("</section>");
+  }
+
+  private static void appendCountSection(
+      String title, EvaluationReport report, Stage stage, StringBuilder html) {
+    html.append("<section><h2>")
+        .append(escapeHtml(title))
+        .append("</h2>")
+        .append("<p>Descriptive distribution only; not a rubric accuracy measure.</p>")
+        .append("<div class=\"table-scroll\"><table><thead><tr>")
+        .append("<th scope=\"col\">Job ID</th><th scope=\"col\">Status</th>")
+        .append("<th scope=\"col\">Counts</th></tr></thead><tbody>");
+    for (EvaluationCaseReport evaluationCase : report.cases()) {
+      EvaluationStageReport stageReport = stage.get(evaluationCase);
+      html.append("<tr><td>").append(escapeHtml(evaluationCase.jobId())).append("</td>");
+      if (stageReport == null) {
+        html.append("<td>N/A</td><td>N/A</td>");
+      } else {
+        html.append("<td>")
+            .append(escapeHtml(stageReport.status()))
+            .append("</td><td>")
+            .append(escapeHtml(formatCounts(stageReport.counts())))
+            .append("</td>");
+      }
+      html.append("</tr>");
     }
     appendTableBodyEnd(html);
     html.append("</section>");

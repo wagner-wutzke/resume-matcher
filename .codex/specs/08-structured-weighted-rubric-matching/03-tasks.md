@@ -24,7 +24,8 @@ Implement one task per execution. Each task includes focused tests for its accep
   optional seed settings; apply them to each `rankChunk` model call and document defaults and
   bounds (**FR08**).
 - [x] **Task 1.5 — Remove the separate match percentage:** Remove the model field, cutoff setting,
-  response field, and details display. Use `weightedTotalScore` for badge colors and ordering.
+  response field, and details display. Use `weightedTotalScore` for ordering and derive the
+  matching-list band label and color from it.
 
 ## Phase 2: Prompt, Rubric Validation, and Calculation
 
@@ -54,10 +55,11 @@ Implement one task per execution. Each task includes focused tests for its accep
 
 ## Phase 4: Recruiter Presentation and Integration
 
-- [x] **Task 4.1 — Display weighted scores and criterion evidence:** Update the matching results and
-  candidate match-details views to show weighted total, all criterion weights,
-  raw scores, weighted scores, citations, and explanation. Use safe text rendering and preserve
-  existing empty/error/navigation behavior. Add focused frontend tests (**AC11–AC12**).
+- [x] **Task 4.1 — Display match bands and rubric evidence:** Show only the weighted-score band label
+  and its color in the matching candidates list; do not show its numeric score there. In candidate
+  match details, show weighted total, all criterion weights, raw scores, weighted scores, citations,
+  and explanation. Use safe text rendering and preserve existing empty/error/navigation behavior.
+  Add focused frontend tests for score boundaries, labels, colors, and omission (**AC07, AC11–AC12**).
 - [x] **Task 4.2 — Verify end-to-end rubric matching behavior:** Add or update focused integration
   tests across request parsing, prompt inputs, chunk validation, aggregation, response mapping, and
   empty/error outcomes. Confirm acceptance criteria have test coverage and run the relevant Maven

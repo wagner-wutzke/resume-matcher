@@ -20,8 +20,7 @@ class EvaluationHtmlReportRendererTest {
             "<h2>Recall@20</h2>",
             "<h2>NDCG@5</h2>",
             "<h2>Generated Explanation Evaluation</h2>",
-            "Match Score Accuracy — MAE",
-            "Match Score Accuracy — RMSE",
+            "Returned Score Bands (descriptive only)",
             "<h3>Case status</h3>",
             "<h3>Case results</h3>",
             "NO_CANDIDATES",
@@ -32,7 +31,7 @@ class EvaluationHtmlReportRendererTest {
             "font-family: ui-monospace",
             "background: #f3f6fb")
         .doesNotContain("<script", "alert('x')", "http://", "https://");
-    assertThat(html.split("<section>")).hasSize(8);
+    assertThat(html.split("<section>")).hasSize(6);
   }
 
   private static EvaluationReport reportWithUnsafeJobId(String jobId) {
@@ -62,9 +61,6 @@ class EvaluationHtmlReportRendererTest {
         null,
         new EvaluationMetricSummary(1.0, 1, 0, 0),
         new EvaluationMetricSummary(1.0, 1, 0, 0),
-        new EvaluationMetricSummary(1.0, 1, 0, 0),
-        new EvaluationMetricSummary(0.0, 1, 0, 0),
-        new EvaluationMetricSummary(0.0, 1, 0, 0),
         new EvaluationMetricSummary(1.0, 1, 0, 0),
         List.of(
             new EvaluationCaseReport(

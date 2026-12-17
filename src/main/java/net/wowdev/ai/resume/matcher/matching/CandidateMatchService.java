@@ -91,6 +91,7 @@ public class CandidateMatchService {
       logSuccess(CHUNK_RANKING, COMPLETED);
     } catch (RuntimeException exception) {
       logFailure(CHUNK_RANKING, RANKING_FAILED);
+      exception.printStackTrace();
       throw new CandidateMatchingUnavailableException(exception);
     }
 
@@ -98,12 +99,17 @@ public class CandidateMatchService {
       List<CandidateMatchItemResponse> items =
           aggregator.aggregate(candidates, chunkRankings).stream()
               .map(
-                  ranked ->
-                      CandidateMatchItemResponse.from(
-                          ranked.rank(),
-                          ranked.rubricScore(),
-                          ranked.candidate(),
-                          ranked.explanation()))
+                  ranked -> {
+                    if (ranked == null || ranked.candidate() == null) {
+                      throw new IllegalStateException(
+                          "Aggregated ranking is missing candidate data");
+                    }
+                    return CandidateMatchItemResponse.from(
+                        ranked.rank(),
+                        ranked.rubricScore(),
+                        ranked.candidate(),
+                        ranked.explanation());
+                  })
               .toList();
       logSuccess(RESULT_AGGREGATION, COMPLETED);
       CandidateMatchResponse response = new CandidateMatchResponse(position.id(), items);
@@ -111,6 +117,7 @@ public class CandidateMatchService {
       return response;
     } catch (RuntimeException exception) {
       logFailure(RESULT_AGGREGATION, INVALID_RANKING_RESULT);
+      exception.printStackTrace();
       throw new CandidateMatchingUnavailableException(exception);
     }
   }

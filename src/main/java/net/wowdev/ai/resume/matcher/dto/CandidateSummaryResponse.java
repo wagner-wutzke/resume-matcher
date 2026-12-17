@@ -11,6 +11,9 @@ public record CandidateSummaryResponse(
     String yearsOfExperience) {
 
   public static CandidateSummaryResponse from(Candidate candidate) {
+    if (candidate == null) {
+      throw new IllegalArgumentException("Candidate is required to create a summary response");
+    }
     return new CandidateSummaryResponse(
         candidate.id(),
         candidate.fullname(),

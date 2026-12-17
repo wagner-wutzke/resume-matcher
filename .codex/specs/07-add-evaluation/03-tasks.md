@@ -1,6 +1,6 @@
 # Task List: Add Evaluation
 
-- **Status:** [ ] Draft | [ ] Ready | [x] Active | [ ] Paused | [ ] Completed
+- **Status:** [ ] Draft | [ ] Ready | [ ] Active | [ ] Paused | [x] Completed
 - **Target Agent:** @engineer
 - **Validation Agent:** @reviewer
 - **References:** `01-requirements.md`, `02-design.md`
@@ -14,8 +14,9 @@
   historical labels or a committed candidate fixture corpus without user-provided or approved data
   (**FR01, AC01, BR05–BR06**).
 - [x] **Task 1.2 — Implement Recall@20 and NDCG@5:** Add pure metric functions using the fixed
-  relevant label categories, normalized gain, cutoffs, judged-candidate handling, not-applicable outcomes, and
-  macro aggregation. Cover boundary cases with unit tests (**FR02–FR03, AC02–AC04, NFR02**).
+  relevant label categories, four ordinal relevance grades with exponential gain, cutoffs,
+  judged-candidate handling, not-applicable outcomes, and macro aggregation. Cover boundary cases
+  with unit tests (**FR02–FR03, AC02–AC04, NFR02**).
 - [x] **Task 1.3 — Validate evaluation settings and opt-in profile:** Add isolated evaluation
   settings, mode selection, resource-name guards, and Maven invocation configuration. Verify the
   default build does not run the live evaluation and the evaluation resources cannot target
@@ -37,28 +38,26 @@
   with `RelevancyEvaluator` using the position as query and candidate evidence as supporting
   context. Aggregate native pass values separately. Test request construction, outcomes, and
   service failures without live model calls (**FR04, AC05–AC06, NFR05**).
-- [x] **Task 2.4 — Implement numeric score accuracy and discrepancy diagnostics:** Compare returned
-  scores to same-job golden scores, derive the four `matchingLabel` bands, calculate per-job and
-  macro MAE/RMSE, and use Spring Evaluator outcomes as separate diagnostic counts. Exclude unjudged
-  results and test invalid scores and evaluator failures (**FR04a, AC05a, BR04a–BR04c**).
+- [x] **Task 2.4 — Remove invalid score comparisons:** Removed MAE/RMSE against recruiter relevance
+  scores and the score discrepancy evaluator. Returned score bands are descriptive counts only.
+  Accuracy metrics await criterion-level gold labels (**FR04a, AC05a**).
 
 ## Phase 3: Reporting and End-to-End Verification
 
 - [x] **Task 3.1 — Implement privacy-safe JSON reporting and run status:** Write configured JSON
-  reports with metadata, aggregates, per-case stage status, not-applicable reasons, sanitized 
+  reports with metadata, aggregates, per-case stage status, not-applicable reasons, sanitized
   failure
   categories, and correct completion status. Test write failures and prove report/log output omits
   emails, content, prompts, model responses, vectors, and credentials.
   Verify output path derivation, matching data, styling, escaping, and failures in either format
   (**FR05, AC07, BR08–BR09**).
-- [x] **Task 3.2 — Extend privacy-safe reports for score accuracy:** Add aggregate/per-job MAE,
-  RMSE, coverage counts, category summaries, and bounded evaluator diagnostic counts to matching
-  JSON and HTML reports. Verify content privacy in both formats (**FR05, AC07**).
+- [x] **Task 3.2 — Remove invalid score accuracy reporting:** Removed MAE/RMSE and score evaluator
+  outcomes from JSON/HTML; JSON and HTML retain per-case score-band counts as descriptive data.
 - [x] **Task 3.2a — Implement privacy-safe HTML reporting and run status:**
   report beside the configured JSON report, with the same report data presented in table format, an
   equivalent privacy boundary, escaped dynamic text, and simple professional CSS. The document
-  must include General information, Recall@20, NDCG@5, Match Score Accuracy, and Generated
-  Explanation Evaluation sections.
+  must include General information, Recall@20, NDCG@5, descriptive Score Band Distribution, and
+  Generated Explanation Evaluation sections.
   Verify HTML independently omits representative private fixture values for candidate identity,
   position content, evidence, prompts, explanations, model/evaluator responses, vectors, and
   credentials.
@@ -67,10 +66,11 @@
   candidates. Add a Failsafe integration-test entry point, and test stage independence, empty
   retrieval semantics, failure behavior, cleanup, and production isolation (**AC02–AC08,
   NFR04–NFR05**).
-- [ ] **Task 3.4 — Verify requirements and record review:** Run focused evaluation tests, the
+- [x] **Task 3.4 — Verify requirements and record review:** Ran focused evaluation tests, the
   standard build and formatting checks. Map each acceptance criterion to test evidence, record
   unresolved live-data/provider prerequisites in `04-review.md`, and update statuses only when
-  criteria are met (**all ACs**).
+  criteria are met (**all ACs**). The live evaluation profile remains unrun because it needs
+  external model credentials and Qdrant.
 
 ## Execution Rule
 

@@ -77,12 +77,12 @@ management:
 
 candidate:
   matching:
-    chunk-size: 10
-    pool-cap: 10
+    chunk-size: 5
+    pool-cap: 20
     max-results: 10
-    temperature: ${CANDIDATE_MATCHING_TEMPERATURE:0}
+    temperature: ${CANDIDATE_MATCHING_TEMPERATURE:0.0}
     top-p: ${CANDIDATE_MATCHING_TOP_P:1}
-    seed: ${CANDIDATE_MATCHING_SEED:}
+    seed: ${CANDIDATE_MATCHING_SEED:666666}
     rubric-weights:
       required-skills: 35
       years-of-experience: 15

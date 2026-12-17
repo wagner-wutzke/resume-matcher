@@ -3,8 +3,10 @@ package net.wowdev.ai.resume.matcher.matching;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import org.springframework.stereotype.Component;
 
@@ -19,21 +21,45 @@ public class CandidateMatchAggregator {
 
   public List<RankedCandidate> aggregate(
       List<Candidate> candidates, List<List<CandidateChunkRanking>> chunkRankings) {
+    if (candidates == null || chunkRankings == null) {
+      throw new IllegalArgumentException("Candidates and chunk rankings must not be null");
+    }
+
+    Map<String, Candidate> candidatesById = new HashMap<>();
+    for (Candidate candidate : candidates) {
+      if (candidate == null || candidate.id() == null || candidate.id().isBlank()) {
+        throw new IllegalArgumentException("Candidate pool contains an invalid candidate");
+      }
+      if (candidatesById.putIfAbsent(candidate.id(), candidate) != null) {
+        throw new IllegalArgumentException("Candidate pool contains duplicate candidate IDs");
+      }
+    }
+
     List<RankedCandidateWithScore> rankedCandidates = new ArrayList<>();
-    int candidateOffset = 0;
+    Set<String> rankedCandidateIds = new HashSet<>();
     for (List<CandidateChunkRanking> chunk : chunkRankings) {
-      int chunkSize = chunk.size();
-      Map<String, Candidate> candidatesById = new HashMap<>();
-      for (int index = candidateOffset; index < candidateOffset + chunkSize; index++) {
-        Candidate candidate = candidates.get(index);
-        candidatesById.put(candidate.id(), candidate);
+      if (chunk == null) {
+        throw new IllegalArgumentException("Chunk rankings must not contain null chunks");
       }
       for (CandidateChunkRanking ranking : chunk) {
+        if (ranking == null
+            || ranking.candidateId() == null
+            || !rankedCandidateIds.add(ranking.candidateId())) {
+          throw new IllegalArgumentException("Chunk rankings contain invalid or duplicate IDs");
+        }
         Candidate candidate = candidatesById.get(ranking.candidateId());
+        if (candidate == null) {
+          throw new IllegalArgumentException("Chunk ranking references an unknown candidate ID");
+        }
+        if (ranking.rubricScore() == null || ranking.rubricScore().rubricBreakdown() == null) {
+          throw new IllegalArgumentException("Chunk ranking contains an invalid rubric score");
+        }
         rankedCandidates.add(
             new RankedCandidateWithScore(candidate, ranking.explanation(), ranking.rubricScore()));
       }
-      candidateOffset += chunkSize;
+    }
+    if (!rankedCandidateIds.equals(candidatesById.keySet())) {
+      throw new IllegalArgumentException("Chunk rankings do not cover the candidate pool");
     }
 
     rankedCandidates.sort(

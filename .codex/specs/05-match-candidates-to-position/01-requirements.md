@@ -6,7 +6,8 @@
 
 > **Superseded scoring contract:** Feature 08 replaces this feature's match-percentage field and
 > cutoff. The current prompt, API, ordering, empty-result behavior, and badge color use
-> `weightedTotalScore` only; see `.codex/specs/08-structured-weighted-rubric-matching/01-requirements.md`.
+> `weightedTotalScore` only. The matching list shows its band label without a numeric score; see
+> `.codex/specs/08-structured-weighted-rubric-matching/01-requirements.md`.
 
 ## 1. Objective
 
@@ -172,7 +173,7 @@ assign contiguous one-based ranks to the remaining candidates, then apply the ma
 Return no resume text, prompts, raw model output, or vectors. The service must not modify candidate
 or position records.
 
-### FR06 — Show and refresh matches (score presentation superseded by Feature 08)
+### FR06 — Show and refresh matches (current badge contract defined by Feature 08)
 
 Provide an explicit **Find Matches** action only when a position is selected. Place it in the
 existing top job-offer action row immediately to the right of **Delete**, and style it with the exact
@@ -180,12 +181,14 @@ color `#198754`. While the request is running, display the loading text inside a
 overlay panel with an animated gear indicator; do not show the loading text at the bottom of the Open
 Positions panel. On success, display results in
 ascending rank order. Each result has a clickable candidate name and position; activating it opens
-that candidate's current match-details view. Display a right-aligned score badge formatted as
-`weightedTotalScore% match`, and show the concise explanation below the heading. Do not display
-list-number markers or ordinal ranks in the result heading. Use the same 14px body typography and
-text color as the Job Description details field. Label the list **Matching Candidates**. The badge
-value and color use `weightedTotalScore` according to Feature 08. `matchPercentage` is superseded
-and is not present in the current API or UI. Keep the **Matching Candidates** title and result list
+that candidate's current match-details view. Display a right-aligned badge containing only the
+weighted-score band label: `no match`, `low match`, `good match`, or `strong match`. Derive its
+background color from `weightedTotalScore` using Feature 08 ranges: 0–50 red, 51–70 orange, 71–85
+yellow, and 86–100 green. Do not show the numeric score or a percent in the list badge. Show the
+concise explanation below the heading. Do not display list-number markers or ordinal ranks in the
+result heading. Use the same 14px body typography and text color as the Job Description details
+field. Label the list **Matching Candidates**. `matchPercentage` is superseded and is not present
+in the current API or UI. Keep the **Matching Candidates** title and result list
 hidden before a search and while it is running. Reveal the titled results region only after a
 successful response completes; keep it hidden after a failed search. After a successful search has
 loaded the result list, collapse the selected Job Offer Details panel and provide a control to
@@ -194,19 +197,19 @@ Matching Candidates collapse button, right-aligned to the panel edge and aligned
 Keep its label toggling between **Expand Job Offer Details** and **Collapse Job Offer Details** with
 the expanded state. Keep Job Offer Details expanded while a search is running and after a
 failed search. A new request for another selected position replaces prior results and clears stale
-selection/details. If there are no matches at or above the 60% cutoff, show the empty state in a
+selection/details. If the result array is empty, show the empty state in a
 modal dialog and keep the Matching Candidates region hidden. Center the message in red and show no
 gear in this modal. The
 modal can be dismissed only with its top-right X button; backdrop clicks and Escape must not
 dismiss it. Do not show a retry button for empty results or matching failures; a new attempt is
 initiated with **Find Matches**.
 Render each result as a separate light-gray container with small rounded corners. On its first line,
-place the clickable candidate link on the left and the weighted total badge at the far right.
-Remove the link underline and use a link color consistent with the application palette. Give the
-badge small rounded corners and select its background from `matchPercentage`: green for 80–100,
-yellow for 70–79, and orange for 60–69. `weightedTotalScore` is the displayed badge value. Candidates
-with `matchPercentage` below 60 are excluded by BR11. Make the Matching
-Candidates result content collapsible with an accessible control that exposes its expanded state.
+place the clickable candidate link on the left and the match-band badge at the far right. Remove the
+link underline and use a link color consistent with the application palette. Give the badge small
+rounded corners and show only its label: no match for `weightedTotalScore` 0–50 (red), low match for
+51–70 (orange), good match for 71–85 (yellow), and strong match for 86–100 (green). Do not display
+the numeric total or percentage in the list. Make the Matching Candidates result content
+collapsible with an accessible control that exposes its expanded state.
 
 ### FR07 — Show match details
 
@@ -279,12 +282,13 @@ failure must not prevent use of position management or the Candidates tab.
 - **Then** each result has a unique contiguous one-based rank, candidate summary, and concise
   evidence-based explanation.
 - **And** results are displayed from rank 1 upward.
-- **And** every result displays the candidate name and position with a right-aligned badge formatted
-  as `weightedTotalScore% match`, without an ordinal rank or list number marker.
+- **And** every result displays the candidate name and position with a right-aligned badge showing
+  only the weighted-score band label and corresponding color, without an ordinal rank or list number
+  marker.
+- **And** the badge label is `no match` for 0–50 (red), `low match` for 51–70 (orange), `good match`
+  for 71–85 (yellow), or `strong match` for 86–100 (green), based on `weightedTotalScore`.
+- **And** the list badge does not show the numeric weighted score or a percentage.
 - **And** activating the heading opens the existing match-details view for that candidate.
-- **And** `matchPercentage` is grounded in the supplied structured candidate and position evidence,
-  uncalibrated, and not a probability.
-- **And** the percentage does not affect the ordinal rank or result order.
 - **And** each explanation identifies relevant supporting evidence and gaps against the position
   requirements, and does not claim unsupported qualifications or treat unknown information as a gap.
 
@@ -377,11 +381,11 @@ failure must not prevent use of position management or the Candidates tab.
 
 - **Given** ranked matches are displayed
 - **Then** every result appears in its own light-gray container with small rounded corners.
-- **And** the candidate link and weighted total badge share a line, with the badge at the far right.
+- **And** the candidate link and match-band badge share a line, with the badge at the far right.
 - **And** the candidate link uses a design-consistent color and is not underlined.
-- **And** `weightedTotalScore% match` is shown in a small rounded badge. Its background uses
-  `matchPercentage`: green for values at least 80, yellow for values at least 70, and orange for
-  values from 60 through 69. Candidates below 60 are excluded under BR11.
+- **And** the badge is small and rounded and shows only the match-band label. Derive its background
+  from `weightedTotalScore`: no match for 0–50 in red, low match for 51–70 in orange, good match for
+  71–85 in yellow, and strong match for 86–100 in green.
 - **And** the Matching Candidates content can be collapsed or expanded using an accessible control
   whose state is exposed to assistive technology.
 

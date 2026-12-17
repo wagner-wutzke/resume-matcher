@@ -15,8 +15,10 @@ retrieves semantically related candidate records, and asks an LLM to rank candid
 supplied profile and position evidence. Matching is performed in chunks, and results are returned
 through the Open Positions UI.
 
-The weighted rubric total is the displayed match score and determines result order and badge color.
-It is an evidence-based aid for review, not a hiring decision.
+The weighted rubric total determines result order and the match band shown in the candidate list.
+The list shows only the band label, not the numeric score. Candidate match details show the
+weighted total and rubric evidence. The score is an evidence-based aid for review, not a hiring
+decision.
 
 ## Technologies
 
@@ -86,9 +88,11 @@ complete custom weight set. Missing evidence is treated as unknown and receives 
 score.
 
 For each criterion, the prompt defines the weighted score as `(rawScore / 5) * weight`, rounded to
-one decimal using half-up rounding. The weighted total is the sum of the rounded criterion scores.
-The weighted total is the sum of the four rounded criterion scores. It determines candidate order
-and result badge color. The UI displays it in the form `weightedTotalScore% match`.
+one decimal using half-up rounding. The weighted total is the sum of the four rounded criterion
+scores. It determines candidate order and the match band label and background color in the
+Matching Candidates list. The list shows only the label: `no match` for 0–50 in red, `low match`
+for 51–70 in orange, `good match` for 71–85 in yellow, and `strong match` for 86–100 in green.
+The numeric weighted total remains available in candidate match details.
 
 ### Example
 
@@ -102,8 +106,9 @@ Suppose a candidate receives these raw scores with the default weights:
 | Certifications          |      20 |       2/5 |            8.0 |
 | **Total**               | **100** |           |       **75.0** |
 
-The list displays **75.0% match**, because `weightedTotalScore` is 75.0. The badge color and list
-order are both based on that weighted total.
+The list displays **good match** with a yellow badge, because `weightedTotalScore` is 75.0. Its
+badge and list order are both based on that weighted total; the numeric total is shown in match
+details.
 
 The flow is implemented by these matching classes:
 
@@ -183,14 +188,14 @@ The harness can run three stages independently or together:
    Its primary metric is Recall@K, counting the `good match` and `strong match` categories as
    relevant.
 2. **Ranking** checks whether candidates are ordered in line with graded recruiter relevance labels.
-   Its metric is nDCG@K, calculated over the candidates in the ranking pool.
+   Its metric is nDCG@K using four ordinal relevance grades derived from the recruiter labels. The gains are 0, 1, 3, and 7 for no match, low match, good match, and strong match.
 3. **Explanation relevance** checks model-generated match explanations with Spring AI's
    `RelevancyEvaluator`. It reports the proportion of evaluated explanations that pass.
-4. **Match-score accuracy** compares each returned weighted score with the same job/candidate
-   `relevanceScore` using MAE and RMSE in 0–100 score points. Unlabeled returned candidates are
-   counted and excluded. The derived `matchingLabel` bands are 0–50 `no match`, 51–70 `low match`,
-   71–85 `good match`, and 86–100 `strong match`. A Spring evaluator separately flags score
-   discrepancies for review; its judgment is diagnostic and does not change the numeric metrics.
+4. **Rubric outputs** retain the agent’s weighted score and criterion evidence for inspection, but
+   the current golden set does not contain criterion-level human judgments. The evaluation therefore
+   does not report MAE/RMSE or claim numeric score accuracy. Add human raw-score labels for all four
+   criteria before measuring rubric accuracy. Returned score bands may be shown as descriptive
+   distributions only; they are not accuracy measures.
 
 Per-case results include stage status and applicable metrics. Aggregate metrics are macro-averages
 over cases where the metric applies; cases without usable labels or results are reported as not
@@ -203,9 +208,9 @@ points toward retrieval, candidate representation, or query quality as areas to 
 indicates whether the ranking places stronger recruiter-labeled candidates nearer the top; a low
 value can motivate review of the ranking prompt, criteria, weights, or candidate data. Explanation
 pass rate gives a signal about whether explanations address the supplied match context. Failures and
-not-applicable cases should be read alongside the aggregate values. MAE/RMSE indicate the average
-distance between returned and reference scores; lower values indicate closer numeric agreement.
-The evaluator flag rate is a separate LLM judgment and can vary. An aggregate alone can
+not-applicable cases should be read alongside the aggregate values. Rubric score accuracy requires
+criterion-level human labels scored with the same rubric; recruiter overall relevance scores are
+used only for retrieval and ranking, not as numeric targets for rubric totals. An aggregate alone can
 hide individual job cases or stage outages.
 
 These metrics describe behavior on the current labeled examples and configured model, not general
@@ -428,7 +433,7 @@ This assessment is based on the current application code and configuration. It d
 ### Low latency
 
 - **Each match request waits for model inference.** Ranking latency depends on provider response times and the number of chunks. Establish latency targets and measure percentiles separately for retrieval, candidate resolution, ranking, and total response time.
-- **Request-level model concurrency and time budgets are not explicit.** Bound concurrent calls across requests, apply deadlines and cancellation, and return a clear partial/unavailable response policy when the time budget is exceeded.
+- **Request-level model concurrency and time budgets are not explicit.** Bound concurrent calls across requests, apply deadlines and cancellation, and return a clear unavailable response when the full ranking cannot be completed.
 - **Sequential candidate lookups add avoidable round trips.** Use batched repository queries or another bulk resolution approach where practical.
 - **No cache or reuse strategy is defined.** Consider carefully scoped caching for stable embeddings or repeated matching inputs, with invalidation tied to candidate, job, model, and configuration changes.
 - **Candidate pool and ranking chunk defaults are configuration-sensitive.** Larger pools can improve coverage but increase ranking time and cost; tune them against measured evaluation quality and production latency rather than assuming one setting fits all workloads.

@@ -470,15 +470,16 @@ function renderMatchResults(items) {
     const detailsButton = document.createElement("button");
     detailsButton.type = "button";
     detailsButton.className = "match-result-link";
+    const matchBand = matchScoreBand(Number(match.weightedTotalScore));
     detailsButton.setAttribute(
       "aria-label",
-      `View match details for ${candidateValue(summary.fullname)}, weighted total ${candidateValue(match.weightedTotalScore)}% match`,
+      `View match details for ${candidateValue(summary.fullname)}, ${matchBand.label}`,
     );
     setText(detailsButton, `${candidateValue(summary.fullname)} - ${candidateValue(summary.position)}`);
     detailsButton.addEventListener("click", () => loadMatchCandidateDetails(match));
     const scoreBadge = document.createElement("span");
-    scoreBadge.className = `match-score-badge ${matchScoreClass(Number(match.weightedTotalScore))}`;
-    setText(scoreBadge, `${candidateValue(match.weightedTotalScore)}% match`);
+    scoreBadge.className = `match-score-badge ${matchBand.colorClass}`;
+    setText(scoreBadge, matchBand.label);
     heading.append(detailsButton);
     heading.append(scoreBadge);
     const explanation = document.createElement("p");
@@ -489,11 +490,11 @@ function renderMatchResults(items) {
   });
 }
 
-function matchScoreClass(score) {
-  if (score >= 80) return "match-score-green";
-  if (score >= 70) return "match-score-yellow";
-  if (score >= 60) return "match-score-orange";
-  return "match-score-red";
+function matchScoreBand(score) {
+  if (score >= 86) return { label: "strong match", colorClass: "match-score-green" };
+  if (score >= 71) return { label: "good match", colorClass: "match-score-yellow" };
+  if (score >= 51) return { label: "low match", colorClass: "match-score-orange" };
+  return { label: "no match", colorClass: "match-score-red" };
 }
 
 function renderMatchCandidateDetails(candidate, match, position) {

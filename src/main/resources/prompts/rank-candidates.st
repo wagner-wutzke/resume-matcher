@@ -32,7 +32,8 @@ no other candidates. Each item has exactly candidateId, weightedTotalScore, rubr
 explanation. rubricBreakdown has exactly requiredSkills, yearsOfExperience,
 professionalExperience, and certifications. Each criterion object has exactly weight, rawScore,
 weightedScore, and citation. Do not return or assign a rank; the application calculates final ranks
-after combining all chunks.
+after combining all chunks. Do not assign a textual match band or add a band field; the application
+derives the display label from its calculated weightedTotalScore.
 
 Required response shape:
 {

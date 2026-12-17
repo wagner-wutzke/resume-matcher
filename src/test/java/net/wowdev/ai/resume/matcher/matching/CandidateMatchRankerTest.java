@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.JobOffer;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.core.io.ClassPathResource;
 
@@ -125,6 +127,75 @@ class CandidateMatchRankerTest {
         .hasMessage("Candidate chunk ranking failed");
   }
 
+  @Test
+  void shouldRequestStrictJsonSchemaOutputFromTheChatModel() throws Exception {
+    ChatModel chatModel = mock(ChatModel.class);
+    AtomicReference<OpenAiChatOptions> receivedOptions = new AtomicReference<>();
+    when(chatModel.call(any(Prompt.class)))
+        .thenAnswer(
+            invocation -> {
+              Prompt prompt = invocation.getArgument(0);
+              receivedOptions.set((OpenAiChatOptions) prompt.getOptions());
+              return responseFor(prompt);
+            });
+    CandidateMatchRanker ranker = ranker(chatModel, 2);
+
+    ranker.rankChunks(position(), candidates(1), defaultWeights());
+
+    OpenAiChatModel.ResponseFormat responseFormat = receivedOptions.get().getResponseFormat();
+    assertThat(responseFormat.getType()).isEqualTo(OpenAiChatModel.ResponseFormat.Type.JSON_SCHEMA);
+    assertThat(responseFormat.getStrict()).isTrue();
+    JsonNode schema = objectMapper.readTree(responseFormat.getJsonSchema());
+    assertThat(schema.path("properties").path("items").path("type").asText()).isEqualTo("array");
+    assertThat(schema.path("properties").path("items").path("items").path("required"))
+        .extracting(JsonNode::asText)
+        .containsExactly("candidateId", "weightedTotalScore", "rubricBreakdown", "explanation");
+  }
+
+  @Test
+  void shouldCalculateWeightedScoresFromRawScoresAndEffectiveWeights() throws Exception {
+    ChatModel chatModel = mock(ChatModel.class);
+    when(chatModel.call(any(Prompt.class)))
+        .thenAnswer(
+            invocation -> {
+              ChatResponse response = responseFor(invocation.getArgument(0));
+              JsonNode parsed = objectMapper.readTree(response.getResult().getOutput().getText());
+              ObjectNode item = (ObjectNode) parsed.path("items").get(0);
+              item.put("weightedTotalScore", 999.0);
+              ObjectNode breakdown = (ObjectNode) item.path("rubricBreakdown");
+              setCriterion(breakdown, "requiredSkills", 5);
+              setCriterion(breakdown, "yearsOfExperience", 4);
+              setCriterion(breakdown, "professionalExperience", 3);
+              setCriterion(breakdown, "certifications", 2);
+              return new ChatResponse(
+                  List.of(
+                      new Generation(
+                          new AssistantMessage(objectMapper.writeValueAsString(parsed)))));
+            });
+    CandidateMatchRanker ranker = ranker(chatModel, 2);
+
+    CandidateChunkRanking ranking =
+        ranker.rankChunks(position(), candidates(1), defaultWeights()).getFirst().getFirst();
+
+    assertThat(ranking.rubricScore().weightedTotalScore()).isEqualByComparingTo("76.0");
+    RubricBreakdown calculatedBreakdown = ranking.rubricScore().rubricBreakdown();
+    assertThat(calculatedBreakdown.requiredSkills().weight()).isEqualByComparingTo("40");
+    assertThat(calculatedBreakdown.requiredSkills().weightedScore()).isEqualByComparingTo("40.0");
+    assertThat(calculatedBreakdown.yearsOfExperience().weightedScore())
+        .isEqualByComparingTo("12.0");
+    assertThat(calculatedBreakdown.professionalExperience().weightedScore())
+        .isEqualByComparingTo("18.0");
+    assertThat(calculatedBreakdown.certifications().weightedScore()).isEqualByComparingTo("6.0");
+  }
+
+  private void setCriterion(ObjectNode breakdown, String criterion, int rawScore) {
+    ObjectNode score = (ObjectNode) breakdown.path(criterion);
+    score.put("weight", 999);
+    score.put("rawScore", rawScore);
+    score.put("weightedScore", 999.0);
+    score.put("citation", "Evidence: " + criterion);
+  }
+
   private ChatResponse responseFor(Prompt prompt) throws Exception {
     String contents = prompt.getContents();
     String marker = "Ranking input:\n";
@@ -159,7 +230,8 @@ class CandidateMatchRankerTest {
     return new CandidateMatchRanker(
         ChatClient.builder(chatModel),
         promptBuilder,
-        new CandidateMatchingProperties("10", "50", String.valueOf(chunkSize)));
+        new CandidateMatchingProperties("10", "50", String.valueOf(chunkSize)),
+        new RubricScoreCalculator());
   }
 
   private RubricWeights defaultWeights() {

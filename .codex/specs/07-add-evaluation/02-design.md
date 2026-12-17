@@ -189,21 +189,16 @@ golden identifier is a preflight validation failure.
    and send them through the production ranker and aggregator. Ranking-only mode uses the judged
    pool. In all mode, rank retrieved candidates that resolve to fixtures, including unjudged
    candidates. Do not rank retrieval misses or treat unjudged candidates as non-relevant.
-6. Calculate Recall@20 and NDCG@5 from identifier matches and human labels. For each generated
+6. Calculate Recall@20 and NDCG@5 from identifier matches and human labels mapped to the four ordinal grades. For each generated
    candidate explanation, construct a Spring AI `EvaluationRequest` for `RelevancyEvaluator`:
    position description as `userText`, the explanation as `responseContent`, and one supporting
    `Document` containing candidate position, skills, location, allocation, experience, years of
    experience, and certifications. Omit candidate ID, email, and full name from evaluator context.
    The evaluator checks whether the explanation is in line with the position and candidate evidence.
    Its boolean pass and score are recorded separately from the human-label metrics.
-7. For every ranked result with a same-job golden label, compare the returned `weightedTotalScore`
-   with `relevanceScore` (both 0–100). Derive `matchingLabel` from the returned score as 0–50 `no match`, 51–70 `low
-   match`, 71–85 `good match`, 86–100 `strong match`. Compute per-job MAE/RMSE, then macro-average
-   per-job values across applicable cases. Count unjudged returned candidates and exclude them.
-   Use a score-focused Spring `Evaluator` with job description, candidate evidence, returned score,
-   reference score, and category; accept only native binary pass/score values. Store counts of
-   pass/flag/failure, but discard evaluator feedback. Evaluator failure does not invalidate numeric
-   metrics.
+7. Validate score structure and deterministic weighted-score arithmetic independently. Do not compare
+   returned weighted totals with recruiter `relevanceScore`, and do not invoke a score discrepancy
+   evaluator. The current labels represent overall relevance, not the four rubric criteria.
 9. Continue independent cases after a case-level failure where the shared service remains usable.
    Record success, not-applicable, or a bounded failure category for every stage. Calculate
    aggregates only from successful applicable results.
@@ -212,10 +207,10 @@ golden identifier is a preflight validation failure.
 
 Retrieval-only mode does not call the ranker or evaluator. Ranking-only mode does not call Qdrant.
 Explanation mode runs ranking to obtain explanations but does not calculate retrieval Recall@20.
-For `all` mode, ranking and score metrics are conditional on candidates retrieved from the
+For `all` mode, ranking metrics are conditional on candidates retrieved from the
 evaluation collection and resolved to fixtures. Unjudged results may be ranked and reported as
 coverage, but are excluded from NDCG and numeric score comparison. A successful empty retrieval has
-Recall@20 of zero when its denominator is non-zero and ranking/explanation/score accuracy are not
+Recall@20 of zero when its denominator is non-zero and ranking/explanation metrics are not
 applicable; a retrieval error is a failure.
 
 ## 5. Metric and Evaluator Definitions
@@ -223,7 +218,7 @@ applicable; a retrieval error is a failure.
 - **Recall@20:** relevant retrieved candidates divided by all candidates whose derived
   `matchingLabel` is `good match` or `strong match` in that job's golden labels. Use unique candidate identifiers
   and cap retrieval results at 20. A zero denominator is not applicable.
-- **NDCG@5:** for one-based rank `i`, gain is `2^(relevanceScore / 100) - 1` and discounted gain
+- **NDCG@5:** for one-based rank `i`, gain is `2^grade - 1`, with grades 0/1/2/3 for no/low/good/strong match and discounted gain
   is `gain / log2(i + 1)`. DCG uses returned candidates that have human labels, up to five. Ideal
   DCG sorts the judged candidates available to that ranking stage by descending score and truncates
   at five. Unjudged candidates are excluded and their count is reported. If ideal DCG is zero,
@@ -238,19 +233,9 @@ applicable; a retrieval error is a failure.
   failed-quality score. The explanation pass rate is the mean of successful candidate-level pass
   values, with successful and failed evaluation counts reported. Evaluator feedback is not
   included in reports.
-- **Score evaluator:** uses the configured Spring `Evaluator` separately for each labeled ranked
-  candidate with the job description, candidate evidence, returned score, golden reference score,
-  and returned-score `matchingLabel` as context. Native pass means no discrepancy flagged; native
-  fail means review flag. Free-form feedback is discarded. Evaluator errors are counted separately
-  and do not fail ranking or alter MAE/RMSE. In `explanation`/`all` modes this is an additional
-  model evaluation call using the configured evaluator model.
-- **Numeric score accuracy:** calculate absolute error `abs(returned-reference)` and squared error
-  for each labeled returned candidate. Per-job MAE is the mean absolute error; per-job RMSE is the
-  square root of mean squared error. Aggregate each metric as a macro mean over jobs with at least
-  one comparable result. These values are in 0–100 score points and are not precision. Scores are
-  validated, not clamped. Unjudged candidates are counted and excluded. A job with no comparable
-  returned candidates is not applicable. The score evaluator flags discrepancies using its native
-  pass/fail result; its free-form response is discarded and its failures are reported separately.
+- **Rubric score accuracy:** not calculated from the current golden set. Recruiter overall relevance
+  labels are not criterion-level rubric references. Add human raw-score labels for all four criteria
+  before computing per-criterion agreement or weighted-total MAE.
 - **Aggregate:** macro-average per-case Recall@20 and NDCG@5 across successful applicable cases.
   Explanation pass rate averages successful candidate-level outcomes. Include each denominator and
   failed/not-applicable counts. Do not combine these measures into a single score.
@@ -260,8 +245,8 @@ applicable; a retrieval error is a failure.
 Write the JSON report to `evaluation.report` and an HTML report beside it with the same filename
 stem and `.html` extension. Render both from the same `EvaluationReport` data so the HTML presents
 the same metadata, settings, aggregate values, per-case outcomes, and final status as the JSON.
-Report retrieval/ranking/explanation metrics are rounded to four decimal places in the range 0–1;
-MAE/RMSE are rounded to two decimal score points in the range 0–100. Represent
+Report retrieval/ranking/explanation metrics are rounded to four decimal places in the range 0–1.
+Do not report MAE/RMSE for rubric totals until criterion-level human reference labels are available. Represent
 not-applicable values as JSON `null` with a reason and as a clearly labeled not-applicable value in
 HTML. Per-case results use only `jobId`, counts, numeric scores, stage statuses, and sanitized
 failure categories; candidate-level evaluator outcomes are summarized by counts, never keyed by

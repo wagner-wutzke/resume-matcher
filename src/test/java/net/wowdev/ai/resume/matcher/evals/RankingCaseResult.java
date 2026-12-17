@@ -1,6 +1,7 @@
 package net.wowdev.ai.resume.matcher.evals;
 
 import java.util.List;
+import java.util.Map;
 import net.wowdev.ai.resume.matcher.matching.RankedCandidate;
 
 public record RankingCaseResult(
@@ -12,15 +13,10 @@ public record RankingCaseResult(
     int unjudgedCandidates,
     String failureCategory,
     List<RankedCandidate> rankedCandidates,
-    EvaluationMetricValue meanAbsoluteError,
-    EvaluationMetricValue rootMeanSquaredError,
-    int scoreEvaluatorPassed,
-    int scoreEvaluatorFlagged,
-    int scoreEvaluatorFailed,
-    java.util.Map<String, Integer> matchingLabelCounts) {
+    Map<String, Integer> matchingLabelCounts) {
 
   public RankingCaseResult {
     rankedCandidates = List.copyOf(rankedCandidates);
-    matchingLabelCounts = java.util.Map.copyOf(matchingLabelCounts);
+    matchingLabelCounts = Map.copyOf(matchingLabelCounts);
   }
 }

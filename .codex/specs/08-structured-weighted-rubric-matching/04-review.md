@@ -16,8 +16,9 @@ Chunk responses use Spring AI `ChatClient` typed structured output and map into 
 without a separate response validator. Semantic constraints such as candidate coverage, score
 bounds, weight consistency, citation rules, and arithmetic are specified in the prompt. Invalid
 structured responses or worker failures fail the complete request. Match responses include weighted
-scores and breakdowns while preserving the existing response envelope. The UI displays scores,
-citations, and explanations using text rendering.
+scores and breakdowns while preserving the existing response envelope. The Matching Candidates list
+displays only the weighted-score band label and color; numeric totals, citations, and explanations
+remain available in candidate match details and use text rendering.
 
 ## Acceptance criteria coverage
 
@@ -54,3 +55,11 @@ separated into focused components. No material readability or complexity concern
 
 **APPROVED.** The implemented behavior and automated coverage satisfy Feature 08. The frontmatter
 status mismatch is a documentation housekeeping item and does not affect acceptance criteria.
+
+## Match-band list re-review (2026-12-17)
+
+The recruiter list shows band labels only, with colors derived from the weighted total using the
+specified score ranges. The numeric weighted total remains available in candidate match details.
+The frontend suite passes with explicit tests for boundary scores 0, 50, 51, 70, 71, 85, 86, and
+100; labels and colors match the specification, and the list text contains no numeric score or
+percentage. Review outcome: **APPROVED**.

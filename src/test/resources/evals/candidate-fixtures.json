@@ -487,6 +487,53 @@
       "certifications": [
         "Professional Scrum Developer - Scrum.org | Completed 2023-01"
       ]
-    }
+    },
+    {
+      "candidateId": "6b0f6c16b975988045de8148",
+      "email": "bianca.costa68@proton.me",
+      "fullname": "Bianca Costa",
+      "country": "Panama",
+      "city": "Colón",
+      "position": "AI Software Architect",
+      "skills": "LangGraph, Python, Vector databases, Cloud IAM, OpenTelemetry, Java, Terraform, OPA Gatekeeper, gRPC, Kafka, MLflow, Kubernetes",
+      "allocation": "",
+      "yearsOfExperience": "8 years and 8 months",
+      "experiences": [
+        {
+          "title": "AI Software Architect",
+          "company": "LumenAndes",
+          "period": "Jan 2023 - Sep 2025",
+          "responsibilities": "Created operational playbooks for multi-agent topology, pairing LangGraph recovery paths with OpenTelemetry alerts and escalation criteria; implemented multi-agent topology across insurance claims automation workflows, instrumented LangGraph dashboards, and automated OpenTelemetry validation; established quality gates using representative production-like test fixtures; connected data sources through LangGraph while preserving lineage, access controls, and replayable audit history.",
+          "achievements": "Cut noisy alerts by 37%; shortened partner onboarding from weeks to days; lowered monthly infrastructure spend by 42% while sustaining peak traffic; improved recovery drill completion to 46 minutes; reduced customer support escalations by 58%."
+        },
+        {
+          "title": "AI Software Architect",
+          "company": "Tamarindo Networks",
+          "period": "Jan 2021 - Jan 2023",
+          "responsibilities": "Designed provider abstraction for fleet electrification using Cloud IAM with explicit failure semantics and versioned interfaces; refactored paths to isolate domain rules, standardize Cloud IAM contracts, and simplify Kubernetes deployments; profiled workloads and tuned Cloud IAM execution and resource thresholds; built reusable components, documented ownership boundaries, and added Cloud IAM telemetry for on-call teams.",
+          "achievements": "Cut p95 completion time by 21%; raised successful recovery from transient faults to 24%; shortened partner onboarding from weeks to days."
+        },
+        {
+          "title": "AI Software Architect",
+          "company": "Ventana Industrial",
+          "period": "Jan 2019 - Jan 2021",
+          "responsibilities": "Designed resilience patterns for cross-border remittances using OpenTelemetry with explicit failure semantics and versioned interfaces; created operational playbooks pairing recovery paths with gRPC alerts and escalation criteria; built reusable components, documented ownership boundaries, and added OpenTelemetry telemetry for on-call teams.",
+          "achievements": "Cut p95 completion time by 24%; reduced release rollback frequency by 37%; moved evaluation governance to a repeatable deployment path, reducing manual change steps by 58%."
+        },
+        {
+          "title": "AI Software Architect",
+          "company": "Amanecer Bank",
+          "period": "Jan 2017 - Jan 2019",
+          "responsibilities": "Hardened responsible deployment review by applying Java policies, threat modeling, and repeatable OpenTelemetry release checks; created operational playbooks pairing Java recovery paths with OpenTelemetry alerts and escalation criteria; built reusable components, documented ownership boundaries, and added Java telemetry for on-call teams.",
+          "achievements": "Moved enterprise identity integration to a repeatable deployment path, reducing manual change steps by 51%; cut p95 completion time by 17%; lowered monthly infrastructure spend by 63% while sustaining peak traffic; shortened partner onboarding from weeks to days."
+        }
+      ],
+      "certifications": [
+        "AWS Certified Developer - Associate - AWS Skill Builder | Completed 2024-10",
+        "MLOps Engineering on AWS - AWS Skill Builder | Completed 2022-02",
+        "Linux Foundation: OpenTelemetry Fundamentals - Linux Foundation | Completed 2025-06",
+        "Kubernetes and Cloud Native Associate - CNCF | Completed 2023-10"
+      ]
+    },
   ]
 }

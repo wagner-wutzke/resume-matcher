@@ -34,7 +34,7 @@ The earlier discrepancy is resolved.
 | AC01 | `CandidateMatchServiceTest`, `CandidateMatchControllerTest`; UI request test verifies the selected position path. |
 | AC02 | `CandidateMatchServiceTest`, `CandidateMatchControllerTest`; UI test confirms no request without a selected position. |
 | AC03 | `QdrantCandidateSemanticRetrieverTest`, `CandidatePoolResolverTest`; adapter test reverses hit order and verifies no score/text access. |
-| AC04 | `CandidateMatchPromptBuilderTest` and `CandidateMatchRankerTest` cover evidence instructions, typed structured output, and percentage bounds; DTO/controller tests cover API propagation; UI tests verify weighted-total `% match` badges, safe text rendering, candidate-details navigation, and ordinal result order. |
+| AC04 | `CandidateMatchPromptBuilderTest` and `CandidateMatchRankerTest` cover evidence instructions, typed structured output, and percentage bounds; DTO/controller tests cover API propagation; UI tests verify band-only labels/colors, safe text rendering, candidate-details navigation, and ordinal result order. |
 | AC05 | `CandidateMatchingPropertiesTest`, `CandidateMatchRankerTest`, and `CandidateMatchAggregatorTest` cover chunking, Virtual Threads, joining, normalized ordering, candidate-ID ties, percentage independence, and truncation. |
 | AC06 | `CandidateMatchingPropertiesTest` covers defaults, overrides, and invalid values. |
 | AC07 | `CandidateMatchServiceTest` and UI empty-result test. |
@@ -54,6 +54,14 @@ specified LLM-estimated approach; no additional grounding rule is required by th
 - `mvn -q spotless:check`: passed.
 - JaCoCo coverage recorded in this review predates the typed structured-output change; rerun
   coverage after the current ranker update before using those class-level figures.
+
+## Match-band list update (2026-12-17)
+
+The Matching Candidates badge now displays only the weighted-score band label and color. The UI
+derives `no match`/red for 0–50, `low match`/orange for 51–70, `good match`/yellow for 71–85, and
+`strong match`/green for 86–100. Numeric totals remain in candidate match details. Frontend tests
+cover all eight threshold endpoints, label and color mapping, and absence of numeric scores from the
+list.
 
 ## Match-percentage re-review (Task 6.5)
 

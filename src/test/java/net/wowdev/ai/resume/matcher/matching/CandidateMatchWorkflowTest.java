@@ -54,7 +54,8 @@ class CandidateMatchWorkflowTest {
         new CandidateMatchPromptBuilder(
             objectMapper, new ClassPathResource("prompts/rank-candidates.st"));
     CandidateMatchRanker ranker =
-        new CandidateMatchRanker(ChatClient.builder(chatModel), promptBuilder, properties);
+        new CandidateMatchRanker(
+            ChatClient.builder(chatModel), promptBuilder, properties, new RubricScoreCalculator());
     CandidateMatchService service =
         new CandidateMatchService(
             jobOfferRepository,

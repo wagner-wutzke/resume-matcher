@@ -11,26 +11,6 @@ import org.junit.jupiter.api.Test;
 class EvaluationMetricCalculatorTest {
 
   @Test
-  void shouldCalculateMeanAbsoluteAndRootMeanSquaredScoreError() {
-    assertThat(
-            EvaluationMetricCalculator.meanAbsoluteError(List.of(80.0, 60.0), List.of(70, 50))
-                .value())
-        .isEqualTo(10.0);
-    assertThat(
-            EvaluationMetricCalculator.rootMeanSquaredError(List.of(80.0, 60.0), List.of(70, 50))
-                .value())
-        .isEqualTo(10.0);
-  }
-
-  @Test
-  void shouldMarkNoComparableScoresNotApplicable() {
-    assertThat(EvaluationMetricCalculator.meanAbsoluteError(List.of(), List.of()).reason())
-        .isEqualTo("NO_JUDGED_SCORES");
-    assertThat(EvaluationMetricCalculator.rootMeanSquaredError(List.of(), List.of()).reason())
-        .isEqualTo("NO_JUDGED_SCORES");
-  }
-
-  @Test
   void shouldDeriveMatchingLabelsAtInclusiveBandBoundaries() {
     assertThat(EvaluationMetricCalculator.matchingLabel(0)).isEqualTo("no match");
     assertThat(EvaluationMetricCalculator.matchingLabel(50)).isEqualTo("no match");
@@ -110,6 +90,27 @@ class EvaluationMetricCalculatorTest {
             5);
 
     assertThat(result.value()).isBetween(0.0, 1.0).isLessThan(1.0);
+    assertThat(result.value()).isEqualTo(1.0 / (Math.log(3.0) / Math.log(2.0)));
+  }
+
+  @Test
+  void shouldUseFourOrdinalBandsForNdcgGain() {
+    double lowBehindStrong =
+        EvaluationMetricCalculator.ndcgAtK(
+                List.of("low", "strong"),
+                Map.of("low", 70, "strong", 86),
+                Set.of("low", "strong"),
+                2)
+            .value();
+    double goodBehindStrong =
+        EvaluationMetricCalculator.ndcgAtK(
+                List.of("good", "strong"),
+                Map.of("good", 71, "strong", 86),
+                Set.of("good", "strong"),
+                2)
+            .value();
+
+    assertThat(lowBehindStrong).isLessThan(goodBehindStrong);
   }
 
   @Test

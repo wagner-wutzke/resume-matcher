@@ -1,6 +1,7 @@
 package net.wowdev.ai.resume.matcher.matching;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -100,6 +101,32 @@ class CandidateMatchAggregatorTest {
         List.of(List.of(ranking("first", 1, "90.0", 5, 5), ranking("second", 2, "80.0", 4, 4)));
 
     assertThat(aggregator.aggregate(candidates, rankings)).hasSize(2);
+  }
+
+  @Test
+  void shouldRejectRankingForUnknownCandidateId() {
+    CandidateMatchAggregator aggregator = aggregator(10);
+
+    assertThatThrownBy(
+            () ->
+                aggregator.aggregate(
+                    List.of(candidate("known")),
+                    List.of(List.of(ranking("unknown", 1, "90.0", 5, 5)))))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Chunk ranking references an unknown candidate ID");
+  }
+
+  @Test
+  void shouldRejectIncompleteRankingOutput() {
+    CandidateMatchAggregator aggregator = aggregator(10);
+
+    assertThatThrownBy(
+            () ->
+                aggregator.aggregate(
+                    List.of(candidate("one"), candidate("two")),
+                    List.of(List.of(ranking("one", 1, "90.0", 5, 5)))))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Chunk rankings do not cover the candidate pool");
   }
 
   private CandidateMatchAggregator aggregator(int maxResults) {

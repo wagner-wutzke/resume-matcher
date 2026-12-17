@@ -192,10 +192,11 @@ in match items.
 Extend the existing match result renderer in `static/app.js` and the relevant match details markup
 and styles:
 
-- Show only `weightedTotalScore` in the right-aligned result badge, formatted as
-  `weightedTotalScore% match`. Base badge colors on `weightedTotalScore`.
-- In the candidate match-details view, render all four criteria with weight, raw score, weighted
-  score, and citation, followed by the overall explanation.
+- In the Matching Candidates list, show only the band label and color derived from
+  `weightedTotalScore`: no match (0–50, red), low match (51–70, orange), good match (71–85,
+  yellow), and strong match (86–100, green). Do not show a numeric score or percent in the list.
+- In the candidate match-details view, render the numeric weighted total and all four criteria with
+  weight, raw score, weighted score, and citation, followed by the overall explanation.
 - Preserve result ordering, candidate navigation, empty-result modal,
   and error/retry behavior.
 - Create all candidate-derived display values as text nodes or `textContent`; do not interpolate
@@ -228,7 +229,7 @@ and use defaults until a separate UI requirement exists.
 | AC07, AC13          | Configuration tests cover default, valid overrides, and invalid startup values. Aggregator tests cover weighted-total ordering, tie breaks, result limits, and empty successful output.                                                     |
 | AC08–AC09           | Validator tests cover complete exact schema and candidate coverage, malformed/incomplete/extra fields, bad scores/weights/citations, and inconsistent arithmetic; service tests verify no partial results.                                                                    |
 | AC10                | Controller/DTO serialization tests verify envelope and item fields, and absence of prohibited data.                                                                                                                                                                                       |
-| AC11                | Frontend tests verify the weighted total `% match` badge and four-criterion details render safely as text; badge colors use `weightedTotalScore`.                                                                                                                                    |
+| AC11                | Frontend tests verify band-only list badges, score-band colors, omission of numeric scores in the list, and safe rendering; match-details tests verify the numeric weighted total and four-criterion details.                                                               |
 | AC12                | Controller/UI tests verify invalid weights and model/worker failures use generic error presentation without partial results, while the existing Find Matches retry remains available.                                                                                                     |
 
 ## 11. Design Boundaries

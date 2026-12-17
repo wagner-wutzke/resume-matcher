@@ -13,23 +13,75 @@ import java.util.concurrent.Future;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import net.wowdev.ai.resume.matcher.model.JobOffer;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CandidateMatchRanker {
 
+  private static final String RANKING_RESPONSE_SCHEMA =
+      """
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["candidateId", "weightedTotalScore", "rubricBreakdown", "explanation"],
+              "properties": {
+                "candidateId": {"type": "string"},
+                "weightedTotalScore": {"type": "number"},
+                "rubricBreakdown": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["requiredSkills", "yearsOfExperience", "professionalExperience", "certifications"],
+                  "properties": {
+                    "requiredSkills": {"$ref": "#/$defs/criterion"},
+                    "yearsOfExperience": {"$ref": "#/$defs/criterion"},
+                    "professionalExperience": {"$ref": "#/$defs/criterion"},
+                    "certifications": {"$ref": "#/$defs/criterion"}
+                  }
+                },
+                "explanation": {"type": "string"}
+              }
+            }
+          }
+        },
+        "$defs": {
+          "criterion": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["weight", "rawScore", "weightedScore", "citation"],
+            "properties": {
+              "weight": {"type": "number"},
+              "rawScore": {"type": "integer", "minimum": 0, "maximum": 5},
+              "weightedScore": {"type": "number"},
+              "citation": {"type": "string"}
+            }
+          }
+        }
+      }
+      """;
+
   private final ChatClient chatClient;
   private final CandidateMatchPromptBuilder promptBuilder;
   private final CandidateMatchingProperties properties;
+  private final RubricScoreCalculator rubricScoreCalculator;
 
   public CandidateMatchRanker(
       ChatClient.Builder chatClientBuilder,
       CandidateMatchPromptBuilder promptBuilder,
-      CandidateMatchingProperties properties) {
+      CandidateMatchingProperties properties,
+      RubricScoreCalculator rubricScoreCalculator) {
     this.chatClient = chatClientBuilder.build();
     this.promptBuilder = promptBuilder;
     this.properties = properties;
+    this.rubricScoreCalculator = rubricScoreCalculator;
   }
 
   public List<List<CandidateChunkRanking>> rankChunks(
@@ -81,7 +133,13 @@ public class CandidateMatchRanker {
                 OpenAiChatOptions.builder()
                     .temperature(properties.getTemperature())
                     .topP(properties.getTopP())
-                    .seed(properties.getSeed()))
+                    .seed(properties.getSeed())
+                    .responseFormat(
+                        OpenAiChatModel.ResponseFormat.builder()
+                            .type(OpenAiChatModel.ResponseFormat.Type.JSON_SCHEMA)
+                            .jsonSchema(RANKING_RESPONSE_SCHEMA)
+                            .strict(true)
+                            .build()))
             .user(promptText)
             .call()
             .entity(RankingResponse.class);
@@ -90,17 +148,24 @@ public class CandidateMatchRanker {
     }
     return response.items().stream()
         .map(
-            item ->
-                new CandidateChunkRanking(
-                    item.candidateId(),
-                    0,
-                    item.explanation(),
-                    new CandidateRubricScore(
-                        item.weightedTotalScore() == null
-                            ? BigDecimal.ZERO
-                            : item.weightedTotalScore(),
-                        item.rubricBreakdown())))
+            item -> {
+              RubricBreakdown breakdown = item.rubricBreakdown();
+              CandidateRubricScore rubricScore =
+                  rubricScoreCalculator.calculate(
+                      rubricWeights,
+                      new RubricEvidence(
+                          evidence(breakdown.requiredSkills()),
+                          evidence(breakdown.yearsOfExperience()),
+                          evidence(breakdown.professionalExperience()),
+                          evidence(breakdown.certifications())));
+              return new CandidateChunkRanking(
+                  item.candidateId(), 0, item.explanation(), rubricScore);
+            })
         .toList();
+  }
+
+  private RubricCriterionEvidence evidence(RubricCriterionScore score) {
+    return new RubricCriterionEvidence(score.rawScore(), score.citation());
   }
 
   private List<List<Candidate>> partition(List<Candidate> candidates) {

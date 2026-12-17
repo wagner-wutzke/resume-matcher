@@ -56,11 +56,13 @@ public final class EvaluationMetricCalculator {
         uniqueRanked.stream()
             .filter(judgedPool::contains)
             .map(relevanceById::get)
+            .map(EvaluationMetricCalculator::relevanceGrade)
             .limit(k)
             .toList();
     List<Integer> idealGrades =
         judgedPool.stream()
             .map(relevanceById::get)
+            .map(EvaluationMetricCalculator::relevanceGrade)
             .sorted(Comparator.reverseOrder())
             .limit(k)
             .toList();
@@ -84,33 +86,6 @@ public final class EvaluationMetricCalculator {
     return new EvaluationMetricAggregate(mean, applicable.size());
   }
 
-  public static EvaluationMetricValue meanAbsoluteError(
-      List<Double> predicted, List<Integer> actual) {
-    validateScorePairs(predicted, actual);
-    if (predicted.isEmpty()) {
-      return EvaluationMetricValue.notApplicable("NO_JUDGED_SCORES");
-    }
-    double total = 0.0;
-    for (int index = 0; index < predicted.size(); index++) {
-      total += Math.abs(predicted.get(index) - actual.get(index));
-    }
-    return EvaluationMetricValue.applicable(total / predicted.size());
-  }
-
-  public static EvaluationMetricValue rootMeanSquaredError(
-      List<Double> predicted, List<Integer> actual) {
-    validateScorePairs(predicted, actual);
-    if (predicted.isEmpty()) {
-      return EvaluationMetricValue.notApplicable("NO_JUDGED_SCORES");
-    }
-    double meanSquaredError = 0.0;
-    for (int index = 0; index < predicted.size(); index++) {
-      double error = predicted.get(index) - actual.get(index);
-      meanSquaredError += error * error;
-    }
-    return EvaluationMetricValue.applicable(Math.sqrt(meanSquaredError / predicted.size()));
-  }
-
   public static String matchingLabel(int score) {
     if (score < 0 || score > 100) {
       throw new IllegalArgumentException("matching score must be between 0 and 100");
@@ -127,32 +102,23 @@ public final class EvaluationMetricCalculator {
     return "strong match";
   }
 
-  private static void validateScorePairs(List<Double> predicted, List<Integer> actual) {
-    if (predicted == null || actual == null || predicted.size() != actual.size()) {
-      throw new IllegalArgumentException("predicted and reference scores must have equal size");
-    }
-    for (int index = 0; index < predicted.size(); index++) {
-      Double score = predicted.get(index);
-      Integer reference = actual.get(index);
-      if (score == null
-          || !Double.isFinite(score)
-          || score < 0
-          || score > 100
-          || reference == null
-          || reference < 0
-          || reference > 100) {
-        throw new IllegalArgumentException("scores must be finite values between 0 and 100");
-      }
-    }
-  }
-
   private static double discountedGain(List<Integer> grades) {
     double total = 0.0;
     for (int index = 0; index < grades.size(); index++) {
-      double gain = Math.pow(2.0, grades.get(index) / 100.0) - 1.0;
+      double gain = Math.pow(2.0, grades.get(index)) - 1.0;
       total += gain / (Math.log(index + 2.0) / Math.log(2.0));
     }
     return total;
+  }
+
+  private static int relevanceGrade(int score) {
+    return switch (matchingLabel(score)) {
+      case "no match" -> 0;
+      case "low match" -> 1;
+      case "good match" -> 2;
+      case "strong match" -> 3;
+      default -> throw new IllegalStateException("Unknown matching label");
+    };
   }
 
   private static List<String> uniqueIds(List<String> ids) {

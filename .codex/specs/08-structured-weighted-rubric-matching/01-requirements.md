@@ -38,9 +38,9 @@ payloads, or embedding values.
 - Calculate criterion weighted scores and a 0–100 weighted total.
 - Rank candidates by the weighted rubric, with deterministic tie-breaking.
 - Return the weighted total and complete criterion breakdown with each API match item.
-- Present the weighted total and criterion evidence in the matching results and candidate match
-  details views.
-- Use `weightedTotalScore` as the displayed match score and base badge colors on this value.
+- Present the weighted total and criterion evidence in candidate match details.
+- In the Matching Candidates list, show only the match-band label, with its background color
+  determined by `weightedTotalScore`; do not show the numeric score there.
 - Configure the OpenAI ranking call's temperature, top-p, and optional seed through application
   properties.
 
@@ -100,8 +100,11 @@ payloads, or embedding values.
   quote or a specific field/role reference from that candidate's supplied resume-derived data. If
   the candidate data contains no evidence for a criterion, set its raw score to 0 and its citation
   exactly to `No evidence provided.` Missing information is unknown, never a negative gap.
-- **BR06 — Weighted score display:** Use `weightedTotalScore` as the sole match score in the
-  response and UI. Do not request, calculate, filter by, or display a separate match percentage.
+- **BR06 — Weighted score display:** Use `weightedTotalScore` as the sole numeric match score in
+  the API and candidate match-details view. The Matching Candidates list displays only a band label
+  derived from that total: no match (0–50, red), low match (51–70, orange), good match (71–85,
+  yellow), or strong match (86–100, green). Do not display a numeric score or separate match
+  percentage in the list.
 - **BR07 — Final ranking:** Sort candidates by descending `weightedTotalScore`. Break exact ties by
   descending `requiredSkills` raw score, then descending `yearsOfExperience` raw score. If these
   values also tie, sort by candidate ID in ascending lexical order. Assign contiguous one-based
@@ -168,12 +171,14 @@ expose prompts, raw model output, source resumes, candidate email, or vectors.
 
 ### FR06 — Display the weighted evaluation
 
-Keep the existing match result ordering and candidate navigation. Display each candidate's weighted
-total as the match score and base badge color on that weighted total. In the candidate match-details view, display all
-four criterion weights, raw scores, weighted scores, and citations, followed by the overall
-explanation. Render candidate-derived text safely as text, not HTML. Preserve empty-result and
-failed-request behavior from Feature 05, except that the superseded percentage cutoff no longer
-applies.
+Keep the existing match result ordering and candidate navigation. In the Matching Candidates list,
+display only one of `no match`, `low match`, `good match`, or `strong match` for each candidate. Derive
+the label and red, orange, yellow, or green badge background from `weightedTotalScore` using the
+BR06 ranges. Do not show the numeric score or append a percentage in the list. In candidate
+match-details, display the numeric weighted total, all four criterion weights, raw scores, weighted
+scores, and citations, followed by the overall explanation. Render candidate-derived text safely as
+text, not HTML. Preserve empty-result and failed-request behavior from Feature 05, except that the
+superseded percentage cutoff no longer applies.
 
 ### FR07 — Return model output as JSON
 
@@ -298,7 +303,8 @@ model options.
 
 - **Given** candidates have validated weighted rubric totals
 - **When** final results are assembled and displayed
-- **Then** the weighted total determines candidate order and the match badge color.
+- **Then** the weighted total determines candidate order and the match-band label and color.
+- **And** the Matching Candidates list shows only the band label, with no numeric score or percent.
 - **And** no separate match percentage is requested, returned, filtered, or displayed.
 
 ### AC08 — Complete model response
@@ -331,7 +337,8 @@ model options.
 
 - **Given** one or more qualifying matches are displayed
 - **When** the recruiter opens the results or a candidate's match details
-- **Then** the weighted total is visible and controls the badge color.
+- **Then** each list badge shows only the weighted-score band label and its color follows BR06.
+- **And** the numeric weighted total is visible in candidate match details, not in the list.
 - **And** the detail view shows all four criteria with weight, raw score, weighted score, and
   citation, plus the overall explanation.
 - **And** rendered candidate values are text and cannot inject HTML.

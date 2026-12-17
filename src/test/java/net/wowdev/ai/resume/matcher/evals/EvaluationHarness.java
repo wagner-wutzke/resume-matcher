@@ -140,12 +140,7 @@ public final class EvaluationHarness {
     if (!runsRanking(properties.mode()) && properties.mode() != EvaluationMode.EXPLANATION) {
       return null;
     }
-    return new RankingEvaluationRunner(
-            ranker,
-            aggregator,
-            weightsResolver,
-            properties.rankingK(),
-            runsExplanations(properties.mode()) ? evaluator : null)
+    return new RankingEvaluationRunner(ranker, aggregator, weightsResolver, properties.rankingK())
         .evaluate(
             goldenSet,
             candidatesByEmail,

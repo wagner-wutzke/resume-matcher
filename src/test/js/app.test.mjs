@@ -383,7 +383,7 @@ test("requests matches for the selected position and renders ranked summaries as
           items: [
             {
               rank: 1,
-              weightedTotalScore: 85, weightedTotalScore: 77.4,
+              weightedTotalScore: 77.4,
               candidate: {
                 id: "candidate-1",
                 fullname: "<img src=x onerror=alert(1)>",
@@ -397,7 +397,7 @@ test("requests matches for the selected position and renders ranked summaries as
             },
             {
               rank: 2,
-              weightedTotalScore: 99, weightedTotalScore: 91.5,
+              weightedTotalScore: 91.5,
               candidate: {
                 id: "candidate-2",
                 fullname: "Second Candidate",
@@ -435,10 +435,10 @@ test("requests matches for the selected position and renders ranked summaries as
   );
   assert.deepEqual(
     resultList.children.map((item) => item.children[0].children[1].textContent),
-    ["77.4% match", "91.5% match"],
+    ["good match", "strong match"],
   );
-  assert.match(resultList.children[0].children[0].children[0].attributes.get("aria-label"), /77\.4/);
-  assert.match(resultList.textContent, /77\.4% match/);
+  assert.match(resultList.children[0].children[0].children[0].attributes.get("aria-label"), /good match/);
+  assert.doesNotMatch(resultList.textContent, /%|77\.4|91\.5/);
   assert.match(resultList.textContent, /<img src=x onerror=alert\(1\)>/);
   assert.match(resultList.textContent, /Evidence: relevant experience\./);
   assert.equal(resultList.children[0].children[0].children[0].innerHTML, "");
@@ -461,6 +461,71 @@ test("requests matches for the selected position and renders ranked summaries as
   await toggleDetails.click();
   assert.equal(elements.get("#position-details-content").hidden, true);
   assert.equal(toggleDetails.attributes.get("aria-expanded"), "false");
+});
+
+test("renders match band labels and colors at every score boundary", async () => {
+  const scores = [0, 50, 51, 70, 71, 85, 86, 100];
+  const elements = runApp(
+    async (url) => {
+      if (url === "/api/job-offers") {
+        return { ok: true, json: async () => [position("position-1")] };
+      }
+      if (url === "/api/job-offers/position-1/matches") {
+        return {
+          ok: true,
+          json: async () => ({
+            positionId: "position-1",
+            items: scores.map((weightedTotalScore, index) => ({
+              rank: index + 1,
+              weightedTotalScore,
+              candidate: { fullname: `Candidate ${index + 1}`, position: "Engineer" },
+              explanation: "Evidence supplied.",
+            })),
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({ items: [], page: 0, totalPages: 0 }) };
+    },
+    {},
+    true,
+  );
+  await flushApp();
+  elements.get("#position-list").children[0].click();
+  await elements.get("#find-matches").click();
+  await flushApp();
+
+  const badges = elements
+    .get("#match-results")
+    .children.map((item) => item.children[0].children[1]);
+  assert.deepEqual(
+    badges.map((badge) => badge.textContent),
+    [
+      "no match",
+      "no match",
+      "low match",
+      "low match",
+      "good match",
+      "good match",
+      "strong match",
+      "strong match",
+    ],
+  );
+  assert.deepEqual(
+    badges.map((badge) =>
+      ["match-score-red", "match-score-orange", "match-score-yellow", "match-score-green"]
+        .find((className) => badge.classList.contains(className))),
+    [
+      "match-score-red",
+      "match-score-red",
+      "match-score-orange",
+      "match-score-orange",
+      "match-score-yellow",
+      "match-score-yellow",
+      "match-score-green",
+      "match-score-green",
+    ],
+  );
+  assert.doesNotMatch(elements.get("#match-results").textContent, /%/);
 });
 
 test("does not request matches until a position is selected", async () => {

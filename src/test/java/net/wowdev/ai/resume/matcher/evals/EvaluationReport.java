@@ -22,9 +22,6 @@ public record EvaluationReport(
     String runFailureCategory,
     EvaluationMetricSummary recallAt20,
     EvaluationMetricSummary ndcgAt5,
-    EvaluationMetricSummary matchScoreMae,
-    EvaluationMetricSummary matchScoreRmse,
-    EvaluationMetricSummary scoreEvaluatorPassRate,
     EvaluationMetricSummary explanationPassRate,
     List<EvaluationCaseReport> cases) {
 

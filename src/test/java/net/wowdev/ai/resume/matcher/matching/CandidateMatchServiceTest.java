@@ -154,6 +154,23 @@ class CandidateMatchServiceTest {
   }
 
   @Test
+  void shouldRejectRankingResultForUnknownCandidateBeforeResponseMapping() {
+    JobOffer position = position();
+    Candidate candidate = candidate("candidate-1", "candidate@example.com");
+    when(jobOfferRepository.findById("position-1")).thenReturn(Optional.of(position));
+    when(semanticRetriever.retrieveCandidateEmails(any()))
+        .thenReturn(Set.of("candidate@example.com"));
+    when(candidateRepository.findByEmail("candidate@example.com"))
+        .thenReturn(Optional.of(candidate));
+    when(ranker.rankChunks(eq(position), eq(List.of(candidate)), any(RubricWeights.class)))
+        .thenReturn(List.of(List.of(ranking("unknown-candidate", "Unexpected model output."))));
+
+    assertThatThrownBy(() -> service.findMatches("position-1", null))
+        .isInstanceOf(CandidateMatchingUnavailableException.class)
+        .hasMessage("Candidate matching is unavailable");
+  }
+
+  @Test
   void shouldRejectInvalidWeightsBeforeCandidateRetrieval() {
     when(jobOfferRepository.findById("position-1")).thenReturn(Optional.of(position()));
     Map<String, BigDecimal> invalidWeights = Map.of("requiredSkills", new BigDecimal("100"));
