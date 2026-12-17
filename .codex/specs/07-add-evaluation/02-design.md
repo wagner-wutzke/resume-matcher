@@ -266,6 +266,11 @@ by candidate email or identifier.
 
 The HTML document is self-contained and uses semantic headings, tables, and embedded CSS for a
 simple professional presentation. Escape every dynamic text value before inserting it into HTML.
+Use fixed-layout column definitions for Candidate Rubric Details and each Case results table.
+Reserve at most 25% of the rubric table width for Evidence citation and distribute the remaining
+width among the identifier, rank, total, criterion, weight, and score columns. Assign explicit
+widths to case-result columns so status, score, reason, failure category, and counts remain legible.
+Wrap long cell content and retain horizontal scrolling for tables on narrow viewports.
 Do not include scripts, external resources, candidate emails or source IDs, fixture data, job
 descriptions, full candidate profiles, explanations, prompts, raw model/evaluator responses,
 exception messages, vector values, or credentials. Citation text is included only in rubric records.

@@ -268,6 +268,10 @@ normal application startup or matching.
   original candidate IDs, full profile evidence, prompts, explanations, raw model/evaluator output,
   vectors, and credentials; citation text is the sole candidate-evidence content included.
 - **And** citation text is escaped in HTML and appears consistently in JSON and HTML reports.
+- **And** the HTML rubric table limits the Evidence citation column to no more than 25% of table
+  width and assigns explicit widths to the other columns so citation text cannot crowd out scores.
+- **And** each HTML Case results table assigns explicit widths to its result columns and keeps
+  long values wrapped within cells; narrow viewports may scroll the table horizontally.
 - **And** both the JSON and HTML reports contain the same report data.
 - **And** the HTML report is stored beside the JSON report with the same filename stem and the
   `.html` extension, and uses a simple professional CSS presentation.

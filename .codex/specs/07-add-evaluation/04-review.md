@@ -76,3 +76,12 @@ and NDCG maps the four strings directly to grades 0–3. Focused loader, metric,
 harness, and report tests pass. The default fixture count assertion now matches its 33 records, and
 all golden joins resolve. Full unit tests and the live evaluation profile pass; Spotless and
 `git diff --check` pass.
+
+## HTML Evaluation Table Layout (2026-12-17)
+
+Candidate Rubric Details now uses explicit fixed column widths, with Evidence citation limited to
+25% of the table. Case results tables also define widths for each column. Long values wrap inside
+cells, and the existing scroll container handles narrow viewports. `EvaluationHtmlReportRendererTest`
+checks both table classes and the column definitions; `EvaluationReportWriterTest` continues to
+verify complete citation text and HTML escaping. Focused renderer/report tests, Spotless, and
+`git diff --check` passed.

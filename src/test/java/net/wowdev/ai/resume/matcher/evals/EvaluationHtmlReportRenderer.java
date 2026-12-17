@@ -79,6 +79,19 @@ final class EvaluationHtmlReportRenderer {
             background: #fff;
             text-align: left;
           }
+          .rubric-table {
+            min-width: 1080px;
+            table-layout: fixed;
+          }
+          .rubric-job { width: 10%; }
+          .rubric-candidate { width: 12%; }
+          .rubric-rank { width: 5%; }
+          .rubric-total { width: 9%; }
+          .rubric-criterion { width: 15%; }
+          .rubric-weight { width: 7%; }
+          .rubric-raw { width: 7%; }
+          .rubric-weighted { width: 10%; }
+          .rubric-citation { width: 25%; }
           th,
           td {
             padding: 12px 16px;
@@ -116,8 +129,15 @@ final class EvaluationHtmlReportRenderer {
             border-bottom: 0;
           }
           .case-table {
-            min-width: 920px;
+            min-width: 960px;
+            table-layout: fixed;
           }
+          .case-job { width: 14%; }
+          .case-status { width: 10%; }
+          .case-score { width: 9%; }
+          .case-reason { width: 22%; }
+          .case-failure { width: 20%; }
+          .case-counts { width: 25%; }
           .stage-data {
             margin: 0;
           }
@@ -262,7 +282,12 @@ final class EvaluationHtmlReportRenderer {
             .anyMatch(evaluationCase -> !evaluationCase.rubricCandidates().isEmpty());
     html.append("<section><h2>Candidate Rubric Details</h2>")
         .append("<p>Citation text is included as evidence for each criterion.</p>")
-        .append("<div class=\"table-scroll\"><table><thead><tr>")
+        .append("<div class=\"table-scroll\"><table class=\"rubric-table\"><colgroup>")
+        .append("<col class=\"rubric-job\"><col class=\"rubric-candidate\">")
+        .append("<col class=\"rubric-rank\"><col class=\"rubric-total\">")
+        .append("<col class=\"rubric-criterion\"><col class=\"rubric-weight\">")
+        .append("<col class=\"rubric-raw\"><col class=\"rubric-weighted\">")
+        .append("<col class=\"rubric-citation\"></colgroup><thead><tr>")
         .append("<th scope=\"col\">Job ID</th><th scope=\"col\">Candidate</th>")
         .append("<th scope=\"col\">Rank</th><th scope=\"col\">Weighted total</th>")
         .append("<th scope=\"col\">Criterion</th><th scope=\"col\">Weight</th>")
@@ -331,7 +356,11 @@ final class EvaluationHtmlReportRenderer {
     appendRow(html, "Not applicable cases", metric.notApplicableCases());
     appendTableBodyEnd(html);
     html.append("<h3>Case results</h3>")
-        .append("<div class=\"table-scroll\"><table><thead><tr>")
+        .append("<div class=\"table-scroll\"><table class=\"case-table\"><colgroup>")
+        .append("<col class=\"case-job\"><col class=\"case-status\">")
+        .append("<col class=\"case-score\"><col class=\"case-reason\">")
+        .append("<col class=\"case-failure\"><col class=\"case-counts\">")
+        .append("</colgroup><thead><tr>")
         .append("<th scope=\"col\">Job ID</th><th scope=\"col\">Status</th>")
         .append("<th scope=\"col\">Score</th><th scope=\"col\">Not applicable reason</th>")
         .append("<th scope=\"col\">Failure category</th><th scope=\"col\">Counts</th>")

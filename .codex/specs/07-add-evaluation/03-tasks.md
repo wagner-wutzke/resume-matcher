@@ -99,6 +99,12 @@
   validation and every band maps to the intended retrieval/NDCG behavior (**FR01–FR03, BR01–BR05,
   AC01–AC04, AC09**).
 
+- [x] **Task 3.9 — Improve HTML evaluation table layout:** Constrain the Evidence citation column
+  to at most 25% of the Candidate Rubric Details table, assign explicit widths to every rubric
+  column, and define widths for the Case results columns. Keep long values wrapped and preserve
+  horizontal scrolling on narrow viewports. Add renderer tests for the table classes and column
+  definitions (**AC07, NFR01**).
+
 ## Execution Rule
 
 Complete and verify one task before starting the next. Do not mark a task complete until its
