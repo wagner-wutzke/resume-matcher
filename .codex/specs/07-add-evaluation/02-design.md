@@ -52,7 +52,8 @@ Normal `./mvnw verify` does not run live evaluation and does not require evaluat
 credentials or Qdrant. The `evaluation` Maven profile requires a reachable isolated Qdrant service,
 configured chat model access for ranking/explanation evaluation, and a valid evaluation candidate
 fixture corpus. Retrieval-only mode does not call the chat model; ranking-only and explanation
-evaluation do not call Qdrant unless their selected setup explicitly requires retrieval.
+mode do not call Qdrant. Explanation mode still invokes the ranker to produce explanations, but only
+the explanation metric is calculated and reported in that mode.
 
 The profile runs `CandidateMatchingEvaluationIT` through Maven Failsafe. Before creating the Spring
 application context, the integration test validates settings, report destination, both input files,
@@ -97,7 +98,7 @@ Use the current array-shaped golden JSON. Its records have the following form:
     "expectedCandidates": [
       {
         "email": "candidate@example.test",
-        "relevanceScore": 75
+        "relevanceBand": "good match"
       }
     ]
   }
@@ -105,9 +106,10 @@ Use the current array-shaped golden JSON. Its records have the following form:
 ```
 
 `jobId` is the report-safe case identifier. The `email` value is used only as a join key between
-the current golden file and evaluation fixtures; it must not appear in report fields or logs. New
-golden data follows the schema in `01-requirements.md` and must be supplied or confirmed by the
-user with its human-assigned scores.
+the current golden file and evaluation fixtures; it must not appear in report fields or logs.
+`relevanceBand` is a recruiter-assigned label and must be exactly one of the four supported band
+strings. New golden data follows the schema in `01-requirements.md` and must be supplied or confirmed
+by the user with its human-assigned bands.
 
 ### Candidate fixture corpus
 
@@ -163,8 +165,8 @@ independent of candidate content. All profile values and join-key emails must be
 copy real resumes or candidate records. Each selected golden candidate used for ranking or
 explanation evaluation must resolve to exactly one fixture. Retrieval evaluation uses all fixture
 records as its candidate corpus, loaded into the dedicated evaluation collection through the
-existing embedding document builder. The report includes fixture coverage counts, not identifiers
-or profile content.
+existing embedding document builder. The report includes fixture coverage counts and rubric
+details keyed by per-job aliases, never fixture identifiers or full profile content.
 
 The evaluation profile does not import production candidate documents or resume files. A missing
 fixture, duplicate fixture key, invalid field type, missing required field, or unresolved required
@@ -174,7 +176,7 @@ golden identifier is a preflight validation failure.
 
 1. Validate settings, paths, and resource names, then load the golden JSON and candidate fixture
    corpus. Validate shape, required values, unique job
-   IDs, unique candidate labels within a job, integer scores from 0 through 100, fixture key
+   IDs, unique candidate labels within a job, exact allowed `relevanceBand` values, fixture key
    uniqueness, and required fixture coverage. Reject the run before starting Spring or making
    external calls if validation fails. Check both report paths for a writable existing target or
    nearest existing parent directory without creating or truncating files.
@@ -189,7 +191,8 @@ golden identifier is a preflight validation failure.
    and send them through the production ranker and aggregator. Ranking-only mode uses the judged
    pool. In all mode, rank retrieved candidates that resolve to fixtures, including unjudged
    candidates. Do not rank retrieval misses or treat unjudged candidates as non-relevant.
-6. Calculate Recall@20 and NDCG@5 from identifier matches and human labels mapped to the four ordinal grades. For each generated
+6. Calculate Recall@20 and NDCG@5 from identifier matches and recruiter bands mapped directly to
+   the four ordinal grades. For each generated
    candidate explanation, construct a Spring AI `EvaluationRequest` for `RelevancyEvaluator`:
    position description as `userText`, the explanation as `responseContent`, and one supporting
    `Document` containing candidate position, skills, location, allocation, experience, years of
@@ -197,7 +200,7 @@ golden identifier is a preflight validation failure.
    The evaluator checks whether the explanation is in line with the position and candidate evidence.
    Its boolean pass and score are recorded separately from the human-label metrics.
 7. Validate score structure and deterministic weighted-score arithmetic independently. Do not compare
-   returned weighted totals with recruiter `relevanceScore`, and do not invoke a score discrepancy
+   returned weighted totals with recruiter `relevanceBand`, and do not invoke a score discrepancy
    evaluator. The current labels represent overall relevance, not the four rubric criteria.
 9. Continue independent cases after a case-level failure where the shared service remains usable.
    Record success, not-applicable, or a bounded failure category for every stage. Calculate
@@ -206,7 +209,9 @@ golden identifier is a preflight validation failure.
    failure changes the run status to failed and is represented by a sanitized category.
 
 Retrieval-only mode does not call the ranker or evaluator. Ranking-only mode does not call Qdrant.
-Explanation mode runs ranking to obtain explanations but does not calculate retrieval Recall@20.
+Modes select reported metrics, not fully isolated computations. Explanation mode runs ranking to
+obtain explanations but reports only explanation evaluation and does not calculate retrieval
+Recall@20 or NDCG@5.
 For `all` mode, ranking metrics are conditional on candidates retrieved from the
 evaluation collection and resolved to fixtures. Unjudged results may be ranked and reported as
 coverage, but are excluded from NDCG and numeric score comparison. A successful empty retrieval has
@@ -216,7 +221,8 @@ applicable; a retrieval error is a failure.
 ## 5. Metric and Evaluator Definitions
 
 - **Recall@20:** relevant retrieved candidates divided by all candidates whose derived
-  `matchingLabel` is `good match` or `strong match` in that job's golden labels. Use unique candidate identifiers
+  `relevanceBand` is not `no match` in that job's golden labels. Thus low, good, and strong matches
+  are relevant. Use unique candidate identifiers
   and cap retrieval results at 20. A zero denominator is not applicable.
 - **NDCG@5:** for one-based rank `i`, gain is `2^grade - 1`, with grades 0/1/2/3 for no/low/good/strong match and discounted gain
   is `gain / log2(i + 1)`. DCG uses returned candidates that have human labels, up to five. Ideal
@@ -235,7 +241,7 @@ applicable; a retrieval error is a failure.
   included in reports.
 - **Rubric score accuracy:** not calculated from the current golden set. Recruiter overall relevance
   labels are not criterion-level rubric references. Add human raw-score labels for all four criteria
-  before computing per-criterion agreement or weighted-total MAE.
+  before evaluating rubric accuracy.
 - **Aggregate:** macro-average per-case Recall@20 and NDCG@5 across successful applicable cases.
   Explanation pass rate averages successful candidate-level outcomes. Include each denominator and
   failed/not-applicable counts. Do not combine these measures into a single score.
@@ -246,30 +252,38 @@ Write the JSON report to `evaluation.report` and an HTML report beside it with t
 stem and `.html` extension. Render both from the same `EvaluationReport` data so the HTML presents
 the same metadata, settings, aggregate values, per-case outcomes, and final status as the JSON.
 Report retrieval/ranking/explanation metrics are rounded to four decimal places in the range 0–1.
-Do not report MAE/RMSE for rubric totals until criterion-level human reference labels are available. Represent
-not-applicable values as JSON `null` with a reason and as a clearly labeled not-applicable value in
-HTML. Per-case results use only `jobId`, counts, numeric scores, stage statuses, and sanitized
-failure categories; candidate-level evaluator outcomes are summarized by counts, never keyed by
-candidate email or identifier.
+Do not report rubric accuracy until criterion-level human reference labels are available. For every
+successfully ranked candidate, include the weighted total and all four criteria with weight, raw
+score, weighted score, and citation text. Generate aliases such as `candidate-001` independently
+within each job case by sorting candidate IDs before assigning the aliases; do not serialize source
+candidate IDs, names, or emails. Include the same rubric records in JSON and HTML. Citation text is
+the requested evidence content and may contain personal data, so generated reports are sensitive
+artifacts. Escape citation text in HTML. Represent not-applicable values as JSON `null` with a
+reason and as a clearly labeled not-applicable value in HTML. Per-case results use only `jobId`,
+counts, numeric scores, stage statuses, and sanitized failure categories, plus the explicitly
+requested rubric records. Candidate-level evaluator outcomes are summarized by counts, never keyed
+by candidate email or identifier.
 
 The HTML document is self-contained and uses semantic headings, tables, and embedded CSS for a
 simple professional presentation. Escape every dynamic text value before inserting it into HTML.
-Do not include scripts, external resources, candidate emails or IDs, fixture data, job descriptions,
-candidate evidence, explanations, prompts, raw model/evaluator responses, exception messages,
-vector values, or credentials.
+Do not include scripts, external resources, candidate emails or source IDs, fixture data, job
+descriptions, full candidate profiles, explanations, prompts, raw model/evaluator responses,
+exception messages, vector values, or credentials. Citation text is included only in rubric records.
 
 Verify the privacy boundary separately for each serialized format. Report-writer tests must assert
-that HTML output, as well as JSON output, omits representative sensitive values for candidate
-identity, position content, evidence, prompts, explanations, model/evaluator responses, vectors, and
-credentials. A JSON-only privacy assertion does not verify the HTML report.
+that HTML output, as well as JSON output, includes the requested criterion citations and omits
+candidate names, emails, source IDs, position content, full profile evidence, prompts, explanations,
+model/evaluator responses, vectors, and credentials. Verify HTML escaping for citation text. A
+JSON-only serialization assertion does not verify the HTML report.
 
 Include dataset revision/checksum, run ID, UTC start/end time, mode, retrieval/ranking cutoffs,
 fixed relevant categories, model identifiers when available, evaluator identity, matching configuration,
-fixture coverage counts, and whether integrations were live or deterministic adapters. Do not
-include job descriptions, candidate emails, candidate IDs, fixture data, candidate evidence,
-explanations, prompts, raw model/evaluator responses, exception messages, vector values, or
-credentials. Logs include only run ID, stage, opaque job ID, bounded outcome, and sanitized error
-category.
+fixture coverage counts, rubric records, and whether integrations were live or deterministic
+adapters. Do not include job descriptions, candidate emails, source candidate IDs, fixture data,
+full candidate profiles, explanations, prompts, raw model/evaluator responses, exception messages,
+vector values, or credentials. Rubric citation text is the only candidate evidence retained and
+makes the reports sensitive artifacts. Logs include only run ID, stage, opaque job ID, bounded
+outcome, and sanitized error category.
 
 If all selected cases fail, mark the run `FAILED`. If at least one case completes and at least one
 fails, mark it `PARTIAL`. If every case completes, including cases with not-applicable metrics,
@@ -312,8 +326,8 @@ status counts these case outcomes; a run-level cleanup failure overrides the agg
 | FR01, AC01      | `GoldenSetLoaderTest`, `CandidateFixtureLoaderTest`, and `EvaluationHarnessTest` cover structure, joins, and rejection before vector-store invocation. |
 | FR02, AC02–AC03 | `EvaluationMetricCalculatorTest` and `RetrievalEvaluationRunnerTest` cover fixed relevant categories, Recall@20, empty relevant sets, and macro aggregation. |
 | FR03, AC04      | `EvaluationMetricCalculatorTest`, `RankingEvaluationRunnerTest`, and `EvaluationHarnessTest` cover graded gain, cutoff, judged candidates, conditional pools, and empty retrieval. |
-| FR04, FR04a, AC05–AC06 | Explanation and score-evaluation tests cover evaluator request construction, numeric metrics, outcome aggregation, and unusable or failed evaluator responses. |
-| FR05, AC07      | `EvaluationReportWriterTest` and `EvaluationHarnessTest` cover matching JSON/HTML data, sibling paths, HTML escaping/styling, privacy assertions against both formats, statuses, and report failures. |
+| FR04, FR04a, AC05–AC06 | Explanation and report tests cover evaluator request construction, score-band summaries, outcome aggregation, and unusable or failed evaluator responses. |
+| FR05, AC07      | `EvaluationReportWriterTest` and `EvaluationHarnessTest` cover matching JSON/HTML rubric records, opaque per-case aliases, citation inclusion/escaping, identity exclusion, sibling paths, statuses, and report failures. |
 | FR06, AC08      | `CandidateMatchingEvaluationIT`, the `evaluation` Failsafe profile, and `EvaluationVectorStoreManagerTest` cover opt-in execution and collection isolation. |
 | BR06, AC09      | The golden-set schema example in `01-requirements.md` documents the requested future-data shape. |
 
@@ -325,9 +339,9 @@ status counts these case outcomes; a run-level cleanup failure overrides the agg
   evaluation corpus.
 - Do not use Spring AI evaluator output as the human relevance label or as a substitute for
   Recall@20/NDCG@5.
-- Do not include identifying data or raw content in reports, logs, or the checked-in fixture
-  candidate profiles. An email value may appear only as the current golden-set join key; keep it
-  out of evaluation output and logs.
+- Do not include identifying data in reports or logs. Raw evidence may appear only as rubric
+  citation text in reports, under per-job opaque aliases; citation-bearing report artifacts are
+  sensitive. Keep emails out of evaluation output and logs, and use synthetic checked-in fixtures.
 - Do not run a live benchmark in the default Maven lifecycle.
 - Do not add historical golden records or candidate fixtures without user-provided or user-approved
   data.
@@ -340,10 +354,10 @@ status counts these case outcomes; a run-level cleanup failure overrides the agg
 - The report writer creates parent directories and writes both formats through temporary files
   before replacing their destinations. Its exceptions expose only the bounded report-write
   category. The HTML path is derived from the configured JSON report path.
-- A live run requires a user-provided or user-approved fixture corpus that resolves every required
-  golden candidate join. The current workspace audit found 11 fixture records, 2 unresolved golden
-  joins, and no duplicate labels in the 3-case golden file. Fixture approval/provenance must be
-  confirmed before a live run.
-- Deterministic tests verify stage orchestration and failure behavior. They do not claim a live
-  model or Qdrant run; provider integration remains unverified until the input prerequisites are
-  resolved and the profile is run in an evaluation-only environment.
+- A live run requires an approved fixture corpus that resolves every required golden candidate
+  join. The bundled corpus currently has 33 fixture records and resolves all 50 expected-candidate
+  references across six case records. Corpus provenance/approval remains unconfirmed for a live
+  evaluation.
+- Deterministic tests verify stage orchestration and failure behavior. The current live profile run
+  completed with the configured model and Qdrant services against the supplied fixture corpus.
+  Results describe only this six-case benchmark and do not establish broader model performance.

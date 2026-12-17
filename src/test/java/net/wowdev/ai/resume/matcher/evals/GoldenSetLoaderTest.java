@@ -19,7 +19,29 @@ class GoldenSetLoaderTest {
 
     assertThat(cases).hasSize(1);
     assertThat(cases.getFirst().jobId()).isEqualTo("JD-1");
-    assertThat(cases.getFirst().groundTruthScoreMap()).containsEntry("candidate@example.test", 75);
+    assertThat(cases.getFirst().groundTruthBandMap())
+        .containsEntry("candidate@example.test", "good match");
+  }
+
+  @Test
+  void shouldLoadEverySupportedRecruiterBand() {
+    String json =
+        "[{\"jobId\":\"JD-1\",\"jobDescription\":\"Position\","
+            + "\"expectedCandidates\":["
+            + candidateJson("a@example.test", "no match")
+            + ","
+            + candidateJson("b@example.test", "low match")
+            + ","
+            + candidateJson("c@example.test", "good match")
+            + ","
+            + candidateJson("d@example.test", "strong match")
+            + "]}]";
+
+    assertThat(loader.loadGoldenSet(stream(json)).getFirst().groundTruthBandMap())
+        .containsEntry("a@example.test", "no match")
+        .containsEntry("b@example.test", "low match")
+        .containsEntry("c@example.test", "good match")
+        .containsEntry("d@example.test", "strong match");
   }
 
   @Test
@@ -47,7 +69,11 @@ class GoldenSetLoaderTest {
   @Test
   void shouldRejectDuplicateJobIds() {
     String json =
-        "[" + job("JD-1", "a@example.test", 10) + "," + job("JD-1", "b@example.test", 20) + "]";
+        "["
+            + job("JD-1", "a@example.test", "no match")
+            + ","
+            + job("JD-1", "b@example.test", "low match")
+            + "]";
 
     assertInvalid(json, "jobId must be unique");
   }
@@ -58,19 +84,23 @@ class GoldenSetLoaderTest {
         "["
             + jobWithCandidates(
                 "JD-1",
-                "{\"email\":\"a@example.test\",\"relevanceScore\":10},"
-                    + "{\"email\":\" A@example.test \",\"relevanceScore\":20}")
+                "{\"email\":\"a@example.test\",\"relevanceBand\":\"no match\"},"
+                    + "{\"email\":\" A@example.test \",\"relevanceBand\":\"low match\"}")
             + "]";
 
     assertInvalid(json, "duplicates a candidate");
   }
 
   @Test
-  void shouldRejectNonIntegerAndOutOfRangeScores() {
-    assertInvalid(jobJson("\"75\""), "must be an integer");
-    assertInvalid(jobJson("75.5"), "must be an integer");
-    assertInvalid(jobJson("-1"), "between 0 and 100");
-    assertInvalid(jobJson("101"), "between 0 and 100");
+  void shouldRejectMissingWrongTypeAndUnsupportedBands() {
+    assertInvalid(
+        "[{\"jobId\":\"JD-1\",\"jobDescription\":\"Position\","
+            + "\"expectedCandidates\":[{\"email\":\"a@example.test\","
+            + "\"relevanceScore\":75}]}]",
+        "relevanceBand");
+    assertInvalid(jobJson("null"), "must be a supported match band");
+    assertInvalid(jobJson("75"), "must be a supported match band");
+    assertInvalid(jobJson("\"excellent match\""), "must be a supported match band");
   }
 
   @Test
@@ -90,12 +120,12 @@ class GoldenSetLoaderTest {
   }
 
   private static String validGoldenSet() {
-    return "[" + job("JD-1", "candidate@example.test", 75) + "]";
+    return "[" + job("JD-1", "candidate@example.test", "good match") + "]";
   }
 
-  private static String job(String jobId, String email, int score) {
+  private static String job(String jobId, String email, String band) {
     return jobWithCandidates(
-        jobId, "{\"email\":\"" + email + "\",\"relevanceScore\":" + score + "}");
+        jobId, "{\"email\":\"" + email + "\",\"relevanceBand\":\"" + band + "\"}");
   }
 
   private static String jobWithCandidates(String jobId, String candidates) {
@@ -106,12 +136,16 @@ class GoldenSetLoaderTest {
         + "]}";
   }
 
-  private static String jobJson(String score) {
+  private static String jobJson(String band) {
     return "[{\"jobId\":\"JD-1\",\"jobDescription\":\"Position\","
         + "\"expectedCandidates\":[{\"email\":\"a@example.test\","
-        + "\"relevanceScore\":"
-        + score
+        + "\"relevanceBand\":"
+        + band
         + "}]}]";
+  }
+
+  private static String candidateJson(String email, String band) {
+    return "{\"email\":\"" + email + "\",\"relevanceBand\":\"" + band + "\"}";
   }
 
   private static ByteArrayInputStream stream(String value) {

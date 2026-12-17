@@ -95,7 +95,7 @@ public final class EvaluationHarness {
             properties,
             chatModelId,
             runsRanking(properties.mode()) || runsExplanations(properties.mode())
-                ? "spring-ai-Evaluator(score-discrepancy)+RelevancyEvaluator"
+                ? "RelevancyEvaluator"
                 : null,
             new EvaluationMatchingConfiguration(
                 matchingProperties.getChunkSize(),
@@ -253,8 +253,7 @@ public final class EvaluationHarness {
           (int)
               jobCase.expectedCandidates().stream()
                   .filter(
-                      candidate ->
-                          EvaluationMetricCalculator.isRelevant(candidate.relevanceScore()))
+                      candidate -> EvaluationMetricCalculator.isRelevant(candidate.relevanceBand()))
                   .count();
       failures.add(
           new RetrievalCaseResult(

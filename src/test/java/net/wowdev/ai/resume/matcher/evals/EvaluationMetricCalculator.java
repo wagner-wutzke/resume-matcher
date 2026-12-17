@@ -14,9 +14,9 @@ public final class EvaluationMetricCalculator {
   private EvaluationMetricCalculator() {}
 
   public static EvaluationMetricValue recallAtK(
-      List<String> retrievedIds, Map<String, Integer> relevanceById, int k) {
+      List<String> retrievedIds, Map<String, String> relevanceById, int k) {
     requirePositive(k, "k");
-    requireScoreRange(relevanceById);
+    requireLabels(relevanceById);
     Set<String> relevantIds =
         relevanceById.entrySet().stream()
             .filter(entry -> isRelevant(entry.getValue()))
@@ -31,18 +31,25 @@ public final class EvaluationMetricCalculator {
     return EvaluationMetricValue.applicable((double) hits / relevantIds.size());
   }
 
-  public static boolean isRelevant(int relevanceScore) {
-    return "good match".equals(matchingLabel(relevanceScore))
-        || "strong match".equals(matchingLabel(relevanceScore));
+  public static boolean isRelevant(String relevanceBand) {
+    requireSupportedBand(relevanceBand);
+    return !"no match".equals(relevanceBand);
+  }
+
+  public static boolean isSupportedBand(String relevanceBand) {
+    return "no match".equals(relevanceBand)
+        || "low match".equals(relevanceBand)
+        || "good match".equals(relevanceBand)
+        || "strong match".equals(relevanceBand);
   }
 
   public static EvaluationMetricValue ndcgAtK(
       List<String> rankedIds,
-      Map<String, Integer> relevanceById,
+      Map<String, String> relevanceById,
       Set<String> rankingPoolIds,
       int k) {
     requirePositive(k, "k");
-    requireScoreRange(relevanceById);
+    requireLabels(relevanceById);
     if (rankingPoolIds == null) {
       throw new IllegalArgumentException("rankingPoolIds must not be null");
     }
@@ -86,7 +93,7 @@ public final class EvaluationMetricCalculator {
     return new EvaluationMetricAggregate(mean, applicable.size());
   }
 
-  public static String matchingLabel(int score) {
+  public static String rubricScoreBand(int score) {
     if (score < 0 || score > 100) {
       throw new IllegalArgumentException("matching score must be between 0 and 100");
     }
@@ -111,8 +118,9 @@ public final class EvaluationMetricCalculator {
     return total;
   }
 
-  private static int relevanceGrade(int score) {
-    return switch (matchingLabel(score)) {
+  private static int relevanceGrade(String relevanceBand) {
+    requireSupportedBand(relevanceBand);
+    return switch (relevanceBand) {
       case "no match" -> 0;
       case "low match" -> 1;
       case "good match" -> 2;
@@ -153,20 +161,22 @@ public final class EvaluationMetricCalculator {
     return unique;
   }
 
-  private static void requireScoreRange(Map<String, Integer> relevanceById) {
+  private static void requireLabels(Map<String, String> relevanceById) {
     if (relevanceById == null) {
       throw new IllegalArgumentException("relevance labels must not be null");
     }
-    for (Map.Entry<String, Integer> entry : relevanceById.entrySet()) {
-      Integer score = entry.getValue();
-      if (entry.getKey() == null
-          || entry.getKey().isBlank()
-          || score == null
-          || score < 0
-          || score > 100) {
+    for (Map.Entry<String, String> entry : relevanceById.entrySet()) {
+      String band = entry.getValue();
+      if (entry.getKey() == null || entry.getKey().isBlank() || !isSupportedBand(band)) {
         throw new IllegalArgumentException(
-            "relevance labels must use non-empty IDs and scores 0-100");
+            "relevance labels must use non-empty IDs and supported match bands");
       }
+    }
+  }
+
+  private static void requireSupportedBand(String relevanceBand) {
+    if (!isSupportedBand(relevanceBand)) {
+      throw new IllegalArgumentException("relevance band must be a supported match band");
     }
   }
 

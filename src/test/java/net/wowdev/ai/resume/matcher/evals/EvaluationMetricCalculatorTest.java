@@ -11,22 +11,24 @@ import org.junit.jupiter.api.Test;
 class EvaluationMetricCalculatorTest {
 
   @Test
-  void shouldDeriveMatchingLabelsAtInclusiveBandBoundaries() {
-    assertThat(EvaluationMetricCalculator.matchingLabel(0)).isEqualTo("no match");
-    assertThat(EvaluationMetricCalculator.matchingLabel(50)).isEqualTo("no match");
-    assertThat(EvaluationMetricCalculator.matchingLabel(51)).isEqualTo("low match");
-    assertThat(EvaluationMetricCalculator.matchingLabel(70)).isEqualTo("low match");
-    assertThat(EvaluationMetricCalculator.matchingLabel(71)).isEqualTo("good match");
-    assertThat(EvaluationMetricCalculator.matchingLabel(85)).isEqualTo("good match");
-    assertThat(EvaluationMetricCalculator.matchingLabel(86)).isEqualTo("strong match");
-    assertThat(EvaluationMetricCalculator.matchingLabel(100)).isEqualTo("strong match");
+  void shouldDeriveDisplayBandFromRubricScoreAtInclusiveBoundaries() {
+    assertThat(EvaluationMetricCalculator.rubricScoreBand(0)).isEqualTo("no match");
+    assertThat(EvaluationMetricCalculator.rubricScoreBand(50)).isEqualTo("no match");
+    assertThat(EvaluationMetricCalculator.rubricScoreBand(51)).isEqualTo("low match");
+    assertThat(EvaluationMetricCalculator.rubricScoreBand(70)).isEqualTo("low match");
+    assertThat(EvaluationMetricCalculator.rubricScoreBand(71)).isEqualTo("good match");
+    assertThat(EvaluationMetricCalculator.rubricScoreBand(85)).isEqualTo("good match");
+    assertThat(EvaluationMetricCalculator.rubricScoreBand(86)).isEqualTo("strong match");
+    assertThat(EvaluationMetricCalculator.rubricScoreBand(100)).isEqualTo("strong match");
   }
 
   @Test
   void shouldCalculateRecallAtKFromUniqueRetrievedCandidates() {
     EvaluationMetricValue result =
         EvaluationMetricCalculator.recallAtK(
-            List.of("a", "a", "b", "c"), Map.of("a", 80, "b", 71, "c", 70), 3);
+            List.of("a", "a", "b", "c"),
+            Map.of("a", "good match", "b", "good match", "c", "low match"),
+            3);
 
     assertThat(result.value()).isEqualTo(1.0);
   }
@@ -35,7 +37,7 @@ class EvaluationMetricCalculatorTest {
   void shouldRespectRetrievalCutoff() {
     EvaluationMetricValue result =
         EvaluationMetricCalculator.recallAtK(
-            List.of("irrelevant", "relevant"), Map.of("relevant", 80), 1);
+            List.of("irrelevant", "relevant"), Map.of("relevant", "good match"), 1);
 
     assertThat(result.value()).isZero();
   }
@@ -43,27 +45,62 @@ class EvaluationMetricCalculatorTest {
   @Test
   void shouldMarkRecallNotApplicableWhenNoCandidateHasRelevantLabel() {
     EvaluationMetricValue result =
-        EvaluationMetricCalculator.recallAtK(List.of("candidate"), Map.of("candidate", 70), 20);
+        EvaluationMetricCalculator.recallAtK(
+            List.of("candidate"), Map.of("candidate", "no match"), 20);
 
     assertThat(result.isApplicable()).isFalse();
     assertThat(result.reason()).isEqualTo("NO_RELEVANT_CANDIDATES");
   }
 
   @Test
-  void shouldCountGoodAndStrongLabelsAsRelevantWithoutAConfigurableThreshold() {
+  void shouldCountAllMatchBandsExceptNoMatchAsRelevant() {
     EvaluationMetricValue result =
         EvaluationMetricCalculator.recallAtK(
             List.of("low", "good", "strong"),
-            Map.of("no", 50, "low", 70, "good", 71, "strong", 86),
+            Map.of(
+                "no", "no match",
+                "low", "low match",
+                "good", "good match",
+                "strong", "strong match"),
             20);
 
     assertThat(result.value()).isEqualTo(1.0);
   }
 
   @Test
+  void shouldMapRecruiterBandsToFourOrdinalNdcgGains() {
+    EvaluationMetricValue result =
+        EvaluationMetricCalculator.ndcgAtK(
+            List.of("none", "low", "good", "strong"),
+            Map.of(
+                "none", "no match",
+                "low", "low match",
+                "good", "good match",
+                "strong", "strong match"),
+            Set.of("none", "low", "good", "strong"),
+            4);
+
+    double expectedDcg =
+        1.0 / (Math.log(3.0) / Math.log(2.0)) + 3.0 / 2.0 + 7.0 / (Math.log(5.0) / Math.log(2.0));
+    double idealDcg = 7.0 + 3.0 / (Math.log(3.0) / Math.log(2.0)) + 1.0 / 2.0;
+    assertThat(result.value()).isEqualTo(expectedDcg / idealDcg);
+  }
+
+  @Test
+  void shouldTreatLowMatchAsRelevantForRecall() {
+    EvaluationMetricValue result =
+        EvaluationMetricCalculator.recallAtK(
+            List.of("retrieved-low"),
+            Map.of("retrieved-low", "low match", "missed-good", "good match"),
+            20);
+
+    assertThat(result.value()).isEqualTo(0.5);
+  }
+
+  @Test
   void shouldReturnZeroRecallForEmptySuccessfulRetrieval() {
     EvaluationMetricValue result =
-        EvaluationMetricCalculator.recallAtK(List.of(), Map.of("candidate", 71), 20);
+        EvaluationMetricCalculator.recallAtK(List.of(), Map.of("candidate", "good match"), 20);
 
     assertThat(result.value()).isZero();
   }
@@ -73,7 +110,7 @@ class EvaluationMetricCalculatorTest {
     EvaluationMetricValue result =
         EvaluationMetricCalculator.ndcgAtK(
             List.of("unjudged", "best", "next"),
-            Map.of("best", 100, "next", 75),
+            Map.of("best", "strong match", "next", "good match"),
             Set.of("best", "next"),
             5);
 
@@ -85,7 +122,7 @@ class EvaluationMetricCalculatorTest {
     EvaluationMetricValue result =
         EvaluationMetricCalculator.ndcgAtK(
             List.of("lower", "higher"),
-            Map.of("higher", 100, "lower", 20),
+            Map.of("higher", "strong match", "lower", "no match"),
             Set.of("higher", "lower"),
             5);
 
@@ -98,14 +135,14 @@ class EvaluationMetricCalculatorTest {
     double lowBehindStrong =
         EvaluationMetricCalculator.ndcgAtK(
                 List.of("low", "strong"),
-                Map.of("low", 70, "strong", 86),
+                Map.of("low", "low match", "strong", "strong match"),
                 Set.of("low", "strong"),
                 2)
             .value();
     double goodBehindStrong =
         EvaluationMetricCalculator.ndcgAtK(
                 List.of("good", "strong"),
-                Map.of("good", 71, "strong", 86),
+                Map.of("good", "good match", "strong", "strong match"),
                 Set.of("good", "strong"),
                 2)
             .value();
@@ -117,7 +154,10 @@ class EvaluationMetricCalculatorTest {
   void shouldApplyRankingCutoffToActualAndIdealLists() {
     EvaluationMetricValue result =
         EvaluationMetricCalculator.ndcgAtK(
-            List.of("low", "high"), Map.of("high", 100, "low", 0), Set.of("high", "low"), 1);
+            List.of("low", "high"),
+            Map.of("high", "strong match", "low", "no match"),
+            Set.of("high", "low"),
+            1);
 
     assertThat(result.value()).isZero();
   }
@@ -125,7 +165,8 @@ class EvaluationMetricCalculatorTest {
   @Test
   void shouldMarkNdcgNotApplicableWhenIdealGainIsZero() {
     EvaluationMetricValue result =
-        EvaluationMetricCalculator.ndcgAtK(List.of("zero"), Map.of("zero", 0), Set.of("zero"), 5);
+        EvaluationMetricCalculator.ndcgAtK(
+            List.of("zero"), Map.of("zero", "no match"), Set.of("zero"), 5);
 
     assertThat(result.isApplicable()).isFalse();
     assertThat(result.reason()).isEqualTo("ZERO_IDEAL_DCG");
@@ -137,7 +178,7 @@ class EvaluationMetricCalculatorTest {
             () ->
                 EvaluationMetricCalculator.ndcgAtK(
                     List.of("candidate", "candidate"),
-                    Map.of("candidate", 80),
+                    Map.of("candidate", "good match"),
                     Set.of("candidate"),
                     5))
         .isInstanceOf(IllegalArgumentException.class)
@@ -145,9 +186,12 @@ class EvaluationMetricCalculatorTest {
     assertThatThrownBy(
             () ->
                 EvaluationMetricCalculator.ndcgAtK(
-                    List.of("candidate"), Map.of("candidate", 101), Set.of("candidate"), 5))
+                    List.of("candidate"),
+                    Map.of("candidate", "excellent match"),
+                    Set.of("candidate"),
+                    5))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("0-100");
+        .hasMessageContaining("supported match bands");
   }
 
   @Test
@@ -157,7 +201,7 @@ class EvaluationMetricCalculatorTest {
     assertThatThrownBy(
             () ->
                 EvaluationMetricCalculator.ndcgAtK(
-                    List.of(), Map.of("candidate", 60), Set.of("unknown"), 5))
+                    List.of(), Map.of("candidate", "low match"), Set.of("unknown"), 5))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("unjudged");
   }

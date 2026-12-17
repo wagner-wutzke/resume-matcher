@@ -46,7 +46,7 @@ public final class RankingEvaluationRunner {
   }
 
   public RankingCaseResult evaluateCase(GoldenJobCase jobCase, List<Candidate> rankingPool) {
-    Map<String, Integer> labels = normalizedLabels(jobCase);
+    Map<String, String> labels = normalizedLabels(jobCase);
     List<String> poolEmails = rankingPool.stream().map(Candidate::email).toList();
     Set<String> poolIds = Set.copyOf(poolEmails);
     if (rankingPool.isEmpty()) {
@@ -77,7 +77,7 @@ public final class RankingEvaluationRunner {
       GoldenJobCase jobCase,
       List<Candidate> pool,
       Set<String> poolIds,
-      Map<String, Integer> labels,
+      Map<String, String> labels,
       List<RankedCandidate> ranked) {
     List<String> rankedEmails = ranked.stream().map(RankingEvaluationRunner::email).toList();
     EvaluationMetricValue ndcg =
@@ -101,7 +101,7 @@ public final class RankingEvaluationRunner {
     return Candidate.normalizeEmail(candidate.candidate().email());
   }
 
-  private static Set<String> judgedPool(List<Candidate> pool, Map<String, Integer> labels) {
+  private static Set<String> judgedPool(List<Candidate> pool, Map<String, String> labels) {
     return pool.stream()
         .map(Candidate::email)
         .map(Candidate::normalizeEmail)
@@ -133,7 +133,7 @@ public final class RankingEvaluationRunner {
         counts.merge("invalidScore", 1, Integer::sum);
         continue;
       }
-      String label = EvaluationMetricCalculator.matchingLabel((int) Math.round(score));
+      String label = EvaluationMetricCalculator.rubricScoreBand((int) Math.round(score));
       counts.merge(label, 1, Integer::sum);
     }
     return Map.copyOf(counts);
@@ -218,10 +218,10 @@ public final class RankingEvaluationRunner {
     }
   }
 
-  private static Map<String, Integer> normalizedLabels(GoldenJobCase jobCase) {
-    Map<String, Integer> labels = new HashMap<>();
+  private static Map<String, String> normalizedLabels(GoldenJobCase jobCase) {
+    Map<String, String> labels = new HashMap<>();
     for (ExpectedCandidate candidate : jobCase.expectedCandidates()) {
-      labels.put(Candidate.normalizeEmail(candidate.email()), candidate.relevanceScore());
+      labels.put(Candidate.normalizeEmail(candidate.email()), candidate.relevanceBand());
     }
     return Map.copyOf(labels);
   }

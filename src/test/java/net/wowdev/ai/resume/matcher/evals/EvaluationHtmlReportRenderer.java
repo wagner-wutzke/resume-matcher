@@ -2,6 +2,7 @@ package net.wowdev.ai.resume.matcher.evals;
 
 import java.util.Map;
 import java.util.TreeMap;
+import net.wowdev.ai.resume.matcher.matching.RubricCriterionScore;
 
 final class EvaluationHtmlReportRenderer {
 
@@ -180,6 +181,7 @@ final class EvaluationHtmlReportRenderer {
     appendMetricSection("Recall@20", report.recallAt20(), report, Stage.RETRIEVAL, html);
     appendMetricSection("NDCG@5", report.ndcgAt5(), report, Stage.RANKING, html);
     appendCountSection("Returned Score Bands (descriptive only)", report, Stage.MATCH_SCORE, html);
+    appendRubricSection(report, html);
     appendMetricSection(
         "Generated Explanation Evaluation",
         report.explanationPassRate(),
@@ -252,6 +254,67 @@ final class EvaluationHtmlReportRenderer {
     }
     appendTableBodyEnd(html);
     html.append("</section>");
+  }
+
+  private static void appendRubricSection(EvaluationReport report, StringBuilder html) {
+    boolean hasRubricCandidates =
+        report.cases().stream()
+            .anyMatch(evaluationCase -> !evaluationCase.rubricCandidates().isEmpty());
+    html.append("<section><h2>Candidate Rubric Details</h2>")
+        .append("<p>Citation text is included as evidence for each criterion.</p>")
+        .append("<div class=\"table-scroll\"><table><thead><tr>")
+        .append("<th scope=\"col\">Job ID</th><th scope=\"col\">Candidate</th>")
+        .append("<th scope=\"col\">Rank</th><th scope=\"col\">Weighted total</th>")
+        .append("<th scope=\"col\">Criterion</th><th scope=\"col\">Weight</th>")
+        .append("<th scope=\"col\">Raw score</th><th scope=\"col\">Weighted score</th>")
+        .append("<th scope=\"col\">Evidence citation</th></tr></thead><tbody>");
+    for (EvaluationCaseReport evaluationCase : report.cases()) {
+      for (EvaluationRubricCandidateReport candidate : evaluationCase.rubricCandidates()) {
+        appendRubricRows(html, evaluationCase.jobId(), candidate);
+      }
+    }
+    if (!hasRubricCandidates) {
+      html.append("<tr><td colspan=\"9\">No rubric details available for this run.</td></tr>");
+    }
+    appendTableBodyEnd(html);
+    html.append("</section>");
+  }
+
+  private static void appendRubricRows(
+      StringBuilder html, String jobId, EvaluationRubricCandidateReport candidate) {
+    var breakdown = candidate.rubricBreakdown();
+    appendRubricRow(html, jobId, candidate, "Required skills", breakdown.requiredSkills());
+    appendRubricRow(html, jobId, candidate, "Years of experience", breakdown.yearsOfExperience());
+    appendRubricRow(
+        html, jobId, candidate, "Professional experience", breakdown.professionalExperience());
+    appendRubricRow(html, jobId, candidate, "Certifications", breakdown.certifications());
+  }
+
+  private static void appendRubricRow(
+      StringBuilder html,
+      String jobId,
+      EvaluationRubricCandidateReport candidate,
+      String criterion,
+      RubricCriterionScore score) {
+    html.append("<tr><td>")
+        .append(escapeHtml(jobId))
+        .append("</td><td>")
+        .append(escapeHtml(candidate.candidateId()))
+        .append("</td><td>")
+        .append(escapeHtml(candidate.rank()))
+        .append("</td><td>")
+        .append(escapeHtml(candidate.weightedTotalScore()))
+        .append("</td><td>")
+        .append(escapeHtml(criterion))
+        .append("</td><td>")
+        .append(escapeHtml(score.weight()))
+        .append("</td><td>")
+        .append(escapeHtml(score.rawScore()))
+        .append("</td><td>")
+        .append(escapeHtml(score.weightedScore()))
+        .append("</td><td>")
+        .append(escapeHtml(score.citation()))
+        .append("</td></tr>");
   }
 
   private static void appendMetricSection(

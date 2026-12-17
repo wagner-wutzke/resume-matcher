@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class EvaluationHtmlReportRendererTest {
 
   @Test
-  void shouldRenderFourSectionsAndEscapeDynamicCaseText() {
+  void shouldRenderSectionsAndEscapeDynamicCaseText() {
     EvaluationReport report = reportWithUnsafeJobId("<script>alert('x')</script>");
 
     String html = new EvaluationHtmlReportRenderer().render(report);
@@ -31,7 +31,7 @@ class EvaluationHtmlReportRendererTest {
             "font-family: ui-monospace",
             "background: #f3f6fb")
         .doesNotContain("<script", "alert('x')", "http://", "https://");
-    assertThat(html.split("<section>")).hasSize(6);
+    assertThat(html.split("<section>")).hasSize(7);
   }
 
   private static EvaluationReport reportWithUnsafeJobId(String jobId) {
@@ -69,6 +69,7 @@ class EvaluationHtmlReportRendererTest {
                 completedStage,
                 notApplicableStage,
                 completedStage,
-                completedStage)));
+                completedStage,
+                List.of())));
   }
 }

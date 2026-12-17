@@ -53,7 +53,7 @@ public final class RetrievalEvaluationRunner {
   }
 
   private RetrievalCaseResult evaluateCase(GoldenJobCase jobCase) {
-    Map<String, Integer> labels = normalizedLabels(jobCase);
+    Map<String, String> labels = normalizedLabels(jobCase);
     int relevantCount =
         (int) labels.values().stream().filter(EvaluationMetricCalculator::isRelevant).count();
     try {
@@ -102,11 +102,11 @@ public final class RetrievalEvaluationRunner {
         .toList();
   }
 
-  private Map<String, Integer> normalizedLabels(GoldenJobCase jobCase) {
-    Map<String, Integer> labels = new HashMap<>();
+  private Map<String, String> normalizedLabels(GoldenJobCase jobCase) {
+    Map<String, String> labels = new HashMap<>();
     for (ExpectedCandidate expectedCandidate : jobCase.expectedCandidates()) {
       labels.put(
-          Candidate.normalizeEmail(expectedCandidate.email()), expectedCandidate.relevanceScore());
+          Candidate.normalizeEmail(expectedCandidate.email()), expectedCandidate.relevanceBand());
     }
     return Map.copyOf(labels);
   }

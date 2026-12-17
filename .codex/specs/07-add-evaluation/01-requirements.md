@@ -1,6 +1,6 @@
 # Feature Specification: 07 — Add Evaluation
 
-- **Status:** [ ] Draft | [ ] Approved for Design | [x] In Implementation | [ ] Completed
+- **Status:** [ ] Draft | [ ] Approved for Design | [ ] In Implementation | [x] Completed
 - **Author/Agent:** @architect
 - **Date:** 2026-11-29
 
@@ -15,9 +15,9 @@ claim numeric rubric accuracy until criterion-level human labels are available.
 Candidate matching retrieves candidates for a job position, ranks the candidate pool, and returns
 an explanation with each ranked candidate. The existing
 `src/test/resources/evals/recruiter-golden-set.json` contains job cases with a `jobId`,
-`jobDescription`, and `expectedCandidates`; each expected candidate has an `email` identifier and
-integer `relevanceScore` from 0 to 100. Retrieval relevance is derived from the fixed
-`matchingLabel` categories and measured with Recall@20.
+`jobDescription`, and `expectedCandidates`; each expected candidate has an `email` identifier and a
+recruiter-assigned `relevanceBand` of `no match`, `low match`, `good match`, or `strong match`.
+Retrieval relevance and graded ranking relevance are derived directly from these bands.
 
 The current dataset is the starting point for retrieval and ranking evaluation. Its entries must
 be validated before metrics are calculated. A candidate identifier must not occur more than once
@@ -33,9 +33,10 @@ diagnostic only and must not replace human relevance labels.
 
 - Evaluate semantic candidate retrieval using Recall@20, reusing the existing evaluation where
   practical and correcting its metric or validation behavior where needed.
-- Evaluate the LLM's ordered candidate ranking using NDCG@5 and the golden-set relevance scores.
-- Report returned weighted-score bands as descriptive distributions only. Do not calculate score
-  error against recruiter overall relevance labels.
+- Evaluate the LLM's ordered candidate ranking using NDCG@5 and the golden-set relevance bands.
+- Include returned per-candidate weighted totals, all four criterion values, and evidence citations
+  in JSON and HTML reports; returned match-band counts remain descriptive distributions. Do not
+  compare rubric scores with recruiter overall relevance labels.
 - Evaluate generated candidate-match explanations with a Spring AI `Evaluator` using the position,
   candidate evidence available to matching, and generated explanation as evaluation context.
 - Validate golden-set structure and labels before using a case in an evaluation.
@@ -50,7 +51,7 @@ diagnostic only and must not replace human relevance labels.
 - Training or fine-tuning models, automatically changing prompts, or automatically changing
   relevance labels based on evaluation output.
 - Treating an LLM evaluator's judgment as the human relevance label for Recall@20 or NDCG@5.
-- Treating recruiter overall relevance scores as the numeric target for the weighted rubric total.
+- Treating recruiter-assigned relevance bands as numeric targets for the weighted rubric total.
 - Production evaluation endpoints, dashboards, alerts, or collection of end-user feedback.
 - Adding new historical examples or inventing relevance labels without data supplied or confirmed
   by the user.
@@ -58,38 +59,43 @@ diagnostic only and must not replace human relevance labels.
 ## 4. Business Rules
 
 - **BR01 — Human labels are authoritative for retrieval and ranking.** The supplied
-  `relevanceScore` is the reference label. Retrieval considers `good match` and `strong match`
-  relevant using the four fixed `matchingLabel` bands. There is no configurable relevance threshold.
+  `relevanceBand` is the recruiter-assigned reference label. Retrieval considers every band except
+  `no match` (`low match`, `good match`, and `strong match`) relevant. There is no configurable
+  relevance threshold.
 - **BR02 — Retrieval is measured independently.** Recall@20 is the count of retrieved candidates
   labeled relevant divided by the count of relevant candidates in that case. A case with no
   relevant labeled candidates has an undefined recall and must be marked not applicable, not
   assigned a fabricated score.
-- **BR03 — Ranking uses graded labels.** Map relevance scores to ordinal grades: no match (0–50) =
-  0, low match (51–70) = 1, good match (71–85) = 2, strong match (86–100) = 3. NDCG@5 gain is
+- **BR03 — Ranking uses graded labels.** Map bands directly to ordinal grades: `no match` = 0,
+  `low match` = 1, `good match` = 2, and `strong match` = 3. NDCG@5 gain is
   `2^grade - 1`, discounted by `log2(rank + 1)` for one-based ranks. Only judged
   candidates participate in DCG and ideal DCG; candidates without a label are unjudged, not
   non-relevant.
-- **BR04 — Explanation quality is a separate evaluator result.** A Spring AI `Evaluator` judges the
-  generated explanation against the corresponding position and candidate evidence. The chosen
+- **BR04 — Explanation quality is a separately reported evaluator result.** A Spring AI `Evaluator`
+  judges the generated explanation against the corresponding position and candidate evidence.
+  Explanation mode invokes ranking as an upstream step because the ranker generates the explanation;
+  it reports explanation quality without calculating or reporting ranking metrics. The chosen
   evaluator, its input fields, output interpretation, and any pass threshold must be explicit in
   the design and visible in the results. This judgment does not change the human relevance labels
   or ranking metric.
-- **BR04a — Relevance and rubric scales are distinct.** Recruiter `relevanceScore` is used only for
+- **BR04a — Relevance and rubric scales are distinct.** Recruiter `relevanceBand` is used only for
   retrieval and ordinal ranking evaluation. It is not a reference value for the weighted rubric total.
 - **BR04b — Rubric accuracy requires criterion labels.** Report numeric rubric accuracy only when the
   gold set contains human raw-score judgments for all four criteria using the same 0–5 rubric.
 - **BR05 — Unique identifiers and labels.** Each job case has a non-empty unique `jobId`; each
-  candidate identifier is unique within its case and has exactly one integer relevance score in
-  the supported 0–100 range. Invalid or conflicting labels fail validation for that case and are
+  candidate identifier is unique within its case and has exactly one allowed `relevanceBand` value.
+  Invalid or conflicting labels fail validation for that case and are
   not resolved by choosing one value arbitrarily.
 - **BR06 — Dataset additions require user data.** When more historical examples are needed, request
   them from the user and provide the expected JSON schema/template before incorporating them. Do
-  not manufacture candidate records, identifiers, or human relevance scores.
+  not manufacture candidate records, identifiers, or human relevance labels.
 - **BR07 — Evaluation does not alter production behavior.** Evaluation is opt-in and must not
   change production matching settings, data, API behavior, or normal application startup.
-- **BR08 — Privacy.** Do not include job descriptions, candidate emails or other personal data,
-  candidate evidence, generated explanations, prompts, or raw evaluator/model responses in
-  evaluation logs or reports. Use opaque case identifiers and aggregate or bounded results.
+- **BR08 — Privacy.** Rubric reports include the weighted total, criterion scores, and citation text
+  requested for inspection. Identify candidates only with per-job opaque aliases; exclude emails,
+  names, fixture IDs, full profile evidence, generated explanations, prompts, and raw evaluator/model
+  responses. Citation text can itself contain personal data, so report files must be treated as
+  sensitive evaluation artifacts.
 - **BR09 — Failures remain visible.** Distinguish a valid empty retrieval from a retrieval failure,
   invalid benchmark data, ranking failure, evaluator failure, and report/output failure. Failed or
   not-applicable results must not be counted as successful zero scores.
@@ -100,7 +106,7 @@ diagnostic only and must not replace human relevance labels.
 
 Load the initial JSON dataset from the existing test resource. Validate the JSON shape, required
 fields, non-empty job and candidate identifiers, unique job IDs, unique candidate identifiers per
-job, and integer relevance scores in the 0–100 range before calculating a metric. Identify invalid
+job, and exact allowed `relevanceBand` values before calculating a metric. Identify invalid
 cases clearly and do not silently discard them or choose between conflicting duplicate labels.
 
 The expected shape for any additional dataset is:
@@ -113,23 +119,23 @@ The expected shape for any additional dataset is:
     "expectedCandidates": [
       {
         "email": "candidate@example.test",
-        "relevanceScore": 75
+        "relevanceBand": "good match"
       }
     ]
   }
 ]
 ```
 
-The example is illustrative only. Additional historical records and their relevance scores must be
-provided or confirmed by the user.
+The example is illustrative only. Additional historical records and recruiter-assigned bands must
+be provided or confirmed by the user.
 
 ### FR02 — Evaluate retrieval Recall@20
 
 For each valid job case, retrieve at most 20 candidates using the candidate retrieval path and
 compare candidate identifiers with the labeled candidates. A candidate is relevant when its
-derived `matchingLabel` is `good match` or `strong match`. Report per-case Recall@20 and the macro mean across applicable
-successful cases, giving each case equal weight. Include the relevant-candidate denominator and
-number retrieved. Preserve the existing evaluation where it is correct, but ensure empty relevant
+  human-assigned `relevanceBand` is not `no match`. Report per-case Recall@20 and the macro mean
+across applicable successful cases, giving each case equal weight. Include the relevant-candidate
+denominator and number retrieved. Preserve the existing evaluation where it is correct, but ensure empty relevant
 sets and invalid data are handled as required by this specification.
 
 ### FR03 — Evaluate LLM ranking NDCG@5
@@ -153,9 +159,9 @@ interpretation, threshold if applicable, and whether the evaluator requires a se
 
 ### FR04a — Keep rubric score validation distinct from accuracy
 
-The evaluation may validate score structure and deterministic weighted-score arithmetic. It must not
-calculate MAE/RMSE against recruiter `relevanceScore` or claim numeric rubric accuracy without
-criterion-level human labels.
+The evaluation may validate score structure and deterministic weighted-score arithmetic. It must
+  not compare rubric totals against recruiter `relevanceBand` or claim numeric rubric accuracy
+without criterion-level human labels.
 
 ### FR05 — Report results and failures
 
@@ -165,6 +171,9 @@ failed cases with safe failure categories. A failed stage must not be included a
 success in an aggregate. Write both the configured JSON report and a privacy-safe HTML report with
 the same report data. Store the HTML file beside the JSON file, using the same filename stem and
 the `.html` extension. Report invocation and output behavior are defined in `02-design.md`.
+For completed ranking cases, include one rubric record per returned candidate with a per-job opaque
+candidate alias, final rank, weighted total, and each of the four criteria's weight, raw score,
+weighted score, and citation text. Omit rubric records for failed ranking cases.
 
 ### FR06 — Keep evaluation isolated
 
@@ -175,8 +184,10 @@ normal application startup or matching.
 
 ## 6. Non-Functional Requirements
 
-- **NFR01 — Privacy:** Reports and logs contain no candidate personal data, position content,
-  candidate evidence, generated explanation, prompt, raw model/evaluator response, or credentials.
+- **NFR01 — Privacy:** Reports and logs contain no candidate names, emails, original candidate IDs,
+  position content, full candidate profiles, generated explanations, prompts, raw model/evaluator
+  responses, or credentials. Rubric citation text is included as requested and report files are
+  sensitive artifacts; candidate identity in rubric details uses only per-job opaque aliases.
 - **NFR02 — Metric correctness:** Recall and NDCG follow the definitions and label semantics in
   this specification. Undefined metrics are explicitly not applicable.
 - **NFR03 — Reproducibility:** Results identify the dataset revision, evaluation mode, metric
@@ -190,27 +201,28 @@ normal application startup or matching.
 
 ## 7. Acceptance Criteria
 
-### AC01 — Dataset structure and duplicate labels are validated
+### AC01 — Dataset structure and recruiter band labels are validated
 
 - **Given** a valid dataset using the documented JSON shape
 - **When** it is loaded
 - **Then** each job case and candidate relevance label is available to the evaluation
 - **And given** a missing required field, duplicate job ID, duplicate candidate identifier, or
-  out-of-range/non-integer score
+  missing, malformed, or unsupported band
 - **When** the dataset is validated
 - **Then** the invalid data is reported as a validation failure and no ambiguous metric is
   calculated.
 
 ### AC02 — Retrieval quality is measured at 20
 
-- **Given** a valid case with one or more candidates labeled `good match` or `strong match`
+- **Given** a valid case with one or more candidates labeled `low match`, `good match`, or
+  `strong match`
 - **When** retrieval evaluation completes
 - **Then** Recall@20 is the fraction of those candidates found in the retrieved set, capped at 20
 - **And** the result includes relevant and retrieved counts.
 
 ### AC03 — Empty relevant set has no fabricated recall
 
-- **Given** a valid case with no candidates labeled `good match` or `strong match`
+- **Given** a valid case with no candidates labeled `low match`, `good match`, or `strong match`
 - **When** retrieval evaluation completes
 - **Then** Recall@20 is marked not applicable and is excluded from the aggregate mean.
 
@@ -229,11 +241,12 @@ normal application startup or matching.
   matching position and candidate evidence
 - **And** evaluator results are reported separately from Recall@20 and NDCG@5.
 
-### AC05a — Relevance scores are not rubric score targets
+### AC05a — Recruiter relevance bands are not rubric score targets
 
-- **Given** a golden set containing overall recruiter relevance scores only
+- **Given** a golden set containing recruiter-assigned relevance bands only
 - **When** the report is generated
-- **Then** no MAE/RMSE or score discrepancy evaluator is reported for weighted rubric totals
+- **Then** no numeric discrepancy metric or score-comparison evaluator is reported for weighted
+  rubric totals
 - **And** the report clearly states that criterion-level human judgments are required for rubric accuracy.
 
 ### AC06 — Evaluator failures do not masquerade as poor explanations
@@ -249,8 +262,12 @@ normal application startup or matching.
 - **When** its logs and report are produced
 - **Then** they include only opaque case identifiers, metrics, bounded outcomes, and safe failure
   categories
-- **And** both report formats independently exclude personal data, position content, candidate
-  evidence, prompts, explanations, raw model/evaluator output, vectors, and credentials.
+- **And** both report formats include each returned candidate's weighted total and four criterion
+  weight, raw score, weighted score, and citation text when ranking completed.
+- **And** candidate rubric rows use per-job opaque aliases and exclude candidate names, emails,
+  original candidate IDs, full profile evidence, prompts, explanations, raw model/evaluator output,
+  vectors, and credentials; citation text is the sole candidate-evidence content included.
+- **And** citation text is escaped in HTML and appears consistently in JSON and HTML reports.
 - **And** both the JSON and HTML reports contain the same report data.
 - **And** the HTML report is stored beside the JSON report with the same filename stem and the
   `.html` extension, and uses a simple professional CSS presentation.
@@ -268,16 +285,17 @@ normal application startup or matching.
 - **Given** the user is asked to provide another historical golden dataset
 - **When** the request is made
 - **Then** it includes the expected JSON format shown in FR01 and requests the associated
-  human-assigned relevance scores.
+  recruiter-assigned bands from the four allowed values.
 
 ## 8. Error Cases
 
 - Dataset is missing, unreadable, malformed JSON, or has an unsupported shape: fail validation
   before external evaluation calls.
 - A case is missing a required field, repeats a job/candidate identifier, or contains an invalid
-  relevance score: mark validation failure; do not resolve ambiguous labels arbitrarily.
+  relevance band: mark validation failure; do not resolve ambiguous labels arbitrarily.
 - Retrieval service is unavailable: mark retrieval failed, not as a successful empty result.
-- No candidates have a relevant category (`good match` or `strong match`): mark Recall@20 not applicable.
+- No candidates have a relevant category (`low match`, `good match`, or `strong match`): mark
+  Recall@20 not applicable.
 - Ranking fails, returns malformed/duplicate candidate order, or cannot be matched to judged labels:
   mark ranking failed or not applicable according to the documented case, and do not report a
   fabricated NDCG score.
@@ -286,6 +304,8 @@ normal application startup or matching.
 - Some cases or stages fail while others succeed: preserve all outcomes, calculate aggregates
   from successful applicable results only, and mark the run as partial when the design provides
   run-level status.
+- A ranking result has no valid rubric breakdown: mark that candidate rubric record unavailable and
+  do not serialize null or malformed criterion values as valid scores.
 - Evaluation output cannot be written or emitted: return a non-successful evaluation outcome and
   do not log sensitive inputs while describing the failure. A failure writing either report format
   is a report-output failure.
@@ -295,9 +315,9 @@ normal application startup or matching.
 - Candidate retrieval, ranking, aggregation, and explanation generation should reuse the
   production matching components where practical, while evaluation remains isolated from production
   data and side effects.
-- The supplied `relevanceScore` values are human-assigned labels. Scores from 0 to 100 are ordered
-  grades; retrieval relevance is derived from `matchingLabel` categories `good match` and
-  `strong match`. The design must select and document
+- The supplied `relevanceBand` values are recruiter-assigned labels. Retrieval relevance includes
+  every band except `no match`; NDCG grades are derived directly from the four bands.
+  The design must select and document
   a mathematically safe gain for NDCG over this scale.
 - The current JSON's `email` field is an identifier used to associate expected candidates with
   retrieved/ranked candidates. It must not be emitted in logs or evaluation reports. A future
@@ -316,7 +336,8 @@ normal application startup or matching.
   invokes them through `CandidateMatchingEvaluationIT`; normal application startup does not
   create or run the harness.
 - Live evaluation requires a user-provided or user-approved `evaluation.candidate-fixtures`
-  corpus that resolves every golden candidate join. The current workspace contains 11 fixture
-  records, but two golden candidate references are unresolved and fixture approval is unconfirmed.
+  corpus that resolves every golden candidate join. The bundled fixture currently contains 33
+  records and resolves all 50 expected-candidate references across six case records. The live
+  profile has completed against this supplied corpus.
 - The current golden set has no duplicate candidate labels. Strict validation continues to reject
   any future duplicate or conflicting labels rather than selecting a score arbitrarily.

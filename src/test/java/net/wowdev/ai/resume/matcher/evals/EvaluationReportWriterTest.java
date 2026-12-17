@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import net.wowdev.ai.resume.matcher.matching.CandidateRubricScore;
 import net.wowdev.ai.resume.matcher.matching.RankedCandidate;
+import net.wowdev.ai.resume.matcher.matching.RubricBreakdown;
+import net.wowdev.ai.resume.matcher.matching.RubricCriterionScore;
 import net.wowdev.ai.resume.matcher.model.Candidate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -21,7 +23,7 @@ class EvaluationReportWriterTest {
   @TempDir Path temporaryDirectory;
 
   @Test
-  void shouldWritePrivacySafeReportWithRoundedMetrics() throws Exception {
+  void shouldWriteReportWithRubricCitationsAndSanitizedCandidateIdentity() throws Exception {
     EvaluationReport report = report(EvaluationMode.ALL, EvaluationStageStatus.COMPLETED);
     Path output = temporaryDirectory.resolve("reports/evaluation-report.json");
 
@@ -40,10 +42,42 @@ class EvaluationReportWriterTest {
             "candidate.private@example.test",
             "PRIVATE_CANDIDATE_ID",
             "Private Candidate Name",
+            "second.private@example.test",
+            "PRIVATE_CANDIDATE_ID_2",
+            "Another Private Candidate",
+            "SECOND_PRIVATE_PROFILE_EVIDENCE",
+            "SECOND_PRIVATE_EXPLANATION",
             "PRIVATE_EXPLANATION",
             "PRIVATE_PROMPT",
             "PRIVATE_MODEL_RESPONSE",
             "OPENAI_KEY_SECRET");
+    var rubric = new ObjectMapper().readTree(json).at("/cases/0/rubricCandidates/0");
+    assertThat(rubric.path("candidateId").asText()).isEqualTo("candidate-001");
+    assertThat(rubric.path("rank").asInt()).isEqualTo(1);
+    assertThat(rubric.path("weightedTotalScore").decimalValue()).isEqualByComparingTo("75.0");
+    assertThat(rubric.at("/rubricBreakdown/requiredSkills/weight").decimalValue())
+        .isEqualByComparingTo("25");
+    assertThat(rubric.at("/rubricBreakdown/requiredSkills/rawScore").asInt()).isEqualTo(3);
+    assertThat(rubric.at("/rubricBreakdown/requiredSkills/weightedScore").decimalValue())
+        .isEqualByComparingTo("15.0");
+    assertThat(rubric.at("/rubricBreakdown/requiredSkills/citation").asText())
+        .isEqualTo("PRIVATE_CITATION_SKILLS <script>alert('x')</script>");
+    assertThat(rubric.at("/rubricBreakdown/yearsOfExperience/citation").asText())
+        .isEqualTo("YEARS_CITATION");
+    assertThat(rubric.at("/rubricBreakdown/professionalExperience/citation").asText())
+        .isEqualTo("EXPERIENCE_CITATION");
+    assertThat(rubric.at("/rubricBreakdown/certifications/citation").asText())
+        .isEqualTo("CERTIFICATION_CITATION");
+    assertThat(rubric.path("rubricBreakdown").has("requiredSkills")).isTrue();
+    assertThat(rubric.path("rubricBreakdown").has("yearsOfExperience")).isTrue();
+    assertThat(rubric.path("rubricBreakdown").has("professionalExperience")).isTrue();
+    assertThat(rubric.path("rubricBreakdown").has("certifications")).isTrue();
+    assertThat(
+            new ObjectMapper()
+                .readTree(json)
+                .at("/cases/0/rubricCandidates/1/candidateId")
+                .asText())
+        .isEqualTo("candidate-002");
     assertThat(json)
         .doesNotContain(
             "matchScoreMae",
@@ -61,6 +95,15 @@ class EvaluationReportWriterTest {
             "<h2>Recall@20</h2>",
             "<h2>NDCG@5</h2>",
             "Returned Score Bands (descriptive only)",
+            "<h2>Candidate Rubric Details</h2>",
+            "candidate-001",
+            "candidate-002",
+            "Weighted total",
+            "Evidence citation",
+            "PRIVATE_CITATION_SKILLS &lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;",
+            "YEARS_CITATION",
+            "EXPERIENCE_CITATION",
+            "CERTIFICATION_CITATION",
             "<h2>Generated Explanation Evaluation</h2>",
             "<h3>Case status</h3>",
             "<h3>Case results</h3>",
@@ -86,6 +129,11 @@ class EvaluationReportWriterTest {
             "candidate.private@example.test",
             "PRIVATE_CANDIDATE_ID",
             "Private Candidate Name",
+            "second.private@example.test",
+            "PRIVATE_CANDIDATE_ID_2",
+            "Another Private Candidate",
+            "SECOND_PRIVATE_PROFILE_EVIDENCE",
+            "SECOND_PRIVATE_EXPLANATION",
             "PRIVATE_EXPLANATION",
             "PRIVATE_PROMPT",
             "PRIVATE_MODEL_RESPONSE",
@@ -93,7 +141,7 @@ class EvaluationReportWriterTest {
     assertThat(html)
         .doesNotContain(
             "Match Score Accuracy", "evaluatorFlagged", "MAE", "RMSE", "scoreEvaluatorPassRate");
-    assertThat(html.split("<section>")).hasSize(6);
+    assertThat(html.split("<section>")).hasSize(7);
     try (var reportFiles = Files.list(output.getParent())) {
       assertThat(reportFiles).hasSize(2);
     }
@@ -140,7 +188,8 @@ class EvaluationReportWriterTest {
                     failedStage(),
                     notSelected(),
                     notSelected(),
-                    notSelected())));
+                    notSelected(),
+                    List.of())));
 
     assertThat(allFailed.status()).isEqualTo(EvaluationRunStatus.FAILED);
     assertThat(allFailed.failedCases()).isEqualTo(1);
@@ -290,7 +339,7 @@ class EvaluationReportWriterTest {
     return new GoldenJobCase(
         "JD-1",
         "SENSITIVE_POSITION_DESCRIPTION",
-        List.of(new ExpectedCandidate("candidate.private@example.test", 90)));
+        List.of(new ExpectedCandidate("candidate.private@example.test", "strong match")));
   }
 
   private static RetrievalEvaluationResult retrievalResult(EvaluationStageStatus status) {
@@ -331,12 +380,27 @@ class EvaluationReportWriterTest {
             "8 years",
             List.of(),
             List.of());
+    Candidate secondCandidate =
+        new Candidate(
+            "PRIVATE_CANDIDATE_ID_2",
+            "second.private@example.test",
+            "Another Private Candidate",
+            "Country",
+            "City",
+            "Engineer",
+            "SECOND_PRIVATE_PROFILE_EVIDENCE",
+            "Full-time",
+            "6 years",
+            List.of(),
+            List.of());
     RankedCandidate ranked =
         new RankedCandidate(
             candidate,
             1,
             "PRIVATE_EXPLANATION PRIVATE_PROMPT PRIVATE_MODEL_RESPONSE",
-            new CandidateRubricScore(BigDecimal.ONE, null));
+            rubricScore());
+    RankedCandidate secondRanked =
+        new RankedCandidate(secondCandidate, 2, "SECOND_PRIVATE_EXPLANATION", rubricScore());
     RankingCaseResult ranking =
         new RankingCaseResult(
             "JD-1",
@@ -348,8 +412,8 @@ class EvaluationReportWriterTest {
             1,
             0,
             status == EvaluationStageStatus.FAILED ? "RANKING_FAILED" : null,
-            List.of(ranked),
-            Map.of("strong match", 1));
+            List.of(ranked, secondRanked),
+            Map.of("strong match", 2));
     return new RankingEvaluationResult(
         List.of(ranking),
         new EvaluationMetricAggregate(
@@ -374,6 +438,26 @@ class EvaluationReportWriterTest {
         new EvaluationMetricAggregate(
             status == EvaluationStageStatus.COMPLETED ? 1.0 : null,
             status == EvaluationStageStatus.COMPLETED ? 1 : 0));
+  }
+
+  private static CandidateRubricScore rubricScore() {
+    RubricCriterionScore skills =
+        new RubricCriterionScore(
+            BigDecimal.valueOf(25),
+            3,
+            BigDecimal.valueOf(15.0),
+            "PRIVATE_CITATION_SKILLS <script>alert('x')</script>");
+    RubricCriterionScore years =
+        new RubricCriterionScore(
+            BigDecimal.valueOf(25), 4, BigDecimal.valueOf(20.0), "YEARS_CITATION");
+    RubricCriterionScore experience =
+        new RubricCriterionScore(
+            BigDecimal.valueOf(25), 3, BigDecimal.valueOf(15.0), "EXPERIENCE_CITATION");
+    RubricCriterionScore certifications =
+        new RubricCriterionScore(
+            BigDecimal.valueOf(25), 5, BigDecimal.valueOf(25.0), "CERTIFICATION_CITATION");
+    return new CandidateRubricScore(
+        BigDecimal.valueOf(75.0), new RubricBreakdown(skills, years, experience, certifications));
   }
 
   private static EvaluationStageReport failedStage() {

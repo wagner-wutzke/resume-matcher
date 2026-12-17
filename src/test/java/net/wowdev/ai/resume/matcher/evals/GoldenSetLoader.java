@@ -78,12 +78,12 @@ public final class GoldenSetLoader {
       if (!candidateEmails.add(normalizedEmail)) {
         throw invalid(candidatePrefix + ".email duplicates a candidate in this case");
       }
-      JsonNode score = candidate.get("relevanceScore");
-      if (score == null || !score.isIntegralNumber() || !score.canConvertToInt()) {
-        throw invalid(candidatePrefix + ".relevanceScore must be an integer");
+      JsonNode band = candidate.get("relevanceBand");
+      if (band == null || !band.isTextual()) {
+        throw invalid(candidatePrefix + ".relevanceBand must be a supported match band");
       }
-      if (score.intValue() < 0 || score.intValue() > 100) {
-        throw invalid(candidatePrefix + ".relevanceScore must be between 0 and 100");
+      if (!EvaluationMetricCalculator.isSupportedBand(band.textValue())) {
+        throw invalid(candidatePrefix + ".relevanceBand must be a supported match band");
       }
     }
   }

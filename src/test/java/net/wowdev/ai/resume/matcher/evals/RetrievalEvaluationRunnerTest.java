@@ -30,7 +30,7 @@ class RetrievalEvaluationRunnerTest {
   void shouldSeedFixtureCorpusAndCalculateRecall() {
     when(retriever.retrieveCandidateEmails("Backend position")).thenReturn(Set.of(EMAIL));
     RetrievalEvaluationResult result =
-        runner(20).evaluate(List.of(jobCase(80)), Map.of(EMAIL, candidate()));
+        runner(20).evaluate(List.of(jobCase("good match")), Map.of(EMAIL, candidate()));
 
     assertThat(result.cases()).hasSize(1);
     assertThat(result.cases().getFirst().status()).isEqualTo(EvaluationStageStatus.COMPLETED);
@@ -54,18 +54,18 @@ class RetrievalEvaluationRunnerTest {
     when(retriever.retrieveCandidateEmails("Backend position")).thenReturn(Set.of());
 
     RetrievalEvaluationResult result =
-        runner(20).evaluate(List.of(jobCase(80)), Map.of(EMAIL, candidate()));
+        runner(20).evaluate(List.of(jobCase("good match")), Map.of(EMAIL, candidate()));
 
     assertThat(result.cases().getFirst().status()).isEqualTo(EvaluationStageStatus.COMPLETED);
     assertThat(result.cases().getFirst().recallAt20().value()).isZero();
   }
 
   @Test
-  void shouldMarkRecallNotApplicableWithoutRelevantLabels() {
+  void shouldMarkRecallNotApplicableWhenOnlyNoMatchLabelsExist() {
     when(retriever.retrieveCandidateEmails("Backend position")).thenReturn(Set.of(EMAIL));
 
     RetrievalEvaluationResult result =
-        runner(20).evaluate(List.of(jobCase(59)), Map.of(EMAIL, candidate()));
+        runner(20).evaluate(List.of(jobCase("no match")), Map.of(EMAIL, candidate()));
 
     assertThat(result.cases().getFirst().recallAt20().isApplicable()).isFalse();
     assertThat(result.cases().getFirst().recallAt20().reason()).isEqualTo("NO_RELEVANT_CANDIDATES");
@@ -78,7 +78,7 @@ class RetrievalEvaluationRunnerTest {
         .thenThrow(new IllegalStateException("private provider text"));
 
     RetrievalEvaluationResult result =
-        runner(20).evaluate(List.of(jobCase(80)), Map.of(EMAIL, candidate()));
+        runner(20).evaluate(List.of(jobCase("good match")), Map.of(EMAIL, candidate()));
 
     assertThat(result.cases().getFirst().status()).isEqualTo(EvaluationStageStatus.FAILED);
     assertThat(result.cases().getFirst().failureCategory()).isEqualTo("RETRIEVAL_UNAVAILABLE");
@@ -88,7 +88,7 @@ class RetrievalEvaluationRunnerTest {
 
   @Test
   void shouldRejectMissingFixtureBeforeIndexingOrRetrieving() {
-    assertThatThrownBy(() -> runner(20).evaluate(List.of(jobCase(80)), Map.of()))
+    assertThatThrownBy(() -> runner(20).evaluate(List.of(jobCase("good match")), Map.of()))
         .isInstanceOf(EvaluationDataValidationException.class)
         .hasMessageContaining("fixture");
 
@@ -101,7 +101,7 @@ class RetrievalEvaluationRunnerTest {
     when(retriever.retrieveCandidateEmails("Backend position")).thenReturn(Set.of("a", "b"));
 
     RetrievalEvaluationResult result =
-        runner(1).evaluate(List.of(jobCase(80)), Map.of(EMAIL, candidate()));
+        runner(1).evaluate(List.of(jobCase("good match")), Map.of(EMAIL, candidate()));
 
     assertThat(result.cases().getFirst().status()).isEqualTo(EvaluationStageStatus.FAILED);
     assertThat(result.cases().getFirst().failureCategory()).isEqualTo("RETRIEVAL_UNAVAILABLE");
@@ -111,9 +111,9 @@ class RetrievalEvaluationRunnerTest {
     return new RetrievalEvaluationRunner(vectorStore, retriever, documentBuilder, retrievalK);
   }
 
-  private static GoldenJobCase jobCase(int score) {
+  private static GoldenJobCase jobCase(String band) {
     return new GoldenJobCase(
-        "JD-1", "Backend position", List.of(new ExpectedCandidate(EMAIL, score)));
+        "JD-1", "Backend position", List.of(new ExpectedCandidate(EMAIL, band)));
   }
 
   private static Candidate candidate() {

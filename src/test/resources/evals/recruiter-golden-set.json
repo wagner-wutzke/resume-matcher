@@ -1,53 +1,199 @@
 [
   {
-    "jobId": "JD-00000006",
-    "jobDescription": "Staff Software Engineer. Job description: Develop, release and run large-scale web applications\nDevelop and define the backend architecture and tech stack for a product area\nImprove performance, reliability, scalability and security for our backend systems\nBe involved in transitioning our monolithic codebase to a microservice-based architecture\nCompletely disrupt logistics by tackling bleeding-edge, technical problems. Required qualifications: B.S., M.S., or PhD. in Computer Science or equivalent\n8+ years of industry experience\nProficiency in using AI coding tools (e.g., Claude Code, Codex, Cursor) in the full software development lifecycle, including designing, generating code, testing, monitoring and releasing software\nPrior experience working with backend tech stacks\nAbility to analyze and improve efficiency, scalability, and stability of various system resources\nExperience with service oriented architecture, writing REST API's, unit testing, and architectural design\nUnderstanding of modern web stacks and architecture (HTTP, REST)\nExperience with SQL and NoSQL databases and other technologies (e.g. Postgres, Redis, Kafka, Spark, S3).",
-    "expectedCandidates": [
-      {
-        "email": "andres.salazar99@icloud.com",
-        "relevanceScore": 83
-      },
-      {
-        "email": "antonia.reyes14@icloud.com",
-        "relevanceScore": 83
-      },
-      {
-        "email": "camila.herrera48@proton.me",
-        "relevanceScore": 83
-      },
-      {
-        "email": "andres.leon49@icloud.com",
-        "relevanceScore": 79
-      },
-      {
-        "email": "iker.nunez65@example.net",
-        "relevanceScore": 79
-      }
-    ]
-  },
-  {
     "jobId": "JD-00000003",
     "jobDescription": "Senior Backend Engineer. As a Senior Full Stack Engineer (Backend oriented) on our Growth Platform team, you will help shape and own the core services behind Accounts & Identity, including authentication, user accounts, and the foundations of a shared notification system.\n\nWorking closely with our Staff Engineer, you will take ownership from technical design through implementation, rollout, and operation in production. You will evolve our authentication platform and User Service, build reliable integrations across services, and establish reusable capabilities that enable product teams to deliver timely, relevant notifications across channels.\n\nThis role calls for strong backend engineering expertise and sound judgment around distributed systems, database design, performance, and real-time and event-driven architectures. You should be comfortable investigating slow queries, designing APIs and asynchronous workflows, and making practical tradeoffs around consistency, scalability, security, and reliability.\n\nYou will partner with engineers across CookUnity to understand their needs and turn them into clear service boundaries and dependable integrations. Your impact will come from both delivering new capabilities and ensuring that the systems other teams depend on remain fast, observable, and easy to build upon. Responsibilities: \n\nOwn the design, implementation, and operation of core backend services across authentication, identity, and user account management.\nPartner with our Staff Engineer to define technical direction, make architecture decisions, and deliver projects from discovery through production.\nBuild the foundations of a shared notification system, including event processing, delivery workflows, and integrations with messaging providers.\nDesign APIs and service integrations with clear contracts, reliable failure handling, and well-defined ownership.\nImprove performance and scalability through database design, query optimization, indexing, caching, and efficient data access patterns.\nBuild asynchronous and real-time capabilities, accounting for retries, idempotency, ordering, and data consistency.\nEvolve legacy functionality into independent services, planning safe migrations that preserve data integrity and service availability.\nProtect customer data through secure authentication, authorization, and access management practices.\nEstablish meaningful automated tests, observability, and rollout strategies, and participate in incident response and the on-call rotation.\nCollaborate with Product and Engineering teams to translate business needs into reusable platform capabilities, review code, and mentor other engineers.Required qualifications\n5+ years of software engineering experience, with a strong focus on backend services and production systems.\nStrong backend development experience with both Kotlin/Java and Node.js with TypeScript, including building and operating production services. Deep expertise in at least one stack and the ability to contribute independently in the other.\nSolid knowledge of relational databases, including data modeling, indexing, query optimization, transactions, and safe schema migrations.\nExperience building distributed systems and asynchronous workflows, with an understanding of retries, idempotency, and data consistency.\nExperience diagnosing and improving backend performance using metrics, logs, traces, and profiling.\nFamiliarity with authentication and authorization concepts, including OAuth 2.0, OpenID Connect, and secure session management.\nExperience integrating internal services and third-party APIs, with thoughtful handling of failures and service dependencies.\nA track record of owning projects from technical design through testing, deployment, and production support.\nClear communication skills, advanced English, and the ability to collaborate on technical decisions and explain tradeoffs.",
     "expectedCandidates": [
       {
         "email": "andres.salazar99@icloud.com",
-        "relevanceScore": 83
+        "relevanceBand": "strong match"
       },
       {
         "email": "camila.herrera48@proton.me",
-        "relevanceScore": 83
+        "relevanceBand": "strong match"
       },
       {
-        "email": "emiliano.luna31@mail.com",
-        "relevanceScore": 77
+        "email": "rafael.delgado11@mail.com",
+        "relevanceBand": "good match"
       },
       {
         "email": "diego.quiroga73@proton.me",
-        "relevanceScore": 77
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "emiliano.luna31@mail.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "andres.leon49@icloud.com",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "iker.guzman15@example.net",
+        "relevanceBand": "low match"
       },
       {
         "email": "iker.nunez65@example.net",
-        "relevanceScore": 62
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "ezequiel.leon89@icloud.com",
+        "relevanceBand": "low match"
+      }
+    ]
+  },
+  {
+    "jobId": "JD-00000004",
+    "jobDescription": "Staff Backend Engineer. \n- Lead architecture decisions and design reviews, documenting trade-offs and technical decisions. \\n- Set and uphold quality practices, including testing strategy, Definition of Done, and verification before work is marked complete. \\n- Conduct timely code reviews and help keep review cycles moving across time zones. \\n- Work hands-on in Java and Go on complex, critical backend systems. \\n- Turn ambiguous requirements into clear scope and acceptance criteria with product and engineering management before development begins. \\n- Mentor engineers, unblock the team, and provide technical and business context. \\n- Communicate asynchronously through written updates, design documents, and decision records for a team across LATAM and Europe. \\n- Use AI-assisted development tools, such as Claude or Cursor, while maintaining code review, testing, and human oversight standards. \\n- Take part in Nortal's Technical Interviewer Program, conducting technical interviews for your account and other accounts to help build the teams behind Nortal's growth. - Java and Golang\\n- Bachelor's degree in computer science, Engineering, or a related field \\n- 8+ years of software engineering experience. \\n- Strong production experience with both Java and Go. \\n- Experience designing event-driven, high-volume distributed systems, including queues, streaming, or transaction processing. \\n- A track record of improving engineering quality through testing practices, CI/CD, and code review. \\n- Excellent written and spoken English (C1+). \\n- Strong asynchronous communication skills and comfort writing technical documentation. \\n- Autonomy in defining scope, estimates, and priorities. \\n- Availability for meaningful overlap with European working hours (CET). \\n- Advanced English Level is required for this role as you will work with US clients. Effective communication in English is essential to deliver the best solutions to our clients and expand your horizons.",
+    "expectedCandidates": [
+      {
+        "email": "andres.salazar99@icloud.com",
+        "relevanceBand": "strong match"
+      },
+      {
+        "email": "abril.vargas32@outlook.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "andres.leon49@icloud.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "lorenzo.soto29@icloud.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "mariana.ibarra66@mail.com",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "abril.dominguez82@outlook.com",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "emiliano.luna31@mail.com",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "florencia.ferreira100@example.net",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "leonardo.campos97@outlook.com",
+        "relevanceBand": "low match"
+      }
+    ]
+  },
+  {
+    "jobId": "JD-00000006",
+    "jobDescription": "Staff Software Engineer. Job description: Develop, release and run large-scale web applications\nDevelop and define the backend architecture and tech stack for a product area\nImprove performance, reliability, scalability and security for our backend systems\nBe involved in transitioning our monolithic codebase to a microservice-based architecture\nCompletely disrupt logistics by tackling bleeding-edge, technical problems. Required qualifications: B.S., M.S., or PhD. in Computer Science or equivalent\n8+ years of industry experience\nProficiency in using AI coding tools (e.g., Claude Code, Codex, Cursor) in the full software development lifecycle, including designing, generating code, testing, monitoring and releasing software\nPrior experience working with backend tech stacks\nAbility to analyze and improve efficiency, scalability, and stability of various system resources\nExperience with service oriented architecture, writing REST API's, unit testing, and architectural design\nUnderstanding of modern web stacks and architecture (HTTP, REST)\nExperience with SQL and NoSQL databases and other technologies (e.g. Postgres, Redis, Kafka, Spark, S3).",
+    "expectedCandidates": [
+      {
+        "email": "andres.salazar99@icloud.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "sofia.costa28@proton.me",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "antonia.reyes14@icloud.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "camila.herrera48@proton.me",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "abril.dominguez82@outlook.com",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "florencia.ferreira100@example.net",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "lorenzo.mendoza79@icloud.com",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "leonardo.campos97@outlook.com",
+        "relevanceBand": "low match"
+      }
+    ]
+  },
+  {
+    "jobId": "JD-00000008",
+    "jobDescription": "Senior Backend Software Engineer \n**Skills**: Java, AWS, DevOps, RESTful APIs\n**Key Responsibilities**\n- Independently design, implement, and maintain complex modules of our processing and streaming services; apply algorithms and profiling to optimize performance and memory use.\n- Own assigned deliverables end to end: clarify requirements, make implementation decisions, and follow through on testing, deployment, and support.\n- Build and operate AWS services across regions using ECS, S3, Amazon Dynamo DB, SQS, AWS Elastic Cache, Lambda, and CloudFront.\n- Investigate performance, concurrency, and reliability issues in production, perform root-cause analysis, and implement lasting fixes.\n- Participate in architecture and design discussions with architects and client-rendering teams, assess trade-offs, and implement designs aligned with agreed technical direction.\n- Improve test coverage, observability, deployment automation, and code quality; contribute code reviews and use IQ BOT thoughtfully to improve engineering productivity.\n**Nice to Have**\n- Experience with observability tooling such as Dynatrace, GRAFANA, or Digital Analytics Splunk.\n- Understanding of network protocols such as HTTP/2 and WebSockets and their impact on streaming performance.\n- Experience with IaC such as Terraform, and CI/CD pipelines such as CI/CT - Jenkins.\n- Experience with content Delivery Network, global data distribution, containerization, or orchestration technologies such as Docker or Kubernetes.\n- Hands-on professional software development experience building, shipping, and operating production backend services.\n- Strong production experience with Java Standard Edition, including object-oriented design, concurrency, performance optimization, and troubleshooting.\n- Hands-on experience with AWS infrastructure, particularly ECS and EC2, and strong DevOps fundamentals including CD, IaC, and multi-environment deployment.\n- Strong algorithms, data structure, and mathematics skills, with the ability to reason about complexity, memory use, and performance trade-offs.\n- Experience building and troubleshooting high-traffic distributed systems, including RESTful APIs, data formats such as JSON or Protocol Buffers, and observability practices such as logging, metrics, and tracing.",
+    "expectedCandidates": [
+      {
+        "email": "alma.figueroa38@proton.me",
+        "relevanceBand": "strong match"
+      },
+      {
+        "email": "camila.herrera48@proton.me",
+        "relevanceBand": "strong match"
+      },
+      {
+        "email": "renata.vargas72@outlook.com",
+        "relevanceBand": "strong match"
+      },
+      {
+        "email": "felipe.guzman55@example.net",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "juan.escobar21@mail.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "andres.salazar99@icloud.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "ezequiel.leon89@icloud.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "antonia.reyes14@icloud.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "abril.dominguez82@outlook.com",
+        "relevanceBand": "low match"
+      }
+    ]
+  },
+  {
+    "jobId": "JD-00000009",
+    "jobDescription": "AI Solution Architect\n**What you’ll do**\n- Lead or support discovery with end users and subject-matter experts, including non-technical audiences; clarify the real problem, intended users, value hypothesis, constraints and success measures.\n- Review proposed AI solutions from discovery through pilot and production, covering data and knowledge readiness, source ownership, retrieval/RAG approach, integration, security, privacy, access controls, safety, evaluation and operational ownership.\n- Produce concise, actionable architecture recommendations: reuse existing platform services and patterns where possible; distinguish reusable capability from domain-specific logic; identify risks, trade-offs and pragmatic next steps.\n- Help define pilot scope, go/no-go criteria, evaluation approach, human-review points, fallback behaviour, monitoring and support model.\n- Work constructively with business teams, SMEs, product/delivery leads, engineers, platform, data, security and governance colleagues; communicate technical choices in clear business language.\n- Promote grounded, traceable AI: authoritative sources, citations/provenance, appropriate guardrails, controlled access, testing and lifecycle management rather than demonstration-only chatbots. - 5+ years of hands-on experience designing, developing, and delivering production software, AI, data, or cloud solutions in complex enterprise environments. Experience with Python.\n- 2–3+ years of experience developing and deploying production AI applications using LLMs and Generative AI technologies.\n- 2+ years of experience implementing Retrieval-Augmented Generation (RAG), vector search, document processing, and knowledge retrieval pipelines.\n- 1–2+ years of hands-on experience building AI agents, agentic workflows, and LLM orchestration solutions.\n- 3+ years of experience designing, deploying, and maintaining cloud-based solutions using Microsoft Azure, including enterprise integrations and production environments.\n- 1–2+ years of experience implementing AI evaluation frameworks, hallucination mitigation, prompt-injection safeguards, observability, and monitoring.\n- 3+ years of experience with REST APIs, enterprise system integrations, authentication, identity management, access controls, and secure architecture design.\n- 2–3+ years of experience leading technical discovery, evaluating AI solution feasibility, defining architecture recommendations, and supporting solutions from pilot to production.\n- 3+ years of experience working directly with clients, business stakeholders, and SMEs, facilitating workshops, gathering requirements, and translating technical concepts into business-oriented solutions.",
+    "expectedCandidates": [
+      {
+        "email": "benjamin.rojas93@proton.me",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "dante.salazar59@icloud.com",
+        "relevanceBand": "good match"
+      },
+      {
+        "email": "bianca.costa68@proton.me",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "martin.paz85@example.net",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "daniela.navarro34@icloud.com",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "bruno.campos17@outlook.com",
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "micaela.alvarez76@mail.com",
+        "relevanceBand": "low match"
       }
     ]
   },
@@ -57,23 +203,35 @@
     "expectedCandidates": [
       {
         "email": "diego.quiroga73@proton.me",
-        "relevanceScore": 82
+        "relevanceBand": "strong match"
       },
       {
-        "email": "renata.cardenas22@outlook.com",
-        "relevanceScore": 82
+        "email": "josefina.valdez56@mail.com",
+        "relevanceBand": "good match"
       },
       {
         "email": "felipe.paz5@example.net",
-        "relevanceScore": 72
+        "relevanceBand": "good match"
       },
       {
         "email": "ezequiel.mendoza39@icloud.com",
-        "relevanceScore": 70
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "renata.cardenas22@outlook.com",
+        "relevanceBand": "low match"
       },
       {
         "email": "bruno.campos17@outlook.com",
-        "relevanceScore": 68
+        "relevanceBand": "low match"
+      },
+      {
+        "email": "bianca.costa68@proton.me",
+        "relevanceBand": "no match"
+      },
+      {
+        "email": "daniela.navarro34@icloud.com",
+        "relevanceBand": "no match"
       }
     ]
   }

@@ -179,39 +179,84 @@ The evaluation harness measures the matching pipeline against a fixed recruiter-
 It is intended to show how well the system retrieves and ranks candidates for known job cases, and
 whether its explanations are relevant to the job and candidate evidence. These results support
 engineering review; they do not make or replace a hiring decision.
+Each golden candidate uses a recruiter-assigned `relevanceBand`: `no match`, `low match`,
+`good match`, or `strong match`. The band is the independent human judgment used by retrieval and
+ranking evaluations; it is not derived from the agent's weighted rubric score.
 
 ### What is evaluated
 
-The harness can run three stages independently or together:
+The harness selects retrieval, ranking, explanation, or all mode. Modes select which metrics are
+reported; they do not guarantee every underlying computation is isolated. Explanation mode runs the
+ranker to generate candidate explanations, then reports the explanation metric without reporting
+ranking metrics. `all` runs retrieval and ranks the retrieved candidates.
 
 1. **Semantic retrieval** checks whether candidates judged relevant appear in the retrieved pool.
-   Its primary metric is Recall@K, counting the `good match` and `strong match` categories as
-   relevant.
+   Its primary metric is Recall@K. Any recruiter-labeled candidate in a band other than `no match`
+   (`low match`, `good match`, or `strong match`) counts as relevant.
 2. **Ranking** checks whether candidates are ordered in line with graded recruiter relevance labels.
-   Its metric is nDCG@K using four ordinal relevance grades derived from the recruiter labels. The gains are 0, 1, 3, and 7 for no match, low match, good match, and strong match.
+   Its metric is nDCG@K using direct ordinal grades from the recruiter bands: `no match` = 0,
+   `low match` = 1, `good match` = 2, and `strong match` = 3. The corresponding gains are 0, 1, 3,
+   and 7.
 3. **Explanation relevance** checks model-generated match explanations with Spring AI's
    `RelevancyEvaluator`. It reports the proportion of evaluated explanations that pass.
-4. **Rubric outputs** retain the agent’s weighted score and criterion evidence for inspection, but
-   the current golden set does not contain criterion-level human judgments. The evaluation therefore
-   does not report MAE/RMSE or claim numeric score accuracy. Add human raw-score labels for all four
-   criteria before measuring rubric accuracy. Returned score bands may be shown as descriptive
-   distributions only; they are not accuracy measures.
+4. **Rubric outputs** include per-candidate rank, weighted total, criterion weights, raw and
+   weighted scores, and evidence citations in the JSON and HTML reports. The reports also include
+   descriptive counts for returned score bands. Candidate names, emails, and source IDs are omitted;
+   reports use opaque per-job candidate aliases. Citation text can contain personal data, so treat
+   report files as sensitive artifacts. These are diagnostic outputs, not rubric accuracy measures;
+   human raw-score labels for all four criteria are needed to evaluate accuracy.
 
-Per-case results include stage status and applicable metrics. Aggregate metrics are macro-averages
-over cases where the metric applies; cases without usable labels or results are reported as not
-applicable rather than counted as zero.
+Per-case results include stage status and applicable metrics. Retrieval and ranking aggregates are
+macro-averages over applicable job cases. Explanation pass rate aggregates successful candidate
+explanation evaluations. Metrics without usable labels or results are reported as not applicable
+rather than counted as zero.
 
 ### Reading the results
 
-Recall@K indicates whether relevant candidates were available to later ranking stages. A low value
-points toward retrieval, candidate representation, or query quality as areas to inspect. nDCG@K
-indicates whether the ranking places stronger recruiter-labeled candidates nearer the top; a low
-value can motivate review of the ranking prompt, criteria, weights, or candidate data. Explanation
-pass rate gives a signal about whether explanations address the supplied match context. Failures and
-not-applicable cases should be read alongside the aggregate values. Rubric score accuracy requires
-criterion-level human labels scored with the same rubric; recruiter overall relevance scores are
-used only for retrieval and ranking, not as numeric targets for rubric totals. An aggregate alone can
-hide individual job cases or stage outages.
+#### Recall@20
+
+Recall@20 is the fraction of recruiter-labeled candidates in `low match`, `good match`, or
+`strong match` that appeared in the top 20 retrieved candidates. `No match` labels are excluded.
+For example, if a case has 10 relevant candidates and retrieval returns 7 of them, its Recall@20 is
+`7 / 10 = 0.7000`. A low value suggests checking the candidate corpus, resume text used for search,
+or query construction. A successful search that returns no candidates has recall `0` when the case
+has relevant labels; a case with no relevant labels is `N/A`.
+
+#### nDCG@5
+
+nDCG@5 measures whether the ranking places stronger recruiter-labeled candidates closer to the top.
+The bands map to grades 0–3 (`no match`, `low match`, `good match`, `strong match`) and gains 0, 1,
+3, and 7. Gains near the top count more than gains lower down. For example, for one `strong`, one
+`good`, and one `low` candidate, the ideal order has DCG `7 + 3/log2(3) + 1/log2(4) = 9.3928`.
+If the agent returns them in `good`, `strong`, `low` order, DCG is
+`3 + 7/log2(3) + 1/log2(4) = 7.9165`, so nDCG@5 is `7.9165 / 9.3928 = 0.8428`. A value closer
+to `1` means closer to the ideal order for the candidates judged in that case. Unjudged candidates
+do not contribute to DCG or ideal DCG.
+
+#### Explanation pass rate
+
+Explanation pass rate is the fraction of usable Spring AI `RelevancyEvaluator` results that pass.
+For example, 4 passing explanations out of 5 evaluated gives `4 / 5 = 0.8000`. Evaluator failures
+are reported separately and excluded from the pass-rate denominator; a case with any evaluator
+failures is marked failed. Review the explanations and their cited evidence as well as the rate,
+since the evaluator is an automated relevance check.
+
+#### Rubric details (descriptive, not a metric)
+
+Reports include each returned candidate's weighted total, criterion weights and scores, and citation
+text for inspection. A distribution such as 10 `strong match`, 2 `good match`, and 1 `low match`
+describes the agent's outputs; it does not show whether those scores are correct. The golden set
+contains recruiter relevance bands, not human labels for the four rubric criteria, so it cannot be
+used to calculate rubric score accuracy.
+
+#### Reading aggregate values and statuses
+
+Recall@20 and nDCG@5 are macro-averages over applicable successful cases, so each case contributes
+equally. For example, case recalls of `0.5000` and `1.0000` produce an aggregate of
+`(0.5000 + 1.0000) / 2 = 0.7500`, regardless of how many candidates each case contains. Explanation
+pass rate averages successful candidate-level evaluations. Read each aggregate alongside per-case
+metrics, failure counts, and `N/A` statuses: an inapplicable case is not a zero, and an aggregate can
+hide a weak case or a stage failure.
 
 These metrics describe behavior on the current labeled examples and configured model, not general
 performance on every role or labor market. They do not establish fairness, factual correctness,
@@ -226,6 +271,12 @@ and candidate fixtures, builds vectors in a dedicated Qdrant evaluation collecti
 selected stages, and writes JSON and HTML reports. The evaluation collection is configured
 separately and is rejected if it matches the production collection. Reports include run metadata
 and configuration to support interpretation and comparison.
+
+The bundled fixture corpus currently has 33 candidate records. The golden set has 50
+expected-candidate references across six case records, and every reference resolves to a fixture.
+The evaluation profile has completed successfully with the configured model and Qdrant services.
+These results describe the supplied fixture corpus and do not establish performance on broader
+candidate populations.
 
 Run the full evaluation with Maven Failsafe:
 
@@ -425,7 +476,7 @@ This assessment is based on the current application code and configuration. It d
 - **Model-generated extraction and ranking can be incomplete or incorrect.** Candidate extraction validates structure and some field formats, but structural validation cannot verify claims against the original resume. Recruiters must review source evidence before relying on results.
 - **Ranking responses are not fully validated against the submitted candidate set and rubric constraints.** Structured output maps to typed objects, but the ranker does not perform a separate response-validation pass. Invalid candidate IDs, missing or duplicate candidates, out-of-range scores, or inconsistent rubric totals should be detected and handled explicitly.
 - **Semantic retrieval can omit relevant candidates.** Ranking only sees the retrieved and capped candidate pool. Retrieval quality should be measured on representative job cases, and pool limits should be selected using recall, latency, and cost evidence.
-- **Evaluation coverage is limited to the current labeled examples.** The existing harness measures retrieval, ranking, explanation relevance, and score error on a fixed golden set. It does not establish performance across all roles, applicant populations, languages, resume formats, or changing model versions.
+- **Evaluation coverage is limited to the current labeled examples.** The existing harness measures retrieval, ranking, and explanation relevance on a fixed golden set and reports descriptive match-band counts and per-candidate rubric details. It does not establish rubric score accuracy or performance across all roles, applicant populations, languages, resume formats, or changing model versions.
 - **Fairness and disparate impact are not measured.** Before using the system in a hiring workflow, define appropriate review criteria, evaluate results across relevant groups where lawful and ethically appropriate, and involve human decision-makers. Match scores are not probabilities or hiring decisions.
 - **Input variation and prompt injection defenses need assessment.** Resume and job-description text is supplied to language models. Test adversarial or instruction-like content, and ensure model output cannot bypass application validation or policy.
 - **No OCR limits resume coverage.** Scanned or image-only PDFs are not extractable by the current pipeline, which can exclude otherwise eligible applicants.

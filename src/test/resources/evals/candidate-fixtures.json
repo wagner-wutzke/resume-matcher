@@ -535,5 +535,933 @@
         "Kubernetes and Cloud Native Associate - CNCF | Completed 2023-10"
       ]
     },
+    {
+      "candidateId": "6b106298cdb54f09e0475213",
+      "email": "rafael.delgado11@mail.com",
+      "fullname": "Rafael Delgado",
+      "country": "Argentina",
+      "city": "Córdoba",
+      "position": "Principal Software Engineer",
+      "skills": "Terraform, Kafka, OPA, Kotlin, Argo CD, Backstage, Java 21, OpenTelemetry, Kubernetes, Spring Boot, PostgreSQL",
+      "allocation": "",
+      "yearsOfExperience": "5 years and 2 months",
+      "experiences": [
+        {
+          "title": "Principal Software Engineer",
+          "company": "Prisma Water",
+          "period": "2024-01 - 2025-03",
+          "responsibilities": "Designed developer experience for industrial telemetry using Kafka with explicit failure semantics and versioned interfaces; built reusable components, documented ownership boundaries, and added Kafka telemetry for on-call teams; refactored paths to isolate domain rules, standardize Kafka contracts, and simplify Kubernetes deployments.",
+          "achievements": "Reduced manual change steps by 42% through repeatable deployment paths with Kubernetes and audited Kafka templates; cut noisy alerts by 46% with service indicators and actionable Kafka signals; raised task success by 37 points through resilience standards tuning and cohort experiments; lowered monthly infrastructure spend by 46% while sustaining peak traffic."
+        },
+        {
+          "title": "Principal Software Engineer",
+          "company": "LumenAndes",
+          "period": "2023-01 - 2024-01",
+          "responsibilities": "Designed security threat modeling for port and freight visibility using Argo CD with explicit failure semantics and versioned interfaces; created operational playbooks pairing Argo CD recovery paths with Spring Boot alerts and escalation criteria; translated compliance and user needs into controls; coordinated backward-compatible delivery across partner systems; refactored paths to isolate domain rules, standardize Argo CD contracts, and simplify Spring Boot deployments.",
+          "achievements": "Reduced release rollback frequency by 17% through automated domain boundary design checks in Spring Boot; reduced manual change steps by 72% through repeatable deployment paths with Spring Boot and audited Argo CD templates; cut noisy alerts by 21%; raised task success by 21 points; raised successful recovery from transient faults to 17%."
+        },
+        {
+          "title": "Principal Software Engineer",
+          "company": "Prisma Water",
+          "period": "2021-01 - 2023-01",
+          "responsibilities": "Established quality gates for platform product strategy using Kubernetes, OPA, and production-like test fixtures; applied Kubernetes policies, threat modeling, and repeatable OPA release checks; refactored paths to isolate domain rules, standardize Kubernetes contracts, and simplify OPA deployments.",
+          "achievements": "Improved audited data completeness by 24 points; lowered monthly infrastructure spend by 31% while sustaining peak traffic; processed 24 million additional records per month; improved recovery drill completion to 28 minutes."
+        },
+        {
+          "title": "Principal Software Engineer",
+          "company": "Guayacán Cloud",
+          "period": "2020-01 - 2021-01",
+          "responsibilities": "Created operational playbooks for engineering decision records; designed engineering decision records for renewable generation forecasting using Java 21 with explicit failure semantics and versioned interfaces; connected data sources while preserving lineage, access controls, and replayable audit history; established quality gates using Java 21, Kubernetes, and production-like test fixtures; profiled workloads and tuned Java 21 execution and resource thresholds.",
+          "achievements": "Improved recovery drill completion to 46 minutes; processed 17 million additional records per month; cut noisy alerts by 37%; raised task success by 24 points; shortened partner onboarding from weeks to days with a self-serve multi-region topology path validated through Kubernetes contract tests."
+        }
+      ],
+      "certifications": [
+        "Linux Foundation: OpenTelemetry Fundamentals - Linux Foundation | Completed 2022-07",
+        "Google Cloud Professional Cloud Developer - Google Cloud | Completed 2025-11",
+        "Confluent Certified Developer for Apache Kafka - Confluent | Completed 2023-03"
+      ]
+    },
+    {
+      "candidateId": "6b0f760f8698d7c527ae1b03",
+      "email": "iker.guzman15@example.net",
+      "fullname": "Iker Guzmán",
+      "country": "Argentina",
+      "city": "Mendoza",
+      "position": "Go Backend Software Engineer",
+      "skills": "gRPC, Testify, Kubernetes, Gin, PostgreSQL, sqlc, Helm, Go 1.23, Redis, Kafka, Vault",
+      "allocation": "",
+      "yearsOfExperience": "9 years and 6 months",
+      "experiences": [
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Guayacán Cloud",
+          "period": "Jan 2023 - Jul 2024",
+          "responsibilities": "Coordinated incremental delivery of tenant quotas, keeping OpenTelemetry changes backward compatible; mapped mine safety analytics edge cases into OpenTelemetry services and runbooks; implemented tenant quotas across workflows and instrumented dashboards with automated Testify validation.",
+          "achievements": "Lowered monthly infrastructure spend by 37% while sustaining peak traffic; processed 42 million additional records per month; reduced manual change steps by 58% by moving build reproducibility to a repeatable deployment path."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Pampa Bioinformatics",
+          "period": "Jan 2021 - Jan 2023",
+          "responsibilities": "Created operational playbooks for load shedding; refactored load shedding paths and standardized PostgreSQL contracts; hardened policies and Kubernetes release checks; connected precision agriculture data sources while preserving lineage, access controls, and audit history; coordinated backward-compatible delivery.",
+          "achievements": "Raised task success by 31 points; shortened partner onboarding from weeks to days; reduced release rollback frequency by 46%; reduced manual change steps by 58%; processed 31 million additional records per month."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Nopal Security",
+          "period": "Jan 2019 - Jan 2021",
+          "responsibilities": "Created operational playbooks for cache stampede control; mapped digital identity edge cases into services and runbooks; translated compliance and user needs into controls; implemented workflows with dashboards and automated gRPC validation.",
+          "achievements": "Improved recovery drill completion to 63 minutes; improved audited data completeness by 21 points; cut p95 completion time by 17%; reduced customer support escalations by 17%."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Mapache Energy",
+          "period": "Jan 2017 - Jan 2019",
+          "responsibilities": "Refactored and designed gRPC gateway paths using Redis; built reusable components, documented ownership boundaries, and added telemetry; connected renewable generation forecasting data sources while preserving lineage, access controls, and audit history; applied Redis policies, threat modeling, and repeatable release checks.",
+          "achievements": "Shortened partner onboarding from weeks to days; improved recovery drill completion to 21 minutes; processed 24 million additional records per month; raised successful recovery from transient faults to 72%."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Vicuña Mining Tech",
+          "period": "Jan 2015 - Jan 2017",
+          "responsibilities": "Created operational playbooks for tenant quotas; translated compliance and user needs into controls; mapped industrial telemetry edge cases into services and runbooks; built reusable components with telemetry; coordinated backward-compatible delivery.",
+          "achievements": "Improved audited data completeness by 17 points; reduced customer support escalations by 34%; raised task success by 63 points; raised successful recovery from transient faults to 72%; cut noisy alerts by 21%."
+        }
+      ],
+      "certifications": [
+        "HashiCorp Certified: Terraform Associate - HashiCorp | Completed 2026-07",
+        "Professional Scrum Developer - Scrum.org | Completed 2024-11",
+        "FinOps Certified Practitioner - FinOps Foundation | Completed 2022-03"
+      ]
+    },
+    {
+      "candidateId": "6b0f58e2a5ce9c24cd4bd560",
+      "email": "ezequiel.leon89@icloud.com",
+      "fullname": "Ezequiel León",
+      "country": "Argentina",
+      "city": "Buenos Aires",
+      "position": "Java AWS Senior Developer",
+      "skills": "Amazon EKS, DynamoDB, CloudWatch, Java 21, Amazon RDS, AWS CDK, Terraform, AWS Lambda, Amazon SQS, Spring Boot",
+      "allocation": "",
+      "yearsOfExperience": "6 years and 6 months",
+      "experiences": [
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Brava Analytics",
+          "period": "2024-01 - 2025-07",
+          "responsibilities": "Delivered secrets rotation capabilities for the renewable generation forecasting portfolio, supporting regulated operations. Connected renewable generation forecasting data sources through Amazon SQS, preserving lineage, access controls, and replayable audit history. Built reusable secrets rotation components around Amazon SQS, documented ownership boundaries, and added Amazon SQS telemetry for on-call teams. Established quality gates for secrets rotation using Amazon SQS, DynamoDB, and representative production-like test fixtures. Partnered with product and operations to map renewable generation forecasting edge cases into Amazon SQS services and maintainable runbooks.",
+          "achievements": "Improved audited data completeness by 21 points by reconciling service mesh routing events with Amazon SQS invariants and Amazon SQS reconciliation views. Raised successful recovery from transient faults to 72% by adding replay-safe blue green releases handling with Amazon SQS and Amazon SQS alerts. Moved event replay to a repeatable deployment path, reducing manual change steps by 58% with DynamoDB and audited Amazon SQS templates. Reduced release rollback frequency by 17% through automated distributed locks checks in DynamoDB; teams gained same-day rollback confidence."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Asteria Health",
+          "period": "2023-01 - 2024-01",
+          "responsibilities": "Delivered cost aware compute capabilities for the school enrollment platforms portfolio, supporting a new digital channel. Translated compliance and user needs into cost aware compute controls, implemented with CloudWatch and reviewed through CloudWatch evidence. Refactored cost aware compute paths to isolate domain rules, standardize CloudWatch contracts, and simplify Amazon EKS deployments. Created operational playbooks for cost aware compute, pairing CloudWatch recovery paths with Amazon EKS alerts and clear escalation criteria.",
+          "achievements": "Shortened partner onboarding from weeks to days with a self-serve cross region recovery path, validated through Amazon EKS contract tests. Processed 24 million additional records per month after parallelizing event replay workloads with CloudWatch and validating quality in Amazon EKS. Cut p95 completion time by 63% after replacing the blue green releases hot path with a measured CloudWatch strategy; verified gains in CloudWatch traces. Raised successful recovery from transient faults to 51% by adding replay-safe distributed locks handling with CloudWatch and CloudWatch alerts."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Amanecer Bank",
+          "period": "2021-01 - 2023-01",
+          "responsibilities": "Delivered idempotent APIs capabilities for the water utility monitoring portfolio, supporting multi-country expansion. Hardened idempotent APIs by applying DynamoDB policies, threat modeling, and repeatable JUnit 5 release checks. Partnered with product and operations to map water utility monitoring edge cases into DynamoDB services and maintainable runbooks. Coordinated incremental delivery of idempotent APIs capabilities, keeping DynamoDB changes backward compatible across partner systems.",
+          "achievements": "Improved recovery drill completion to 37 minutes by rehearsing blue green releases failover with DynamoDB and evidence captured in JUnit 5. Cut p95 completion time by 58% after replacing the distributed locks hot path with a measured DynamoDB strategy; verified gains in DynamoDB traces. Improved audited data completeness by 46 points by reconciling transaction outbox events with DynamoDB invariants and DynamoDB reconciliation views. Raised task success by 28 points after tuning payment authorization relevance and measuring cohort outcomes through DynamoDB experiments."
+        },
+        {
+          "title": "Go Software Developer",
+          "company": "Río Claro Logistics",
+          "period": "2019-01 - 2021-01",
+          "responsibilities": "Delivered connection pooling capabilities for the cross-border remittances portfolio, supporting legacy modernization. Built reusable connection pooling components around Chi, documented ownership boundaries, and added Chi telemetry for on-call teams. Connected cross-border remittances data sources through Chi, preserving lineage, access controls, and replayable audit history. Partnered with product and operations to map cross-border remittances edge cases into Chi services and maintainable runbooks.",
+          "achievements": "Moved binary protocol design to a repeatable deployment path, reducing manual change steps by 34% with Redis and audited Chi templates. Cut noisy alerts by 72% after defining stream consumers service indicators and wiring actionable Chi signals into Chi. Lowered monthly infrastructure spend by 24% while sustaining peak traffic by right-sizing memory profiling on Chi using Chi forecasts. Reduced customer support escalations by 21% by adding explainable connection pooling outcomes and actionable context in Chi dashboards. Improved audited data completeness by 17 points by reconciling structured logging events with Chi invariants and Chi reconciliation views."
+        }
+      ],
+      "certifications": [
+        "FinOps Certified Practitioner - FinOps Foundation | Completed 2025-01"
+      ]
+    },
+    {
+      "candidateId": "6b1062d8cdb54f09e047521b",
+      "email": "sofia.costa28@proton.me",
+      "fullname": "Sofía Costa",
+      "country": "Panama",
+      "city": "Colón",
+      "position": "Principal Software Engineer",
+      "skills": "Backstage, Kubernetes, Java 21, OpenTelemetry, PostgreSQL, Kotlin, gRPC, Argo CD, Kafka, Terraform, OPA, Spring Boot",
+      "allocation": "",
+      "yearsOfExperience": "6 years and 2 months",
+      "experiences": [
+        {
+          "title": "Principal Software Engineer",
+          "company": "Pulsar Agritech",
+          "period": "2024-01 - 2026-03",
+          "responsibilities": "Delivered multi-region topology capabilities for digital identity services. Coordinated incremental delivery, designed versioned interfaces with explicit failure semantics, built reusable Kotlin components and telemetry, and partnered with product and operations on edge cases and runbooks.",
+          "achievements": "Reduced customer support escalations by 17%; cut p95 completion time by 72%; processed 21 million additional records per month."
+        },
+        {
+          "title": "Principal Software Engineer",
+          "company": "Mirador Manufacturing",
+          "period": "2022-01 - 2024-01",
+          "responsibilities": "Delivered service ownership model capabilities for subscription media. Created operational playbooks with Terraform recovery paths and OPA alerts, coordinated backward-compatible delivery, and designed versioned interfaces with explicit failure semantics.",
+          "achievements": "Improved recovery drill completion to 21 minutes; shortened partner onboarding from weeks to days; reduced customer support escalations by 42%."
+        },
+        {
+          "title": "Principal Software Engineer",
+          "company": "Quipu Commerce",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Delivered architecture portfolio planning capabilities for fleet electrification. Established quality gates, implemented workflows and dashboards, automated Kubernetes validation, applied policies and threat modeling, profiled workloads, and coordinated backward-compatible delivery.",
+          "achievements": "Improved recovery drill completion to 42 minutes; shortened partner onboarding from weeks to days; cut noisy alerts by 31%."
+        }
+      ],
+      "certifications": [
+        "AWS Certified Developer - Associate - AWS Skill Builder | Completed 2024-10",
+        "Designing Event-Driven Systems - O’Reilly Learning | Completed 2022-02",
+        "DeepLearning.AI: Generative AI with LLMs - DeepLearning.AI | Completed 2025-06",
+        "API Design and Platform Engineering - O’Reilly Learning | Completed 2023-10"
+      ]
+    },
+    {
+      "candidateId": "6b0f6b59c9fb69e8fd3fc92d",
+      "email": "florencia.ferreira100@example.net",
+      "fullname": "Florencia Ferreira",
+      "country": "Panama",
+      "city": "Santiago",
+      "position": "Go Backend Software Engineer",
+      "skills": "Vault, PostgreSQL, Kubernetes, sqlc, Go 1.23, Gin, Testify, gRPC, Kafka, Redis, OpenTelemetry",
+      "allocation": "",
+      "yearsOfExperience": "6 years and 6 months",
+      "experiences": [
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "LumenAndes",
+          "period": "2024-04 - 2026-09",
+          "responsibilities": "Implemented distributed tracing across last-mile delivery workflows; instrumented dashboards and automated gRPC validation; profiled and tuned workloads; established quality gates; coordinated backward-compatible delivery; refactored tracing paths and standardized contracts.",
+          "achievements": "Shortened partner onboarding from weeks to days with self-serve secret rotation; cut p95 completion time by 58%; reduced customer support escalations by 72%; reduced manual deployment steps by 42%; cut noisy alerts by 17%."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Senda Retail",
+          "period": "2022-01 - 2024-02",
+          "responsibilities": "Connected cross-border remittances data sources through Helm while preserving lineage, access controls, and audit history; refactored chaos testing paths; coordinated backward-compatible delivery.",
+          "achievements": "Shortened partner onboarding from weeks to days; reduced customer support escalations by 51%; processed 21 million additional records per month; cut p95 completion time by 21%."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Ronda Marketplace",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Designed low-latency travel inventory endpoints using gRPC; coordinated backward-compatible delivery; created operational playbooks with Kubernetes alerts; translated compliance and user needs into controls; partnered with product and operations on edge cases and runbooks.",
+          "achievements": "Reduced release rollback frequency by 28%; improved audited data completeness by 28 points; reduced customer support escalations by 63%; improved recovery drill completion to 21 minutes."
+        }
+      ],
+      "certifications": [
+        "Building Retrieval-Augmented Generation Applications - DeepLearning.AI | Completed 2026-10",
+        "Professional Scrum Developer - Scrum.org | Completed 2024-02",
+        "API Design and Platform Engineering - O’Reilly Learning | Completed 2022-06",
+        "HashiCorp Certified: Terraform Associate - HashiCorp | Completed 2025-10"
+      ]
+    },
+    {
+      "candidateId": "6b0f9b518b871a7c51288987",
+      "email": "lorenzo.mendoza79@icloud.com",
+      "fullname": "Lorenzo Mendoza",
+      "country": "Argentina",
+      "city": "Buenos Aires",
+      "position": "Principal Software Engineer",
+      "skills": "Backstage, Java 21, OpenTelemetry, OPA, gRPC, Kafka, Kubernetes, Kotlin, Spring Boot, Terraform, PostgreSQL, Argo CD",
+      "allocation": "",
+      "yearsOfExperience": "6 years and 7 months",
+      "experiences": [
+        {
+          "title": "Principal Software Engineer",
+          "company": "Selva Energy",
+          "period": "2024-05 - 2026-11",
+          "responsibilities": "Delivered architecture portfolio planning capabilities for telecom network assurance, supporting legacy modernization. Translated compliance and user needs into planning controls; designed versioned interfaces with explicit failure semantics; connected data sources while preserving lineage, access controls, and replayable audit history; partnered with product and operations on edge cases and runbooks; applied policies, threat modeling, and repeatable Spring Boot release checks.",
+          "achievements": "Reduced release rollback frequency by 58%; cut p95 completion time by 37%; shortened partner onboarding from weeks to days; improved audited data completeness by 46 points; raised successful recovery from transient faults to 58%."
+        },
+        {
+          "title": "Principal Software Engineer",
+          "company": "Faro Public Services",
+          "period": "2022-01 - 2024-02",
+          "responsibilities": "Delivered migration sequencing capabilities for the public benefits eligibility portfolio, supporting high-availability services. Created operational playbooks with Terraform recovery paths and OPA alerts; connected data sources while preserving lineage, access controls, and replayable audit history; partnered with product and operations on edge cases and runbooks; coordinated incremental, backward-compatible delivery across partner systems.",
+          "achievements": "Processed 28 million additional records per month; reduced release rollback frequency by 63%; reduced manual change steps by 28% through repeatable deployment paths and audited Terraform templates."
+        },
+        {
+          "title": "Principal Software Engineer",
+          "company": "Litoral Studios",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Delivered multi-region topology capabilities for port and freight visibility, supporting regulated operations. Designed topology with Spring Boot, explicit failure semantics, and versioned interfaces; translated compliance and user needs into controls; profiled and tuned workloads; coordinated backward-compatible incremental delivery; created operational playbooks with recovery paths, Kubernetes alerts, and escalation criteria.",
+          "achievements": "Raised task success by 24 points; reduced customer support escalations by 31%; processed 58 million additional records per month; reduced release rollback frequency by 28%."
+        }
+      ],
+      "certifications": [
+        "Linux Foundation: OpenTelemetry Fundamentals - Linux Foundation | Completed 2025-07",
+        "Salesforce AI Associate - Trailhead | Completed 2023-11",
+        "DeepLearning.AI: Generative AI with LLMs - DeepLearning.AI | Completed 2026-03"
+      ]
+    },
+    {
+      "candidateId": "6b0f9b4a8b871a7c51288986",
+      "email": "leonardo.campos97@outlook.com",
+      "fullname": "Leonardo Campos",
+      "country": "Argentina",
+      "city": "La Plata",
+      "position": "Lead Java Software Engineer",
+      "skills": "Redis, Java 21, OpenTelemetry, Argo CD, Kafka, AWS EKS, PostgreSQL, Terraform, WireMock, SonarQube",
+      "allocation": "",
+      "yearsOfExperience": "6 years and 3 months",
+      "experiences": [
+        {
+          "title": "Lead Java Software Engineer",
+          "company": "Nopal Security",
+          "period": "2024-01 - 2026-04",
+          "responsibilities": "Created operational playbooks pairing Java 21 recovery paths with Kafka alerts and escalation criteria; implemented telecom network assurance workflows with Java 21 dashboards and automated Kafka validation; designed workflows using explicit failure semantics and versioned interfaces.",
+          "achievements": "Reduced manual change steps by 34% with Kafka and audited Java 21 templates; improved audited data completeness by 72 points through event contract governance and Java 21 reconciliation; raised successful recovery from transient faults to 37% with replay-safe domain service ownership handling and Java 21 alerts."
+        },
+        {
+          "title": "Lead Java Software Engineer",
+          "company": "Pulsar Agritech",
+          "period": "2022-01 - 2024-01",
+          "responsibilities": "Established event contract governance quality gates using Argo CD, OpenTelemetry, and production-like test fixtures; built reusable components, documented ownership boundaries, and added telemetry for on-call teams; applied Argo CD policies, threat modeling, and repeatable OpenTelemetry release checks.",
+          "achievements": "Improved audited data completeness by 42 points through database migration planning events and Argo CD reconciliation; reduced customer support escalations by 28% with explainable operational readiness outcomes and actionable dashboard context; reduced release rollback frequency by 34% through automated event contract governance checks in OpenTelemetry."
+        },
+        {
+          "title": "Lead Java Software Engineer",
+          "company": "Faro Public Services",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Implemented performance baselining across industrial telemetry workflows with Kafka dashboards and automated Terraform validation; profiled workloads and tuned Kafka execution and resource thresholds; partnered with product and operations to map edge cases into Kafka services and runbooks.",
+          "achievements": "Shortened partner onboarding from weeks to days with a self-serve secure coding practice path validated through Terraform contract tests; improved recovery drill completion to 72 minutes; processed 31 million additional records per month after parallelizing mentoring frameworks workloads; reduced manual change steps by 34% through a repeatable deployment path."
+        }
+      ],
+      "certifications": [
+        "Designing Event-Driven Systems - O’Reilly Learning | Completed 2023-01"
+      ]
+    },
+    {
+      "candidateId": "6b0f6c07b975988045de8146",
+      "email": "benjamin.rojas93@proton.me",
+      "fullname": "Benjamín Rojas",
+      "country": "Argentina",
+      "city": "Rosario",
+      "position": "Python AI Senior Engineer",
+      "skills": "Ray, MLflow, Prometheus, LangGraph, PyTorch, Great Expectations, Python 3.12, PostgreSQL + pgvector, Kubernetes, Transformers",
+      "allocation": "",
+      "yearsOfExperience": "11 years and 7 months",
+      "experiences": [
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Ronda Marketplace",
+          "period": "2022-03 - 2024-10",
+          "responsibilities": "Delivered data lineage capabilities for the omnichannel retail portfolio. Hardened data lineage with Feast policies, threat modeling, and Great Expectations release checks; refactored lineage paths and Feast contracts; translated compliance and user needs into data lineage controls; connected data sources while preserving lineage, access controls, and audit history; built reusable components and added telemetry.",
+          "achievements": "Shortened partner onboarding from weeks to days; reduced manual LLM observability deployment steps by 58%; improved recovery drill completion to 24 minutes; processed 21 million additional records per month; cut p95 completion time by 63%."
+        },
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Selva Energy",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Delivered drift monitoring capabilities for the fleet electrification portfolio. Refactored drift monitoring paths and standardized FastAPI contracts; established quality gates using FastAPI and PostgreSQL + pgvector; coordinated backward-compatible delivery; implemented monitoring workflows, dashboards, and automated validation.",
+          "achievements": "Cut p95 completion time by 58%; improved audited data completeness by 31 points; raised successful recovery from transient faults to 51%; reduced release rollback frequency by 28%; shortened partner onboarding from weeks to days."
+        },
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Altiplano Foods",
+          "period": "2017-01 - 2020-01",
+          "responsibilities": "Delivered model rollout strategy capabilities for the industrial telemetry portfolio. Connected data sources through Great Expectations while preserving lineage, access controls, and audit history; applied policies and threat modeling; mapped edge cases into services and runbooks; coordinated backward-compatible delivery.",
+          "achievements": "Raised successful recovery from transient faults to 58%; improved recovery drill completion to 28 minutes; lowered monthly infrastructure spend by 46% while sustaining peak traffic."
+        },
+        {
+          "title": "Python AI Software Engineer",
+          "company": "LumenAndes",
+          "period": "2015-01 - 2017-01",
+          "responsibilities": "Delivered semantic retrieval capabilities for clinical research operations. Created operational playbooks; connected data sources through LlamaIndex while preserving lineage, access controls, and audit history; built reusable components and telemetry; coordinated backward-compatible delivery.",
+          "achievements": "Improved audited data completeness by 28 points; reduced customer support escalations by 21%; raised successful recovery from transient faults to 46%."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Ronda Marketplace",
+          "period": "2013-01 - 2015-01",
+          "responsibilities": "Delivered policy as code capabilities for port and freight visibility. Coordinated backward-compatible delivery; established quality gates using Java 21 and Azure Monitor; built reusable components and telemetry; mapped edge cases into services and runbooks; connected data sources while preserving lineage, access controls, and audit history.",
+          "achievements": "Reduced customer support escalations by 63%; processed 17 million additional records per month; raised task success by 58 points."
+        }
+      ],
+      "certifications": [
+        "DeepLearning.AI: Generative AI with LLMs - DeepLearning.AI | Completed 2024-01"
+      ]
+    },
+    {
+      "candidateId": "6b0f6c77b975988045de8154",
+      "email": "dante.salazar59@icloud.com",
+      "fullname": "Dante Salazar",
+      "country": "Argentina",
+      "city": "Buenos Aires",
+      "position": "Python AI Senior Engineer",
+      "skills": "Kubernetes, Transformers, PostgreSQL + pgvector, FastAPI, Prometheus, Feast, Great Expectations, LangGraph, Python 3.12, PyTorch",
+      "allocation": "",
+      "yearsOfExperience": "7 years and 10 months",
+      "experiences": [
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Selva Energy",
+          "period": "2023-02 - 2025-12",
+          "responsibilities": "Delivered multimodal preprocessing capabilities for the cross-border remittances portfolio, supporting regulated operations. Established quality gates using MLflow, PostgreSQL + pgvector, and production-like test fixtures; designed preprocessing with explicit failure semantics and versioned interfaces; partnered with product and operations on edge cases and runbooks; coordinated incremental, backward-compatible delivery.",
+          "achievements": "Improved recovery drill completion to 58 minutes; processed 42 million additional records per month; reduced manual drift-monitoring deployment steps by 31%; cut p95 completion time by 34%; raised task success by 34 points."
+        },
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Vicuña Mining Tech",
+          "period": "2022-01 - 2023-01",
+          "responsibilities": "Delivered privacy filtering capabilities for the fleet electrification portfolio, supporting legacy modernization. Created operational playbooks pairing Prometheus recovery paths with Transformers alerts; designed privacy filtering with explicit failure semantics and versioned interfaces; applied Prometheus policies, threat modeling, and repeatable Transformers release checks.",
+          "achievements": "Reduced manual deployment steps by 51%; cut noisy alerts by 42%; raised successful recovery from transient faults to 51%; improved audited data completeness by 31 points; cut p95 completion time by 28%."
+        },
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Cascada Medical",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Delivered feature store design capabilities for the industrial telemetry portfolio, supporting a new digital channel. Implemented feature store design across workflows, instrumented PostgreSQL + pgvector dashboards, automated Great Expectations validation, translated compliance and user needs into controls, created operational playbooks and quality gates, and refactored paths to isolate domain rules and standardize contracts.",
+          "achievements": "Reduced customer support escalations by 24%; cut noisy alerts by 51%; raised task success by 42 points; lowered monthly infrastructure spend by 63% while sustaining peak traffic; cut p95 completion time by 28%."
+        },
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Litoral Studios",
+          "period": "2018-01 - 2020-01",
+          "responsibilities": "Delivered LLM observability capabilities for the clinical research operations portfolio, supporting high-availability services. Designed and implemented LLM observability across workflows, instrumented PyTorch dashboards, automated PostgreSQL + pgvector validation, and applied threat modeling and repeatable release checks.",
+          "achievements": "Reduced release rollback frequency by 17%; cut p95 completion time by 63%; reduced customer support escalations by 31%."
+        }
+      ],
+      "certifications": [
+        "Designing Event-Driven Systems - O’Reilly Learning | Completed 2025-07",
+        "Kubernetes and Cloud Native Associate - CNCF | Completed 2023-11",
+        "Secure Software Design and Threat Modeling - Pluralsight | Completed 2026-03"
+      ]
+    },
+    {
+      "candidateId": "6b0f9b9b8b871a7c51288990",
+      "email": "martin.paz85@example.net",
+      "fullname": "Martín Paz",
+      "country": "Argentina",
+      "city": "Mendoza",
+      "position": "AI Software Architect",
+      "skills": "OpenTelemetry, Terraform, Kubernetes, Python, Kafka, Vector databases, OPA Gatekeeper, gRPC, LangGraph, MLflow, Cloud IAM",
+      "allocation": "",
+      "yearsOfExperience": "6 years and 4 months",
+      "experiences": [
+        {
+          "title": "AI Software Architect",
+          "company": "Yaguar Robotics",
+          "period": "2024-06 - 2026-08",
+          "responsibilities": "Coordinated incremental delivery of AI reference architecture capabilities, keeping Python changes backward compatible across partner systems; translated compliance and user needs into AI reference architecture controls, implemented with Python and reviewed through Python evidence; partnered with product and operations to map insurance claims automation edge cases into Python services and maintainable runbooks; implemented AI reference architecture across insurance claims automation workflows, instrumented Python dashboards, and automated Kubernetes validation.",
+          "achievements": "Processed 58 million additional records per month after parallelizing resilience patterns workloads with Python and validating quality in Kubernetes; raised successful recovery from transient faults to 46% by adding replay-safe model risk controls handling with Python and Python alerts; moved AI platform standards to a repeatable deployment path, reducing manual change steps by 17% with Kubernetes and audited Python templates; improved recovery drill completion to 42 minutes by rehearsing responsible deployment review failover with Python and evidence captured in Kubernetes."
+        },
+        {
+          "title": "AI Software Architect",
+          "company": "Marea Labs",
+          "period": "2022-01 - 2024-03",
+          "responsibilities": "Profiled data residency design workloads under realistic demand, then tuned Terraform execution and Terraform resource thresholds; hardened data residency design by applying Terraform policies, threat modeling, and repeatable gRPC release checks; implemented data residency design across cross-border remittances workflows, instrumented Terraform dashboards, and automated gRPC validation; partnered with product and operations to map cross-border remittances edge cases into Terraform services and maintainable runbooks; translated compliance and user needs into data residency design controls, implemented with Terraform and reviewed through Terraform evidence.",
+          "achievements": "Cut p95 completion time by 24% after replacing the model risk controls hot path with a measured Terraform strategy; verified gains in Terraform traces; moved portfolio modernization to a repeatable deployment path, reducing manual change steps by 63% with gRPC and audited Terraform templates; lowered monthly infrastructure spend by 58% while sustaining peak traffic by right-sizing provider abstraction on Terraform using Terraform forecasts; raised task success by 58 points after tuning enterprise identity integration relevance and measuring cohort outcomes through Terraform experiments; processed 51 million additional records per month after parallelizing AI platform standards workloads with Terraform and validating quality in gRPC."
+        },
+        {
+          "title": "AI Software Architect",
+          "company": "Orbe Mobility",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Built reusable evaluation governance components around Kubernetes, documented ownership boundaries, and added Kubernetes telemetry for on-call teams; partnered with product and operations to map regional credit underwriting edge cases into Kubernetes services and maintainable runbooks; connected regional credit underwriting data sources through Kubernetes, preserving lineage, access controls, and replayable audit history; profiled evaluation governance workloads under realistic demand, then tuned Kubernetes execution and Kubernetes resource thresholds; translated compliance and user needs into evaluation governance controls, implemented with Kubernetes and reviewed through Kubernetes evidence.",
+          "achievements": "Processed 63 million additional records per month after parallelizing portfolio modernization workloads with Kubernetes and validating quality in OpenTelemetry; improved recovery drill completion to 31 minutes by rehearsing model risk controls failover with Kubernetes and evidence captured in OpenTelemetry; cut noisy alerts by 37% after defining AI platform standards service indicators and wiring actionable Kubernetes signals into Kubernetes."
+        }
+      ],
+      "certifications": [
+        "Secure Software Design and Threat Modeling - Pluralsight | Completed 2026-01"
+      ]
+    },
+    {
+      "candidateId": "6b0f6c68b975988045de8152",
+      "email": "daniela.navarro34@icloud.com",
+      "fullname": "Daniela Navarro",
+      "country": "Panama",
+      "city": "Panama City",
+      "position": "AI Software Architect",
+      "skills": "Kafka, Terraform, LangGraph, gRPC, OPA Gatekeeper, Cloud IAM, Java, Vector databases, OpenTelemetry, Python",
+      "allocation": "",
+      "yearsOfExperience": "5 years and 4 months",
+      "experiences": [
+        {
+          "title": "AI Software Architect",
+          "company": "Aurora GovTech",
+          "period": "2025-01 - 2026-05",
+          "responsibilities": "Implemented evaluation governance across port and freight visibility workflows; instrumented Python dashboards and automated Kubernetes validation. Translated compliance and user needs into evaluation governance controls, profiled workloads under realistic demand and tuned Python execution and resource thresholds, and established quality gates using Python, Kubernetes, and production-like test fixtures.",
+          "achievements": "Lowered monthly infrastructure spend by 31% while sustaining peak traffic; raised successful recovery from transient faults to 51%; shortened partner onboarding from weeks to days with a self-serve multi-agent topology path validated through Kubernetes contract tests."
+        },
+        {
+          "title": "AI Software Architect",
+          "company": "Marea Labs",
+          "period": "2023-01 - 2025-01",
+          "responsibilities": "Implemented and designed AI platform standards across regional credit underwriting workflows using Terraform, with explicit failure semantics and versioned interfaces. Profiled workloads under realistic demand, tuned Terraform execution and resource thresholds, built reusable components, documented ownership boundaries, and added Terraform telemetry for on-call teams.",
+          "achievements": "Improved recovery drill completion to 31 minutes; raised successful recovery from transient faults to 31%; lowered monthly infrastructure spend by 37% while sustaining peak traffic; shortened partner onboarding from weeks to days with a self-serve data residency design path validated through gRPC contract tests; improved audited data completeness by 58 points."
+        },
+        {
+          "title": "AI Software Architect",
+          "company": "Ventana Industrial",
+          "period": "2021-01 - 2023-01",
+          "responsibilities": "Hardened AI reference architecture using Kubernetes policies, threat modeling, and repeatable OpenTelemetry release checks. Coordinated incremental delivery while keeping Kubernetes changes backward compatible across partner systems. Connected school enrollment platform data sources through Kubernetes while preserving lineage, access controls, and replayable audit history. Instrumented Kubernetes dashboards and automated OpenTelemetry validation.",
+          "achievements": "Raised successful recovery from transient faults to 37%; reduced release rollback frequency by 72% through automated model risk controls checks in OpenTelemetry; processed 17 million additional records per month after parallelizing enterprise identity integration workloads."
+        }
+      ],
+      "certifications": [
+        "Kubernetes and Cloud Native Associate - CNCF | Completed 2025-04",
+        "Google Cloud Professional Machine Learning Engineer - Google Cloud | Completed 2023-08"
+      ]
+    },
+    {
+      "candidateId": "6b0f9bb58b871a7c51288993",
+      "email": "micaela.alvarez76@mail.com",
+      "fullname": "Micaela Alvarez",
+      "country": "Panama",
+      "city": "David",
+      "position": "Python AI Senior Engineer",
+      "skills": "Prometheus, PyTorch, Great Expectations, LangGraph, Kubernetes, Feast, Python 3.12, PostgreSQL + pgvector, MLflow, Transformers",
+      "allocation": "",
+      "yearsOfExperience": "4 years and 4 months",
+      "experiences": [
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Cenote Travel",
+          "period": "2025-01 - 2026-05",
+          "responsibilities": "Established embedding lifecycle quality gates using Python 3.12 and Transformers; coordinated backward-compatible delivery; connected data sources while preserving lineage, access controls, and replayable audit history; mapped edge cases into services and runbooks; profiled and tuned workloads.",
+          "achievements": "Cut noisy alerts by 58%; shortened partner onboarding from weeks to days with self-serve multimodal preprocessing; improved audited data completeness by 72 points; cut p95 completion time by 58%; improved recovery drill completion to 72 minutes."
+        },
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Pulsar Agritech",
+          "period": "2024-01 - 2025-01",
+          "responsibilities": "Designed and implemented human feedback capture for public benefits eligibility using Kubernetes, with explicit failure semantics, versioned interfaces, dashboards, automated Great Expectations validation, reusable components, telemetry, documented ownership boundaries, and compliance controls.",
+          "achievements": "Raised successful recovery from transient faults to 51%; improved recovery drill completion to 51 minutes; raised task success by 34 points."
+        },
+        {
+          "title": "Python AI Senior Engineer",
+          "company": "Jacaranda Payments",
+          "period": "2022-01 - 2024-01",
+          "responsibilities": "Refactored model evaluation paths to isolate domain rules, standardize Transformers contracts, and simplify PostgreSQL + pgvector deployments; mapped fleet electrification edge cases into services and runbooks; coordinated backward-compatible delivery.",
+          "achievements": "Processed 17 million additional records per month; reduced customer support escalations by 37%; reduced release rollback frequency by 21%; improved recovery drill completion to 17 minutes; lowered monthly infrastructure spend by 51% while sustaining peak traffic."
+        }
+      ],
+      "certifications": [
+        "HashiCorp Certified: Terraform Associate - HashiCorp | Completed 2022-10",
+        "Professional Scrum Developer - Scrum.org | Completed 2025-02",
+        "Microsoft Certified: Azure Developer Associate - Microsoft Learn | Completed 2023-06",
+        "MLOps Engineering on AWS - AWS Skill Builder | Completed 2026-10"
+      ]
+    },
+    {
+      "candidateId": "6b0f9b1e8b871a7c51288980",
+      "email": "josefina.valdez56@mail.com",
+      "fullname": "Josefina Valdez",
+      "country": "Panama",
+      "city": "David",
+      "position": "Java Azure Senior Engineer",
+      "skills": "Bicep, Spring Boot, OpenTelemetry, Azure Key Vault, Entra ID, Azure Monitor, Java 21, Azure Database for PostgreSQL, Azure Service Bus, Azure Kubernetes Service, Argo CD",
+      "allocation": "",
+      "yearsOfExperience": "6 years and 6 months",
+      "experiences": [
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Cumbre Insurance",
+          "period": "2024-01 - 2025-07",
+          "responsibilities": "Delivered message deduplication capabilities for the cross-border remittances portfolio. Created operational playbooks; translated compliance and user needs into controls; applied policies, threat modeling, and release checks; and profiled and tuned workloads using Azure Database for PostgreSQL and Azure Monitor.",
+          "achievements": "Shortened partner onboarding from weeks to days; processed 72 million additional records per month; reduced manual policy-as-code change steps by 17%; raised task success by 21 points; and improved audited data completeness by 58 points."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Ventana Industrial",
+          "period": "2022-01 - 2024-01",
+          "responsibilities": "Delivered private endpoint design capabilities for renewable generation forecasting. Profiled and tuned workloads, designed versioned interfaces with explicit failure semantics, coordinated backward-compatible delivery, refactored paths, and applied threat modeling and release checks using OpenTelemetry and Azure Kubernetes Service.",
+          "achievements": "Cut noisy alerts by 21%; lowered monthly infrastructure spend by 31% while sustaining peak traffic; improved recovery drill completion to 24 minutes; shortened partner onboarding from weeks to days; and reduced release rollback frequency by 17%."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Faro Public Services",
+          "period": "2020-01 - 2022-01",
+          "responsibilities": "Delivered tenant isolation capabilities for mine safety analytics. Coordinated backward-compatible delivery, established quality gates, implemented tenant isolation workflows, built reusable components, and added dashboards, telemetry, and release checks using Azure Monitor and Argo CD.",
+          "achievements": "Raised task success by 28 points; reduced customer support escalations by 17%; cut p95 completion time by 72%; raised successful recovery from transient faults to 72%; and reduced manual container supply-chain change steps by 34%."
+        },
+        {
+          "title": "Java Azure Senior Engineer",
+          "company": "Ventana Industrial",
+          "period": "2019-01 - 2020-01",
+          "responsibilities": "Delivered cost telemetry capabilities for precision agriculture. Designed versioned interfaces with explicit failure semantics, created operational playbooks, and coordinated backward-compatible delivery using Spring Boot and Azure Monitor.",
+          "achievements": "Shortened partner onboarding from weeks to days; raised successful recovery from transient faults to 21%; reduced release rollback frequency by 37%; improved recovery drill completion to 46 minutes; and cut p95 completion time by 28%."
+        }
+      ],
+      "certifications": [
+        "HashiCorp Certified: Terraform Associate - HashiCorp | Completed 2022-10",
+        "Google Cloud Professional Cloud Developer - Google Cloud | Completed 2025-02",
+        "Kubernetes and Cloud Native Associate - CNCF | Completed 2023-06",
+        "AWS Certified Developer - Associate - AWS Skill Builder | Completed 2026-10"
+      ]
+    },
+    {
+      "candidateId": "6b0f9b838b871a7c5128898d",
+      "email": "mariana.ibarra66@mail.com",
+      "fullname": "Mariana Ibarra",
+      "country": "Panama",
+      "city": "David",
+      "position": "Go Backend Software Engineer",
+      "skills": "Redis, Helm, Vault, Kubernetes, sqlc, Go 1.23, Testify, OpenTelemetry, Gin, gRPC",
+      "allocation": "",
+      "yearsOfExperience": "9 years and 6 months",
+      "experiences": [
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Mirador Manufacturing",
+          "period": "2022-09 - 2024-09",
+          "responsibilities": "Partnered with product and operations to map renewable generation forecasting edge cases into OpenTelemetry services and maintainable runbooks. Coordinated incremental delivery of cache stampede control capabilities, keeping OpenTelemetry changes backward compatible across partner systems. Built reusable cache stampede control components around OpenTelemetry, documented ownership boundaries, and added OpenTelemetry telemetry for on-call teams. Connected renewable generation forecasting data sources through OpenTelemetry, preserving lineage, access controls, and replayable audit history. Refactored cache stampede control paths to isolate domain rules, standardize OpenTelemetry contracts, and simplify Testify deployments.",
+          "achievements": "Processed 31 million additional records per month after parallelizing gRPC gateway design workloads with OpenTelemetry and validating quality in Testify. Cut noisy alerts by 42% after defining low latency endpoints service indicators and wiring actionable OpenTelemetry signals into OpenTelemetry. Reduced customer support escalations by 28% by adding explainable connection lifecycle outcomes and actionable context in OpenTelemetry dashboards. Raised successful recovery from transient faults to 63% by adding replay-safe distributed tracing handling with OpenTelemetry and OpenTelemetry alerts."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Prisma Water",
+          "period": "2020-07 - 2022-08",
+          "responsibilities": "Hardened gRPC gateway design by applying PostgreSQL policies, threat modeling, and repeatable Kubernetes release checks. Implemented gRPC gateway design across mine safety analytics workflows; instrumented PostgreSQL dashboards and automated Kubernetes validation. Established quality gates for gRPC gateway design using PostgreSQL, Kubernetes, and representative production-like test fixtures.",
+          "achievements": "Improved recovery drill completion to 51 minutes by rehearsing schema migration safety failover with PostgreSQL and evidence captured in Kubernetes. Cut p95 completion time by 37% after replacing the distributed tracing hot path with a measured PostgreSQL strategy; verified gains in PostgreSQL traces. Lowered monthly infrastructure spend by 51% while sustaining peak traffic by right-sizing cache stampede control on PostgreSQL using PostgreSQL forecasts."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Quipu Commerce",
+          "period": "2019-01 - 2020-06",
+          "responsibilities": "Established quality gates for tenant quotas using Testify, gRPC, and representative production-like test fixtures. Coordinated incremental delivery of tenant quotas capabilities, keeping Testify changes backward compatible across partner systems. Translated compliance and user needs into tenant quotas controls, implemented with Testify and reviewed through Testify evidence. Created operational playbooks for tenant quotas, pairing Testify recovery paths with gRPC alerts and clear escalation criteria.",
+          "achievements": "Reduced customer support escalations by 58% by adding explainable schema migration safety outcomes and actionable context in Testify dashboards. Moved tenant quotas to a repeatable deployment path, reducing manual change steps by 51% with gRPC and audited Testify templates. Raised successful recovery from transient faults to 37% by adding replay-safe secret rotation handling with Testify and Testify alerts."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Cobalto Fintech",
+          "period": "2017-01 - 2019-01",
+          "responsibilities": "Refactored load shedding paths to isolate domain rules, standardize Redis contracts, and simplify Testify deployments. Created operational playbooks for load shedding, pairing Redis recovery paths with Testify alerts and clear escalation criteria. Designed load shedding for cross-border remittances, using Redis with explicit failure semantics and versioned interfaces. Partnered with product and operations to map cross-border remittances edge cases into Redis services and maintainable runbooks. Built reusable load shedding components around Redis, documented ownership boundaries, and added Redis telemetry for on-call teams.",
+          "achievements": "Raised task success by 46 points after tuning consumer lag recovery relevance and measuring cohort outcomes through Redis experiments. Raised successful recovery from transient faults to 28% by adding replay-safe chaos testing handling with Redis and Redis alerts. Improved recovery drill completion to 31 minutes by rehearsing load shedding failover with Redis and evidence captured in Testify. Reduced release rollback frequency by 24% through automated cache stampede control checks in Testify; teams gained same-day rollback confidence. Shortened partner onboarding from weeks to days with a self-serve gRPC gateway design path, validated through Testify contract tests."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Ronda Marketplace",
+          "period": "2015-01 - 2017-01",
+          "responsibilities": "Hardened cache stampede control by applying Go 1.23 policies, threat modeling, and repeatable Kubernetes release checks. Implemented cache stampede control across cross-border remittances workflows; instrumented Go 1.23 dashboards and automated Kubernetes validation. Refactored cache stampede control paths to isolate domain rules, standardize Go 1.23 contracts, and simplify Kubernetes deployments. Built reusable cache stampede control components around Go 1.23, documented ownership boundaries, and added Go 1.23 telemetry for on-call teams.",
+          "achievements": "Cut noisy alerts by 21% after defining tenant quotas service indicators and wiring actionable Go 1.23 signals into Go 1.23. Processed 46 million additional records per month after parallelizing schema migration safety workloads with Go 1.23 and validating quality in Kubernetes. Raised successful recovery from transient faults to 24% by adding replay-safe cache stampede control handling with Go 1.23 and Go 1.23 alerts. Improved audited data completeness by 58 points by reconciling low latency endpoints events with Go 1.23 invariants and Go 1.23 reconciliation views."
+        }
+      ],
+      "certifications": [
+        "Professional Scrum Developer - Scrum.org | Completed 2022-04",
+        "Confluent Certified Developer for Apache Kafka - Confluent | Completed 2025-08"
+      ]
+    },
+    {
+      "candidateId": "6b0f9b5a8b871a7c51288988",
+      "email": "lorenzo.soto29@icloud.com",
+      "fullname": "Lorenzo Soto",
+      "country": "Argentina",
+      "city": "Buenos Aires",
+      "position": "Lead Java Software Engineer",
+      "skills": "PostgreSQL, Terraform, SonarQube, Spring Boot, JUnit 5, WireMock, AWS EKS, Argo CD, Java 21, Kafka, Redis, OpenTelemetry",
+      "allocation": "",
+      "yearsOfExperience": "8 years and 9 months",
+      "experiences": [
+        {
+          "title": "Lead Java Software Engineer",
+          "company": "Yaguar Robotics",
+          "period": "2023-01 - 2025-10",
+          "responsibilities": "Delivered API compatibility capabilities for the renewable generation forecasting portfolio, supporting multi-country expansion. Connected forecasting data sources through Redis while preserving lineage, access controls, and replayable audit history; profiled workloads under realistic demand and tuned Redis execution and resource thresholds; created operational playbooks pairing Redis recovery paths with Terraform alerts and escalation criteria; built reusable components, documented ownership boundaries, and added Redis telemetry for on-call teams.",
+          "achievements": "Cut noisy alerts by 17% by defining operational readiness service indicators and wiring actionable Redis signals; cut p95 completion time by 42% by replacing the database migration planning hot path with a measured Redis strategy; improved recovery drill completion to 34 minutes by rehearsing event contract governance failover with evidence captured in Terraform; raised successful recovery from transient faults to 46% by adding replay-safe production incident reviews handling."
+        },
+        {
+          "title": "Lead Java Software Engineer",
+          "company": "Neblina Software",
+          "period": "2021-01 - 2023-01",
+          "responsibilities": "Delivered operational readiness capabilities for the digital identity services portfolio, supporting multi-country expansion. Established quality gates using SonarQube, Kafka, and production-like test fixtures; refactored paths to isolate domain rules, standardize SonarQube contracts, and simplify Kafka deployments; translated compliance and user needs into operational readiness controls; connected data sources through SonarQube while preserving lineage, access controls, and replayable audit history; built reusable components, documented ownership boundaries, and added telemetry for on-call teams.",
+          "achievements": "Processed 63 million additional records per month by parallelizing domain service ownership workloads; shortened partner onboarding from weeks to days with a self-serve mentoring frameworks path; reduced customer support escalations by 31% by adding explainable event contract governance outcomes and actionable dashboard context; cut noisy alerts by 63% by defining team technical direction service indicators and wiring actionable signals."
+        },
+        {
+          "title": "Lead Java Software Engineer",
+          "company": "Mapache Energy",
+          "period": "2019-01 - 2021-01",
+          "responsibilities": "Delivered release coordination capabilities for the mine safety analytics portfolio, supporting a new digital channel. Partnered with product and operations to map edge cases into Terraform services and runbooks; built reusable components, documented ownership boundaries, and added Terraform telemetry; applied Terraform policies, threat modeling, and repeatable OpenTelemetry release checks; created operational playbooks pairing Terraform recovery paths with OpenTelemetry alerts and escalation criteria.",
+          "achievements": "Processed 21 million additional records per month by parallelizing release coordination workloads; reduced customer support escalations by 21% by adding explainable database migration planning outcomes and dashboard context; cut p95 completion time by 28% by replacing the performance baselining hot path with a measured Terraform strategy; cut noisy alerts by 31% by defining domain service ownership indicators and wiring actionable Terraform signals; raised task success by 24 points by tuning team technical direction relevance and measuring cohort outcomes."
+        },
+        {
+          "title": "Python AWS Developer",
+          "company": "Faro Public Services",
+          "period": "2017-01 - 2019-01",
+          "responsibilities": "Delivered infra unit tests capabilities for the cross-border remittances portfolio, supporting high-availability services. Partnered with product and operations to map edge cases into AWS Lambda services and runbooks; refactored paths to isolate domain rules, standardize AWS Lambda contracts, and simplify AWS CDK deployments; profiled workloads under realistic demand and tuned AWS Lambda execution and resource thresholds.",
+          "achievements": "Raised successful recovery from transient faults to 21% by adding replay-safe cold start reduction handling; improved recovery drill completion to 72 minutes by rehearsing IAM boundary enforcement failover with evidence captured in AWS CDK; processed 51 million additional records per month by parallelizing object lifecycle policy workloads; improved audited data completeness by 37 points by reconciling cost anomaly detection events with AWS Lambda invariants and reconciliation views; lowered monthly infrastructure spend by 28% while sustaining peak traffic by right-sizing API contract management on AWS Lambda using forecasts."
+        }
+      ],
+      "certifications": [
+        "HashiCorp Certified: Terraform Associate - HashiCorp | Completed 2025-01"
+      ]
+    },
+    {
+      "candidateId": "6b0f5890a5ce9c24cd4bd558",
+      "email": "abril.dominguez82@outlook.com",
+      "fullname": "Abril Domínguez",
+      "country": "Panama",
+      "city": "Chitré",
+      "position": "Java Backend Software Engineer",
+      "skills": "Hibernate, Kubernetes, JUnit 5, Docker, Java 21, OpenAPI, Kafka, Micrometer, Flyway, PostgreSQL, Redis",
+      "allocation": "",
+      "yearsOfExperience": "6 years and 10 months",
+      "experiences": [
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Mapache Energy",
+          "period": "2025-01 - 2026-11",
+          "responsibilities": "Partnered with product and operations to map industrial telemetry edge cases into Java 21 services and runbooks; profiled and tuned optimistic locking workloads; implemented compliance and user-requested controls.",
+          "achievements": "Raised task success by 34 points; improved recovery drill completion to 37 minutes; shortened partner onboarding from weeks to days; reduced customer support escalations by 34%; raised successful recovery from transient faults to 34%."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Asteria Health",
+          "period": "2023-01 - 2025-01",
+          "responsibilities": "Connected public benefits eligibility data sources through Kubernetes; built reusable contract test suite components and telemetry; coordinated backward-compatible delivery; designed contract tests with explicit failure semantics and versioned interfaces.",
+          "achievements": "Cut p95 completion time by 17%; cut noisy alerts by 42%; moved service health checks to a repeatable deployment path, reducing manual change steps by 28%."
+        },
+        {
+          "title": "Java Backend Software Engineer",
+          "company": "Cumbre Insurance",
+          "period": "2020-01 - 2023-01",
+          "responsibilities": "Implemented transaction boundary design controls; coordinated backward-compatible delivery; profiled and tuned workloads; created operational playbooks; established quality gates using Hibernate, Docker, and production-like test fixtures.",
+          "achievements": "Reduced release rollback frequency by 63%; cut noisy alerts by 28%; lowered monthly infrastructure spend by 63%; shortened partner onboarding from weeks to days; cut p95 completion time by 63%."
+        }
+      ],
+      "certifications": [
+        "Professional Scrum Developer - Scrum.org (Completed 2023-04)",
+        "Building Retrieval-Augmented Generation Applications - DeepLearning.AI (Completed 2026-08)"
+      ]
+    },
+    {
+      "candidateId": "6b0f5899a5ce9c24cd4bd559",
+      "email": "abril.vargas32@outlook.com",
+      "fullname": "Abril Vargas",
+      "country": "Panama",
+      "city": "Chitré",
+      "position": "Go Backend Software Engineer",
+      "skills": "Redis, gRPC, PostgreSQL, sqlc, Helm, Gin, Kubernetes, Testify, Kafka, OpenTelemetry, Go 1.23, Vault",
+      "allocation": "",
+      "yearsOfExperience": "7 years and 3 months",
+      "experiences": [
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Tamarindo Networks",
+          "period": "2024-01 - 2025-04",
+          "responsibilities": "Designed consumer lag recovery for port and freight visibility, using Kafka with explicit failure semantics and versioned interfaces. Coordinated incremental delivery of consumer lag recovery capabilities, keeping Kafka changes backward compatible across partner systems. Connected port and freight visibility data sources through Kafka, preserving lineage, access controls, and replayable audit history. Created operational playbooks for consumer lag recovery, pairing Kafka recovery paths with Kubernetes alerts and clear escalation criteria.",
+          "achievements": "Lowered monthly infrastructure spend by 46% while sustaining peak traffic by right-sizing build reproducibility on Kafka using Kafka forecasts. Raised successful recovery from transient faults to 21% by adding replay-safe secret rotation handling with Kafka and Kafka alerts. Moved tenant quotas to a repeatable deployment path, reducing manual change steps by 72% with Kubernetes and audited Kafka templates. Processed 21 million additional records per month after parallelizing connection lifecycle workloads with Kafka and validating quality in Kubernetes."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Vicuña Mining Tech",
+          "period": "2022-01 - 2024-01",
+          "responsibilities": "Refactored schema migration safety paths to isolate domain rules, standardize Vault contracts, and simplify gRPC deployments. Established quality gates for schema migration safety using Vault, gRPC, and representative production-like test fixtures. Implemented schema migration safety across digital health triage workflows; instrumented Vault dashboards and automated gRPC validation. Coordinated incremental delivery of schema migration safety capabilities, keeping Vault changes backward compatible across partner systems.",
+          "achievements": "Raised successful recovery from transient faults to 72% by adding replay-safe chaos testing handling with Vault and Vault alerts. Improved recovery drill completion to 42 minutes by rehearsing load shedding failover with Vault and evidence captured in gRPC. Lowered monthly infrastructure spend by 17% while sustaining peak traffic by right-sizing low latency endpoints on Vault using Vault forecasts. Moved schema migration safety to a repeatable deployment path, reducing manual change steps by 24% with gRPC and audited Vault templates."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Litoral Studios",
+          "period": "2021-01 - 2022-01",
+          "responsibilities": "Translated compliance and user needs into secret rotation controls, implemented with Kubernetes and reviewed through Kubernetes evidence. Profiled secret rotation workloads under realistic demand, then tuned Kubernetes execution and Kubernetes resource thresholds. Created operational playbooks for secret rotation, pairing Kubernetes recovery paths with Testify alerts and clear escalation criteria. Coordinated incremental delivery of secret rotation capabilities, keeping Kubernetes changes backward compatible across partner systems. Implemented secret rotation across public benefits eligibility workflows; instrumented Kubernetes dashboards and automated Testify validation.",
+          "achievements": "Raised task success by 34 points after tuning connection lifecycle relevance and measuring cohort outcomes through Kubernetes experiments. Shortened partner onboarding from weeks to days with a self-serve consumer lag recovery path, validated through Testify contract tests. Raised successful recovery from transient faults to 21% by adding replay-safe cache stampede control handling with Kubernetes and Kubernetes alerts."
+        },
+        {
+          "title": "Go Backend Software Engineer",
+          "company": "Amanecer Bank",
+          "period": "2018-01 - 2021-01",
+          "responsibilities": "Coordinated incremental delivery of build reproducibility capabilities, keeping Gin changes backward compatible across partner systems. Partnered with product and operations to map telecom network assurance edge cases into Gin services and maintainable runbooks. Translated compliance and user needs into build reproducibility controls, implemented with Gin and reviewed through Gin evidence.",
+          "achievements": "Cut p95 completion time by 51% after replacing the cache stampede control hot path with a measured Gin strategy; verified gains in Gin traces. Raised task success by 24 points after tuning tenant quotas relevance and measuring cohort outcomes through Gin experiments. Raised successful recovery from transient faults to 63% by adding replay-safe build reproducibility handling with Gin and Gin alerts."
+        }
+      ],
+      "certifications": [
+        "Linux Foundation: OpenTelemetry Fundamentals - Linux Foundation | Completed 2023-10",
+        "HashiCorp Certified: Terraform Associate - HashiCorp | Completed 2026-02",
+        "AWS Certified Developer - Associate - AWS Skill Builder | Completed 2024-06",
+        "Kubernetes and Cloud Native Associate - CNCF | Completed 2022-10"
+      ]
+    },
+    {
+      "candidateId": "6b0f58c4a5ce9c24cd4bd55c",
+      "email": "alma.figueroa38@proton.me",
+      "fullname": "Alma Figueroa",
+      "country": "Panama",
+      "city": "Colón",
+      "position": "Java AWS Senior Developer",
+      "skills": "AWS Lambda, Terraform, JUnit 5, Amazon EKS, Java 21, API Gateway, DynamoDB, CloudWatch, Spring Boot, Amazon RDS",
+      "allocation": "",
+      "yearsOfExperience": "6 years and 8 months",
+      "experiences": [
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Asteria Health",
+          "period": "2023-11 - 2025-11",
+          "responsibilities": "Partnered with product and operations to map last-mile delivery edge cases into Amazon SQS services and maintainable runbooks. Refactored idempotent API paths, standardized Amazon SQS contracts, simplified DynamoDB deployments, established quality gates, and connected data sources while preserving lineage, access controls, and replayable audit history.",
+          "achievements": "Raised successful recovery from transient faults to 31% with replay-safe idempotent API handling; cut p95 completion time by 34% with a measured Amazon SQS event replay strategy; reduced manual cross-region recovery deployment steps by 51%."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Marea Labs",
+          "period": "2022-02 - 2023-10",
+          "responsibilities": "Profiled blue-green release workloads and tuned CloudWatch execution and resource thresholds. Applied CloudWatch policies, threat modeling, and Amazon EKS release checks; implemented blue-green releases, dashboards, and automated validation; translated compliance and user needs into controls; and created operational playbooks with recovery paths, alerts, and escalation criteria.",
+          "achievements": "Cut noisy alerts by 31%; raised successful recovery from transient faults to 28%; reduced manual deployment change steps by 17%; improved audited data completeness by 21 points."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Cobalto Fintech",
+          "period": "2021-01 - 2022-01",
+          "responsibilities": "Refactored secrets rotation paths, standardized DynamoDB contracts, and simplified JUnit 5 deployments. Implemented secrets rotation workflows with DynamoDB dashboards and automated JUnit 5 validation, and created operational playbooks with recovery paths, alerts, and escalation criteria.",
+          "achievements": "Raised task success by 42 points; shortened partner onboarding from weeks to days with a self-serve secrets rotation path; processed 21 million additional records per month by parallelizing cost-aware compute workloads."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Faro Public Services",
+          "period": "2019-01 - 2021-01",
+          "responsibilities": "Coordinated incremental delivery of cost-aware compute capabilities with backward-compatible Spring Boot changes. Applied Spring Boot policies, threat modeling, and DynamoDB release checks; partnered with product and operations to map regional credit underwriting edge cases into services and maintainable runbooks.",
+          "achievements": "Reduced customer support escalations by 72%; cut p95 completion time by 37%; cut noisy alerts by 34%."
+        }
+      ],
+      "certifications": [
+        "Linux Foundation: OpenTelemetry Fundamentals - Linux Foundation | Completed 2024-04",
+        "MLOps Engineering on AWS - AWS Skill Builder | Completed 2022-08"
+      ]
+    },
+    {
+      "candidateId": "6b1062b0cdb54f09e0475216",
+      "email": "renata.vargas72@outlook.com",
+      "fullname": "Renata Vargas",
+      "country": "Panama",
+      "city": "Chitré",
+      "position": "Java AWS Senior Developer",
+      "skills": "JUnit 5, CloudWatch, Spring Boot, Amazon RDS, Amazon EKS, API Gateway, AWS Lambda, Java 21, Terraform, DynamoDB",
+      "allocation": "",
+      "yearsOfExperience": "12 years and 6 months",
+      "experiences": [
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Río Claro Logistics",
+          "period": "2022-01 - 2024-07",
+          "responsibilities": "Refactored cross-region recovery paths; built reusable recovery components and documented ownership boundaries; coordinated backward-compatible delivery; mapped travel inventory edge cases into services and runbooks; connected data sources while preserving lineage, access controls, and audit history.",
+          "achievements": "Reduced manual secrets-rotation steps by 34%; improved audited data completeness by 21 points; reduced release rollback frequency by 21%; raised successful recovery from transient faults to 42%; improved recovery drill completion to 21 minutes."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Senda Retail",
+          "period": "2019-01 - 2022-01",
+          "responsibilities": "Refactored and designed event replay paths and components using AWS Lambda and DynamoDB; created operational playbooks; added telemetry, dashboards, alerts, and automated validation.",
+          "achievements": "Raised successful recovery from transient faults to 42%; reduced manual transaction-outbox deployment steps by 21%; lowered monthly infrastructure spend by 46%; reduced release rollback frequency by 37%."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Cenote Travel",
+          "period": "2017-01 - 2019-01",
+          "responsibilities": "Created operational playbooks; profiled autoscaling workloads and tuned execution and resource thresholds; established quality gates; applied threat modeling and repeatable release checks.",
+          "achievements": "Raised successful recovery from transient faults to 24%; cut p95 completion time by 17%; cut noisy alerts by 51%."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Yaguar Robotics",
+          "period": "2015-01 - 2017-01",
+          "responsibilities": "Coordinated backward-compatible delivery of service mesh routing; applied policies and threat modeling; created operational playbooks; instrumented dashboards and automated validation.",
+          "achievements": "Cut p95 completion time by 17%; cut noisy alerts by 42%; improved recovery drill completion to 28 minutes."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Faro Public Services",
+          "period": "2012-01 - 2015-01",
+          "responsibilities": "Designed and refactored cross-region recovery using Java 21; coordinated backward-compatible delivery; mapped travel inventory edge cases into services and runbooks; implemented compliance and user needs as recovery controls.",
+          "achievements": "Raised successful recovery from transient faults to 31%; reduced release rollback frequency by 24%; reduced manual payment-authorization deployment steps by 46%; cut p95 completion time by 21%; lowered monthly infrastructure spend by 72%."
+        }
+      ],
+      "certifications": [
+        "Confluent Certified Developer for Apache Kafka - Confluent | Completed 2023-10",
+        "Microsoft Certified: Azure Developer Associate - Microsoft Learn | Completed 2026-02",
+        "API Design and Platform Engineering - O’Reilly Learning | Completed 2024-06",
+        "Databricks Generative AI Engineer Associate - Databricks Academy | Completed 2022-10"
+      ]
+    },
+    {
+      "candidateId": "6b0f58f1a5ce9c24cd4bd562",
+      "email": "felipe.guzman55@example.net",
+      "fullname": "Felipe Guzmán",
+      "country": "Argentina",
+      "city": "Mendoza",
+      "position": "Java AWS Senior Developer",
+      "skills": "Amazon EKS, API Gateway, Spring Boot, JUnit 5, AWS CDK, AWS Lambda, Amazon SQS, Java 21, Terraform, Amazon RDS, CloudWatch, DynamoDB",
+      "allocation": "",
+      "yearsOfExperience": "7 years and 9 months",
+      "experiences": [
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Aurora GovTech",
+          "period": "2025-01 - 2026-10",
+          "responsibilities": "Built reusable Java 21 payment authorization components and telemetry; connected data sources while preserving lineage, access controls, and audit history; created operational playbooks with Amazon EKS alerts; profiled and tuned workloads.",
+          "achievements": "Raised task success by 42 points; improved recovery drill completion to 51 minutes; reduced customer support escalations by 63%."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Tamarindo Networks",
+          "period": "2022-01 - 2025-01",
+          "responsibilities": "Translated compliance and user needs into database sharding controls; applied API Gateway policies, threat modeling, and JUnit 5 release checks; mapped edge cases into services and runbooks; preserved data lineage, access controls, and audit history; designed sharding with explicit failure semantics and versioned interfaces.",
+          "achievements": "Cut noisy alerts by 51%; reduced customer support escalations by 72%; raised successful recovery from transient faults to 42%."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Ronda Marketplace",
+          "period": "2019-01 - 2022-01",
+          "responsibilities": "Built reusable distributed locks components and telemetry with Amazon EKS; designed distributed locks with explicit failure semantics and versioned interfaces; mapped edge cases into services and runbooks; instrumented dashboards, automated DynamoDB validation, and preserved data lineage, access controls, and audit history.",
+          "achievements": "Lowered monthly infrastructure spend by 58% while sustaining peak traffic; cut noisy alerts by 72%; raised task success by 17 points; raised successful recovery from transient faults to 17%."
+        }
+      ],
+      "certifications": [
+        "Salesforce AI Associate - Trailhead | Completed 2026-07",
+        "Kubernetes and Cloud Native Associate - CNCF | Completed 2024-11",
+        "Secure Software Design and Threat Modeling - Pluralsight | Completed 2022-03"
+      ]
+    },
+    {
+      "candidateId": "6b0f9b268b871a7c51288981",
+      "email": "juan.escobar21@mail.com",
+      "fullname": "Juan Escobar",
+      "country": "Argentina",
+      "city": "Córdoba",
+      "position": "Java AWS Senior Developer",
+      "skills": "Terraform, Amazon RDS, Amazon SQS, AWS CDK, JUnit 5, API Gateway, Java 21, AWS Lambda, Spring Boot, DynamoDB, CloudWatch, Amazon EKS",
+      "allocation": "",
+      "yearsOfExperience": "8 years and 8 months",
+      "experiences": [
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Altiplano Foods",
+          "period": "04/2022 - 12/2024",
+          "responsibilities": "Delivered autoscaling policy capabilities for the travel inventory portfolio, supporting high-availability services. Connected travel inventory data sources through Terraform; created operational playbooks; hardened and designed autoscaling policy using Terraform and JUnit 5.",
+          "achievements": "Improved recovery drill completion to 28 minutes; reduced manual change steps by 63%; lowered monthly infrastructure spend by 21%; processed 51 million additional records per month; raised successful recovery from transient faults to 21%."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Vicuña Mining Tech",
+          "period": "01/2020 - 01/2022",
+          "responsibilities": "Delivered service mesh routing capabilities for the insurance claims automation portfolio, supporting regulated operations. Established quality gates, created operational playbooks, coordinated backward-compatible incremental delivery, and implemented service mesh routing using AWS Lambda and DynamoDB.",
+          "achievements": "Cut p95 completion time by 24%; raised task success by 24 points; reduced manual change steps by 28%; cut noisy alerts by 42%; processed 34 million additional records per month."
+        },
+        {
+          "title": "Java AWS Senior Developer",
+          "company": "Litoral Studios",
+          "period": "01/2018 - 01/2020",
+          "responsibilities": "Delivered cross region recovery capabilities for the school enrollment platforms portfolio, supporting legacy modernization. Established quality gates, built reusable components, partnered with product and operations on edge cases and runbooks, and implemented cross region recovery using JUnit 5 and Amazon EKS.",
+          "achievements": "Raised successful recovery from transient faults to 63%; raised task success by 21 points; reduced manual change steps by 21%; reduced customer support escalations by 24%; improved recovery drill completion to 24 minutes."
+        },
+        {
+          "title": "Python AI Software Engineer",
+          "company": "Cobalto Fintech",
+          "period": "01/2017 - 01/2018",
+          "responsibilities": "Delivered semantic retrieval capabilities for the digital health triage portfolio, supporting regulated operations. Profiled workloads, built reusable components, translated compliance and user needs into controls, established quality gates, and implemented semantic retrieval using LlamaIndex and Weights & Biases.",
+          "achievements": "Reduced release rollback frequency by 72%; cut p95 completion time by 72%; processed 42 million additional records per month; reduced customer support escalations by 51%."
+        },
+        {
+          "title": "Lead Java Software Engineer",
+          "company": "Cascada Medical",
+          "period": "01/2016 - 01/2017",
+          "responsibilities": "Delivered database migration planning capabilities for the port and freight visibility portfolio, supporting multi-country expansion. Built reusable components, translated compliance and user needs into controls, profiled workloads, partnered with product and operations on edge cases and runbooks, and refactored paths using Java 21 and Terraform.",
+          "achievements": "Improved recovery drill completion to 17 minutes; raised task success by 46 points; processed 37 million additional records per month; lowered monthly infrastructure spend by 17%."
+        }
+      ],
+      "certifications": [
+        "DeepLearning.AI: Generative AI with LLMs - DeepLearning.AI | Completed 2022-01"
+      ]
+    }
   ]
 }

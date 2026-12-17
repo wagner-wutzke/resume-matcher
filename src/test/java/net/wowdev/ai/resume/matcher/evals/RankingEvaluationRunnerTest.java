@@ -147,7 +147,9 @@ class RankingEvaluationRunnerTest {
     return new GoldenJobCase(
         "JD-1",
         "Description",
-        List.of(new ExpectedCandidate(HIGH.email(), 100), new ExpectedCandidate(LOW.email(), 20)));
+        List.of(
+            new ExpectedCandidate(HIGH.email(), "strong match"),
+            new ExpectedCandidate(LOW.email(), "no match")));
   }
 
   private static Candidate candidate(String id, String email) {

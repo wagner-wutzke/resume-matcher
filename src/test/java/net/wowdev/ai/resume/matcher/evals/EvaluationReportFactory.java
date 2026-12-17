@@ -46,7 +46,8 @@ public final class EvaluationReportFactory {
               retrievalReport,
               rankingReport,
               scoreReport,
-              explanationReport));
+              explanationReport,
+              rubricCandidates(metadata.properties().mode(), rankingByJob.get(jobCase.jobId()))));
     }
 
     int failedCases =
@@ -110,6 +111,34 @@ public final class EvaluationReportFactory {
       case "invalidScore" -> "invalidScore";
       default -> "otherLabel";
     };
+  }
+
+  private static List<EvaluationRubricCandidateReport> rubricCandidates(
+      EvaluationMode mode, RankingCaseResult result) {
+    if ((!isSelected(mode, "ranking") && !isSelected(mode, "explanation"))
+        || result == null
+        || result.status() != EvaluationStageStatus.COMPLETED) {
+      return List.of();
+    }
+    List<String> sortedCandidateIds =
+        result.rankedCandidates().stream()
+            .map(candidate -> candidate.candidate().id())
+            .distinct()
+            .sorted()
+            .toList();
+    Map<String, String> aliases = new HashMap<>();
+    for (int index = 0; index < sortedCandidateIds.size(); index++) {
+      aliases.put(sortedCandidateIds.get(index), "candidate-%03d".formatted(index + 1));
+    }
+    return result.rankedCandidates().stream()
+        .map(
+            candidate ->
+                new EvaluationRubricCandidateReport(
+                    aliases.get(candidate.candidate().id()),
+                    candidate.rank(),
+                    candidate.rubricScore().weightedTotalScore(),
+                    candidate.rubricScore().rubricBreakdown()))
+        .toList();
   }
 
   private static EvaluationStageReport reportRetrieval(

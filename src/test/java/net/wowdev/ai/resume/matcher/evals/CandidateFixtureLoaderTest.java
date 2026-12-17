@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,26 @@ class CandidateFixtureLoaderTest {
     assertThat(candidate.skills()).isEqualTo("Java, Spring");
     assertThat(candidate.experiences()).hasSize(1);
     assertThat(candidate.certifications()).containsExactly("Example certification");
+  }
+
+  @Test
+  void shouldLoadDefaultEvaluationFixtureAndCoverGoldenSet() throws IOException {
+    ObjectMapper objectMapper = new ObjectMapper();
+    Map<String, Candidate> candidates;
+    List<GoldenJobCase> goldenSet;
+    try (InputStream fixtureStream =
+            getClass().getResourceAsStream("/evals/candidate-fixtures.json");
+        InputStream goldenStream =
+            getClass().getResourceAsStream("/evals/recruiter-golden-set.json")) {
+      assertThat(fixtureStream).isNotNull();
+      assertThat(goldenStream).isNotNull();
+      candidates = loader.load(fixtureStream);
+      goldenSet = new GoldenSetLoader(objectMapper).loadGoldenSet(goldenStream);
+    }
+
+    loader.validateCoverage(goldenSet, candidates);
+
+    assertThat(candidates).hasSize(33);
   }
 
   @Test
@@ -104,12 +126,16 @@ class CandidateFixtureLoaderTest {
     Candidate candidate = loader.load(stream(validFixture())).get("candidate@example.test");
     GoldenJobCase validCase =
         new GoldenJobCase(
-            "JD-1", "Position", List.of(new ExpectedCandidate("candidate@example.test", 80)));
+            "JD-1",
+            "Position",
+            List.of(new ExpectedCandidate("candidate@example.test", "good match")));
     loader.validateCoverage(List.of(validCase), Map.of("candidate@example.test", candidate));
 
     GoldenJobCase missingCase =
         new GoldenJobCase(
-            "JD-2", "Position", List.of(new ExpectedCandidate("missing@example.test", 80)));
+            "JD-2",
+            "Position",
+            List.of(new ExpectedCandidate("missing@example.test", "good match")));
     assertThatThrownBy(() -> loader.validateCoverage(List.of(missingCase), Map.of()))
         .isInstanceOf(EvaluationDataValidationException.class)
         .hasMessageContaining("unresolved candidate fixture");

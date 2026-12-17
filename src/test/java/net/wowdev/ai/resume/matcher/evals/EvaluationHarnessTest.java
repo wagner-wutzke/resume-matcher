@@ -270,7 +270,7 @@ class EvaluationHarnessTest {
     return "[{\"jobId\":\"JD-1\",\"jobDescription\":\"Backend position\","
         + "\"expectedCandidates\":[{\"email\":\""
         + EMAIL
-        + "\",\"relevanceScore\":80}]}]";
+        + "\",\"relevanceBand\":\"good match\"}]}]";
   }
 
   private static String candidateJson() {
