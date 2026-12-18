@@ -88,7 +88,7 @@ elif [ "$1" == "bundle" ] && [ -n "$2" ] && [ -n "$3" ]; then
         1) SPEC_FILE="$TARGET_DIR/01-requirements.md" ;;
         2) SPEC_FILE="$TARGET_DIR/02-design.md" ;;
         3) SPEC_FILE="$TARGET_DIR/03-tasks.md" ;;
-        4) SPEC_FILE="$SCRIPT_DIR/prompts.md" ;;
+        4) SPEC_FILE="$SCRIPT_DIR/PROMPTS.md" ;;
         *)
            echo "❌ Error: Invalid phase option '$PHASE_NUM'."
            echo "💡 Choose: 1 (Requirements), 2 (Design), 3 (Tasks), or 4 (Prompts)."

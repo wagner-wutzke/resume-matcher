@@ -77,6 +77,9 @@ management:
 
 candidate:
   matching:
+    pricing:
+      input-per-million-usd: 0.10
+      output-per-million-usd: 0.50
     chunk-size: 5
     pool-cap: 20
     max-results: 10

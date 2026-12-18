@@ -22,6 +22,8 @@ import net.wowdev.ai.resume.matcher.model.JobOffer;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -188,6 +190,23 @@ class CandidateMatchRankerTest {
     assertThat(calculatedBreakdown.certifications().weightedScore()).isEqualByComparingTo("6.0");
   }
 
+  @Test
+  void shouldReturnProviderUsageAndElapsedTimeWithChunkRanking() {
+    ChatModel chatModel = mock(ChatModel.class);
+    when(chatModel.call(any(Prompt.class)))
+        .thenAnswer(invocation -> responseFor(invocation.getArgument(0)));
+    CandidateMatchRanker ranker = ranker(chatModel, 2);
+
+    CandidateMatchRanker.MeasuredCandidateRankings result =
+        ranker.rankChunksWithMeasurements(position(), candidates(1), defaultWeights());
+
+    assertThat(result.rankings()).hasSize(1);
+    assertThat(result.measurements()).hasSize(1);
+    assertThat(result.measurements().getFirst().usage().getPromptTokens()).isEqualTo(10);
+    assertThat(result.measurements().getFirst().usage().getCompletionTokens()).isEqualTo(5);
+    assertThat(result.measurements().getFirst().durationMillis()).isGreaterThanOrEqualTo(0);
+  }
+
   private void setCriterion(ObjectNode breakdown, String criterion, int rawScore) {
     ObjectNode score = (ObjectNode) breakdown.path(criterion);
     score.put("weight", 999);
@@ -222,7 +241,8 @@ class CandidateMatchRankerTest {
       item.put("explanation", "Evidence: relevant experience. Gaps: none established.");
     }
     return new ChatResponse(
-        List.of(new Generation(new AssistantMessage(objectMapper.writeValueAsString(response)))));
+        List.of(new Generation(new AssistantMessage(objectMapper.writeValueAsString(response)))),
+        ChatResponseMetadata.builder().usage(new DefaultUsage(10, 5, 15)).build());
   }
 
   private CandidateMatchRanker ranker(ChatModel chatModel, int chunkSize) {

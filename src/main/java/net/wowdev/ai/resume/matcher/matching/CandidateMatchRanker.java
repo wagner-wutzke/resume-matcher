@@ -86,9 +86,14 @@ public class CandidateMatchRanker {
 
   public List<List<CandidateChunkRanking>> rankChunks(
       JobOffer position, List<Candidate> candidates, RubricWeights rubricWeights) {
+    return rankChunksWithMeasurements(position, candidates, rubricWeights).rankings();
+  }
+
+  public MeasuredCandidateRankings rankChunksWithMeasurements(
+      JobOffer position, List<Candidate> candidates, RubricWeights rubricWeights) {
     List<List<Candidate>> chunks = partition(candidates);
     if (chunks.isEmpty()) {
-      return List.of();
+      return new MeasuredCandidateRankings(List.of(), List.of());
     }
 
     try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -104,10 +109,13 @@ public class CandidateMatchRanker {
 
       List<List<CandidateChunkRanking>> results =
           new ArrayList<>(java.util.Collections.nCopies(chunks.size(), null));
+      List<LlmOperationMeasurement> measurements =
+          new ArrayList<>(java.util.Collections.nCopies(chunks.size(), null));
       try {
         for (int completed = 0; completed < chunks.size(); completed++) {
           ChunkResult result = completionService.take().get();
           results.set(result.index(), result.rankings());
+          measurements.set(result.index(), result.measurement());
         }
       } catch (InterruptedException exception) {
         cancel(futures);
@@ -118,15 +126,17 @@ public class CandidateMatchRanker {
         Throwable cause = exception.getCause() == null ? exception : exception.getCause();
         throw new CandidateChunkRankingException(cause);
       }
-      return results.stream().map(List::copyOf).toList();
+      return new MeasuredCandidateRankings(
+          results.stream().map(List::copyOf).toList(), List.copyOf(measurements));
     }
   }
 
-  private List<CandidateChunkRanking> rankChunk(
+  private ChunkRankResult rankChunk(
       JobOffer position, List<Candidate> chunk, RubricWeights rubricWeights) {
     String promptText = promptBuilder.build(position, chunk, rubricWeights);
 
-    RankingResponse response =
+    long started = System.nanoTime();
+    var responseEntity =
         chatClient
             .prompt()
             .options(
@@ -142,26 +152,32 @@ public class CandidateMatchRanker {
                             .build()))
             .user(promptText)
             .call()
-            .entity(RankingResponse.class);
+            .responseEntity(RankingResponse.class);
+    var chatResponse = responseEntity.response();
+    var usage = chatResponse == null ? null : chatResponse.getMetadata().getUsage();
+    var measurement = new LlmOperationMeasurement((System.nanoTime() - started) / 1_000_000, usage);
+    RankingResponse response = responseEntity.entity();
     if (response == null || response.items() == null) {
       throw new CandidateChunkRankingException();
     }
-    return response.items().stream()
-        .map(
-            item -> {
-              RubricBreakdown breakdown = item.rubricBreakdown();
-              CandidateRubricScore rubricScore =
-                  rubricScoreCalculator.calculate(
-                      rubricWeights,
-                      new RubricEvidence(
-                          evidence(breakdown.requiredSkills()),
-                          evidence(breakdown.yearsOfExperience()),
-                          evidence(breakdown.professionalExperience()),
-                          evidence(breakdown.certifications())));
-              return new CandidateChunkRanking(
-                  item.candidateId(), 0, item.explanation(), rubricScore);
-            })
-        .toList();
+    List<CandidateChunkRanking> rankings =
+        response.items().stream()
+            .map(
+                item -> {
+                  RubricBreakdown breakdown = item.rubricBreakdown();
+                  CandidateRubricScore rubricScore =
+                      rubricScoreCalculator.calculate(
+                          rubricWeights,
+                          new RubricEvidence(
+                              evidence(breakdown.requiredSkills()),
+                              evidence(breakdown.yearsOfExperience()),
+                              evidence(breakdown.professionalExperience()),
+                              evidence(breakdown.certifications())));
+                  return new CandidateChunkRanking(
+                      item.candidateId(), 0, item.explanation(), rubricScore);
+                })
+            .toList();
+    return new ChunkRankResult(rankings, measurement);
   }
 
   private RubricCriterionEvidence evidence(RubricCriterionScore score) {
@@ -181,7 +197,21 @@ public class CandidateMatchRanker {
     futures.forEach(future -> future.cancel(true));
   }
 
-  private record ChunkResult(int index, List<CandidateChunkRanking> rankings) {}
+  private record ChunkResult(int index, ChunkRankResult chunkRankResult) {
+    private List<CandidateChunkRanking> rankings() {
+      return chunkRankResult.rankings();
+    }
+
+    private LlmOperationMeasurement measurement() {
+      return chunkRankResult.measurement();
+    }
+  }
+
+  private record ChunkRankResult(
+      List<CandidateChunkRanking> rankings, LlmOperationMeasurement measurement) {}
+
+  public record MeasuredCandidateRankings(
+      List<List<CandidateChunkRanking>> rankings, List<LlmOperationMeasurement> measurements) {}
 
   record RankingResponse(List<RankingItem> items) {}
 

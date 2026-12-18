@@ -1,5 +1,5 @@
 ---
-title: "prompts.md"
+title: "PROMPTS.md"
 author: "Wagner O. Wutzke"
 date: 2026-11-26
 tags: [ specification, requirement ]

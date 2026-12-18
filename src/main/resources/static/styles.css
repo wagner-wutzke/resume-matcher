@@ -383,8 +383,24 @@ body {
   to { transform: rotate(360deg); }
 }
 
-.match-list-title {
+.detail-title.match-list-title {
   margin: 0;
+  font-size: 18px;
+}
+
+.request-information-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+.request-information-table th,
+.request-information-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
 }
 
 .match-results-header {
@@ -532,6 +548,16 @@ body {
 .position-title {
   min-width: 0;
   margin: 0;
+}
+
+.position-heading {
+  min-width: 0;
+}
+
+.position-company {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
 }
 
 .match-result-link:focus-visible {
