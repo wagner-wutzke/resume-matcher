@@ -64,3 +64,8 @@ Implement one task per execution. Each task includes focused tests for its accep
   tests across request parsing, prompt inputs, chunk validation, aggregation, response mapping, and
   empty/error outcomes. Confirm acceptance criteria have test coverage and run the relevant Maven
   test suite (**AC01–AC13**).
+
+- [x] **Task 4.3 — Share the weighted-total band classifier:** Add the derived lowercase `matchBand`
+  field to each API match item, calculate it from the unrounded weighted total using BR06, and have
+  the browser use the returned value for its existing label/color presentation. Test fractional
+  threshold boundaries, serialization, and invalid totals (**AC07, AC10–AC11**).

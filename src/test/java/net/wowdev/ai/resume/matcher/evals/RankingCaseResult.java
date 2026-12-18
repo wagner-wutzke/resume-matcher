@@ -13,7 +13,8 @@ public record RankingCaseResult(
     int unjudgedCandidates,
     String failureCategory,
     List<RankedCandidate> rankedCandidates,
-    Map<String, Integer> matchingLabelCounts) {
+    Map<String, Integer> matchingLabelCounts,
+    MatchBandAccuracyResult matchBandAccuracy) {
 
   public RankingCaseResult {
     rankedCandidates = List.copyOf(rankedCandidates);

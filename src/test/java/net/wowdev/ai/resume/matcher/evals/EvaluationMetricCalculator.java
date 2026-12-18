@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.wowdev.ai.resume.matcher.matching.MatchBand;
+import net.wowdev.ai.resume.matcher.matching.RankedCandidate;
+import net.wowdev.ai.resume.matcher.model.Candidate;
 
 public final class EvaluationMetricCalculator {
 
@@ -93,20 +96,105 @@ public final class EvaluationMetricCalculator {
     return new EvaluationMetricAggregate(mean, applicable.size());
   }
 
+  public static MatchBandAccuracyResult matchBandAccuracy(
+      List<RankedCandidate> rankedCandidates, Map<String, String> relevanceById) {
+    if (rankedCandidates == null || relevanceById == null) {
+      throw new IllegalArgumentException("ranking and relevance labels must not be null");
+    }
+    requireLabels(relevanceById);
+    Map<String, Map<String, Integer>> matrix = emptyConfusionMatrix();
+    int exactMatches = 0;
+    int labeledReturned = 0;
+    int unjudgedReturned = 0;
+    for (RankedCandidate ranked : rankedCandidates) {
+      if (ranked == null || ranked.candidate() == null || ranked.candidate().email() == null) {
+        throw new IllegalArgumentException("ranked candidates must have identifiers");
+      }
+      String candidateId = Candidate.normalizeEmail(ranked.candidate().email());
+      String recruiterBand = relevanceById.get(candidateId);
+      if (recruiterBand == null) {
+        unjudgedReturned++;
+        continue;
+      }
+      if (ranked.rubricScore() == null) {
+        throw new IllegalArgumentException("ranked candidate must have a rubric score");
+      }
+      String predictedBand =
+          MatchBand.fromWeightedTotal(ranked.rubricScore().weightedTotalScore()).label();
+      matrix.get(recruiterBand).merge(predictedBand, 1, Integer::sum);
+      labeledReturned++;
+      if (recruiterBand.equals(predictedBand)) {
+        exactMatches++;
+      }
+    }
+    int labeledNotReturned = relevanceById.size() - labeledReturned;
+    EvaluationMetricValue accuracy =
+        labeledReturned == 0
+            ? EvaluationMetricValue.notApplicable("NO_LABELED_RETURNED_CANDIDATES")
+            : EvaluationMetricValue.applicable((double) exactMatches / labeledReturned);
+    EvaluationMetricValue coverage =
+        relevanceById.isEmpty()
+            ? EvaluationMetricValue.notApplicable("NO_RECRUITER_LABELS")
+            : EvaluationMetricValue.applicable((double) labeledReturned / relevanceById.size());
+    return new MatchBandAccuracyResult(
+        accuracy,
+        coverage,
+        exactMatches,
+        labeledReturned,
+        unjudgedReturned,
+        labeledNotReturned,
+        matrix,
+        perBandMetrics(matrix));
+  }
+
   public static String rubricScoreBand(int score) {
     if (score < 0 || score > 100) {
       throw new IllegalArgumentException("matching score must be between 0 and 100");
     }
-    if (score <= 50) {
-      return "no match";
+    return rubricScoreBand(java.math.BigDecimal.valueOf(score));
+  }
+
+  public static String rubricScoreBand(java.math.BigDecimal score) {
+    return MatchBand.fromWeightedTotal(score).label();
+  }
+
+  private static Map<String, Map<String, Integer>> emptyConfusionMatrix() {
+    Map<String, Map<String, Integer>> matrix = new java.util.LinkedHashMap<>();
+    for (MatchBand actual : MatchBand.values()) {
+      Map<String, Integer> row = new java.util.LinkedHashMap<>();
+      for (MatchBand predicted : MatchBand.values()) {
+        row.put(predicted.label(), 0);
+      }
+      matrix.put(actual.label(), row);
     }
-    if (score <= 70) {
-      return "low match";
+    return matrix;
+  }
+
+  private static Map<String, BandClassificationMetrics> perBandMetrics(
+      Map<String, Map<String, Integer>> matrix) {
+    Map<String, BandClassificationMetrics> metrics = new java.util.LinkedHashMap<>();
+    for (MatchBand band : MatchBand.values()) {
+      String label = band.label();
+      int truePositives = matrix.get(label).get(label);
+      int actual = matrix.get(label).values().stream().mapToInt(Integer::intValue).sum();
+      int predicted = matrix.values().stream().mapToInt(row -> row.get(label)).sum();
+      EvaluationMetricValue precision =
+          predicted == 0
+              ? EvaluationMetricValue.notApplicable("NO_PREDICTIONS_FOR_BAND")
+              : EvaluationMetricValue.applicable((double) truePositives / predicted);
+      EvaluationMetricValue recall =
+          actual == 0
+              ? EvaluationMetricValue.notApplicable("NO_ACTUAL_LABELS_FOR_BAND")
+              : EvaluationMetricValue.applicable((double) truePositives / actual);
+      EvaluationMetricValue f1 =
+          predicted + actual == 0
+              ? EvaluationMetricValue.notApplicable("NO_PREDICTIONS_OR_LABELS_FOR_BAND")
+              : EvaluationMetricValue.applicable((2.0 * truePositives) / (predicted + actual));
+      metrics.put(
+          label,
+          new BandClassificationMetrics(precision, recall, f1, truePositives, predicted, actual));
     }
-    if (score <= 85) {
-      return "good match";
-    }
-    return "strong match";
+    return metrics;
   }
 
   private static double discountedGain(List<Integer> grades) {

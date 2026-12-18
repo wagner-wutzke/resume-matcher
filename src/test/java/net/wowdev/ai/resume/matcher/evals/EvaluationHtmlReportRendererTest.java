@@ -19,6 +19,7 @@ class EvaluationHtmlReportRendererTest {
             "<h2>General information</h2>",
             "<h2>Recall@20</h2>",
             "<h2>NDCG@5</h2>",
+            "<h2>Match Band Accuracy</h2>",
             "<h2>Generated Explanation Evaluation</h2>",
             "Returned Score Bands (descriptive only)",
             "<h3>Case status</h3>",
@@ -27,6 +28,8 @@ class EvaluationHtmlReportRendererTest {
             "<col class=\"rubric-citation\">",
             ".rubric-citation { width: 25%; }",
             "<table class=\"case-table\">",
+            "<table class=\"accuracy-table\">",
+            "strong match → no match=0, low match=0, good match=0, strong match=1",
             "<col class=\"case-counts\">",
             ".case-reason { width: 22%; }",
             "table-layout: fixed;",
@@ -38,7 +41,7 @@ class EvaluationHtmlReportRendererTest {
             "font-family: ui-monospace",
             "background: #f3f6fb")
         .doesNotContain("<script", "alert('x')", "http://", "https://");
-    assertThat(html.split("<section>")).hasSize(7);
+    assertThat(html.split("<section>")).hasSize(8);
   }
 
   private static EvaluationReport reportWithUnsafeJobId(String jobId) {
@@ -69,12 +72,31 @@ class EvaluationHtmlReportRendererTest {
         new EvaluationMetricSummary(1.0, 1, 0, 0),
         new EvaluationMetricSummary(1.0, 1, 0, 0),
         new EvaluationMetricSummary(1.0, 1, 0, 0),
+        new EvaluationMetricSummary(1.0, 1, 0, 0),
         List.of(
             new EvaluationCaseReport(
                 jobId,
                 EvaluationRunStatus.COMPLETED,
                 completedStage,
                 notApplicableStage,
+                new MatchBandAccuracyReport(
+                    EvaluationStageStatus.COMPLETED,
+                    1.0,
+                    null,
+                    null,
+                    1.0,
+                    2,
+                    2,
+                    1,
+                    0,
+                    Map.of(
+                        "strong match",
+                        Map.of(
+                            "no match", 0,
+                            "low match", 0,
+                            "good match", 0,
+                            "strong match", 1)),
+                    Map.of()),
                 completedStage,
                 completedStage,
                 List.of())));

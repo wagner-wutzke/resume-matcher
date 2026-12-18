@@ -199,9 +199,18 @@ golden identifier is a preflight validation failure.
    experience, and certifications. Omit candidate ID, email, and full name from evaluator context.
    The evaluator checks whether the explanation is in line with the position and candidate evidence.
    Its boolean pass and score are recorded separately from the human-label metrics.
-7. Validate score structure and deterministic weighted-score arithmetic independently. Do not compare
-   returned weighted totals with recruiter `relevanceBand`, and do not invoke a score discrepancy
-   evaluator. The current labels represent overall relevance, not the four rubric criteria.
+7. Validate score structure and deterministic weighted-score arithmetic independently. Do not
+   compare raw numeric weighted totals with recruiter `relevanceBand`, and do not invoke a score
+   discrepancy evaluator. The current labels represent overall relevance, not the four rubric
+   criteria. The categorical band comparison in the next step is a separate measure.
+8. In ranking and all modes, compare every returned candidate's production `MatchBand` prediction
+   with the recruiter label joined by normalized candidate email within the same job case. The
+   production classifier uses the unrounded weighted total and the same thresholds as the matching
+   response/UI. Calculate exact accuracy over returned candidates with labels; calculate coverage
+   against all recruiter-labeled candidates; count unjudged returned and labeled-not-returned
+   candidates separately. Populate a fixed 4x4 confusion matrix (recruiter band rows, agent band
+   columns) and per-band precision, recall, and F1. A zero denominator for a per-band statistic is
+   represented as null/N/A. Do not calculate accuracy in explanation-only mode.
 9. Continue independent cases after a case-level failure where the shared service remains usable.
    Record success, not-applicable, or a bounded failure category for every stage. Calculate
    aggregates only from successful applicable results.
@@ -214,7 +223,7 @@ obtain explanations but reports only explanation evaluation and does not calcula
 Recall@20 or NDCG@5.
 For `all` mode, ranking metrics are conditional on candidates retrieved from the
 evaluation collection and resolved to fixtures. Unjudged results may be ranked and reported as
-coverage, but are excluded from NDCG and numeric score comparison. A successful empty retrieval has
+coverage, but are excluded from NDCG and match-band accuracy. A successful empty retrieval has
 Recall@20 of zero when its denominator is non-zero and ranking/explanation metrics are not
 applicable; a retrieval error is a failure.
 
@@ -230,6 +239,19 @@ applicable; a retrieval error is a failure.
   at five. Unjudged candidates are excluded and their count is reported. If ideal DCG is zero,
   NDCG is not applicable. The ranking-only ideal pool is the fixed judged pool; the full-mode ideal
   pool is the judged candidates actually supplied to the ranker.
+- **Match-band accuracy:** classify the unrounded weighted total with the shared production
+  thresholds (`no match` below 51, `low match` from 51 to below 71, `good match` from 71 to below
+  86, and `strong match` from 86 onward). Exact accuracy is equal recruiter/agent band pairs
+  divided by returned candidates with recruiter labels. Coverage is labeled returned candidates
+  divided by all recruiter-labeled candidates in the job case. Report unjudged returned candidates
+  and labeled candidates not returned as separate counts. The confusion matrix includes all four
+  bands, including zero-count rows and columns. Per-band precision is true positives divided by
+  predictions in that column; recall is true positives divided by actual labels in that row; F1 is
+  `2 * true positives / (predictions + actual labels)`. A class with neither predictions nor actual
+  labels has N/A metrics; classes with examples but no correct predictions have zero recall/F1 as
+  applicable. Case accuracy is null/N/A when its denominator is zero. Aggregate
+  accuracy is the macro-average over applicable successful ranking cases, not weighted by candidate
+  count.
 - **Explanation evaluation:** use Spring AI's `RelevancyEvaluator` and its native boolean result.
   The query (`userText`) is the position description, supporting context is the matching candidate
   profile evidence (position, skills, location, allocation, experience, years of experience, and
@@ -242,7 +264,8 @@ applicable; a retrieval error is a failure.
 - **Rubric score accuracy:** not calculated from the current golden set. Recruiter overall relevance
   labels are not criterion-level rubric references. Add human raw-score labels for all four criteria
   before evaluating rubric accuracy.
-- **Aggregate:** macro-average per-case Recall@20 and NDCG@5 across successful applicable cases.
+- **Aggregate:** macro-average per-case Recall@20, NDCG@5, and match-band exact accuracy across
+  successful applicable cases. Match-band accuracy is reported only when ranking is selected.
   Explanation pass rate averages successful candidate-level outcomes. Include each denominator and
   failed/not-applicable counts. Do not combine these measures into a single score.
 
@@ -251,7 +274,9 @@ applicable; a retrieval error is a failure.
 Write the JSON report to `evaluation.report` and an HTML report beside it with the same filename
 stem and `.html` extension. Render both from the same `EvaluationReport` data so the HTML presents
 the same metadata, settings, aggregate values, per-case outcomes, and final status as the JSON.
-Report retrieval/ranking/explanation metrics are rounded to four decimal places in the range 0–1.
+Report retrieval/ranking/explanation and match-band accuracy metrics are rounded to four decimal
+places in the range 0–1. Include the accuracy denominator and counts, coverage, fixed confusion
+matrix, and per-band precision/recall/F1 in JSON and HTML from the same report model.
 Do not report rubric accuracy until criterion-level human reference labels are available. For every
 successfully ranked candidate, include the weighted total and all four criteria with weight, raw
 score, weighted score, and citation text. Generate aliases such as `candidate-001` independently
@@ -331,6 +356,7 @@ status counts these case outcomes; a run-level cleanup failure overrides the agg
 | FR01, AC01      | `GoldenSetLoaderTest`, `CandidateFixtureLoaderTest`, and `EvaluationHarnessTest` cover structure, joins, and rejection before vector-store invocation. |
 | FR02, AC02–AC03 | `EvaluationMetricCalculatorTest` and `RetrievalEvaluationRunnerTest` cover fixed relevant categories, Recall@20, empty relevant sets, and macro aggregation. |
 | FR03, AC04      | `EvaluationMetricCalculatorTest`, `RankingEvaluationRunnerTest`, and `EvaluationHarnessTest` cover graded gain, cutoff, judged candidates, conditional pools, and empty retrieval. |
+| FR03a, AC04a    | Match-band classifier, ranking runner, report factory, and HTML/JSON report tests cover thresholds, joins, coverage, matrix cells, per-band metrics, exclusions, and aggregates. |
 | FR04, FR04a, AC05–AC06 | Explanation and report tests cover evaluator request construction, score-band summaries, outcome aggregation, and unusable or failed evaluator responses. |
 | FR05, AC07      | `EvaluationReportWriterTest` and `EvaluationHarnessTest` cover matching JSON/HTML rubric records, opaque per-case aliases, citation inclusion/escaping, identity exclusion, sibling paths, statuses, and report failures. |
 | FR06, AC08      | `CandidateMatchingEvaluationIT`, the `evaluation` Failsafe profile, and `EvaluationVectorStoreManagerTest` cover opt-in execution and collection isolation. |

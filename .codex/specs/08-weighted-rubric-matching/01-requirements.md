@@ -38,6 +38,8 @@ payloads, or embedding values.
 - Calculate criterion weighted scores and a 0–100 weighted total.
 - Rank candidates by the weighted rubric, with deterministic tie-breaking.
 - Return the weighted total and complete criterion breakdown with each API match item.
+- Return the match-band label calculated from the weighted total with each API match item so the UI
+  and evaluation use the same classifier.
 - Present the weighted total and criterion evidence in candidate match details.
 - In the Matching Candidates list, show only the match-band label, with its background color
   determined by `weightedTotalScore`; do not show the numeric score there.
@@ -101,10 +103,10 @@ payloads, or embedding values.
   the candidate data contains no evidence for a criterion, set its raw score to 0 and its citation
   exactly to `No evidence provided.` Missing information is unknown, never a negative gap.
 - **BR06 — Weighted score display:** Use `weightedTotalScore` as the sole numeric match score in
-  the API and candidate match-details view. The Matching Candidates list displays only a band label
-  derived from that total: no match (0–50, red), low match (51–70, orange), good match (71–85,
-  yellow), or strong match (86–100, green). Do not display a numeric score or separate match
-  percentage in the list.
+  the API and candidate match-details view. Classify its unrounded value as no match (below 51, red),
+  low match (51 to below 71, orange), good match (71 to below 86, yellow), or strong match (86 or
+  above, green). Return this lowercase label as `matchBand`; the Matching Candidates list displays
+  only that label. Do not display a numeric score or separate match percentage in the list.
 - **BR07 — Final ranking:** Sort candidates by descending `weightedTotalScore`. Break exact ties by
   descending `requiredSkills` raw score, then descending `yearsOfExperience` raw score. If these
   values also tie, sort by candidate ID in ascending lexical order. Assign contiguous one-based
@@ -166,15 +168,16 @@ entry with:
   `professionalExperience`, and `certifications`.
 - Each criterion object contains `weight`, `rawScore`, `weightedScore`, and `citation`.
 
-Retain the existing candidate summary, `rank`, and `explanation` fields. Do not
-expose prompts, raw model output, source resumes, candidate email, or vectors.
+Retain the existing candidate summary, `rank`, and `explanation` fields. Include `matchBand` as the
+lowercase band label derived from `weightedTotalScore` using BR06. Do not expose prompts, raw model
+output, source resumes, candidate email, or vectors.
 
 ### FR06 — Display the weighted evaluation
 
 Keep the existing match result ordering and candidate navigation. In the Matching Candidates list,
-display only one of `no match`, `low match`, `good match`, or `strong match` for each candidate. Derive
-the label and red, orange, yellow, or green badge background from `weightedTotalScore` using the
-BR06 ranges. Do not show the numeric score or append a percentage in the list. In candidate
+display only the returned `matchBand` value (`no match`, `low match`, `good match`, or `strong
+match`) for each candidate. Use the red, orange, yellow, or green badge background specified by
+BR06. Do not show the numeric score or append a percentage in the list. In candidate
 match-details, display the numeric weighted total, all four criterion weights, raw scores, weighted
 scores, and citations, followed by the overall explanation. Render candidate-derived text safely as
 text, not HTML. Preserve empty-result and failed-request behavior from Feature 05, except that the
@@ -329,7 +332,7 @@ model options.
 - **Given** the match request succeeds
 - **When** the API response is returned
 - **Then** each result includes the existing candidate summary, contiguous final rank,
-  `weightedTotalScore`, all four `rubricBreakdown` entries, and explanation.
+  `weightedTotalScore`, `matchBand`, all four `rubricBreakdown` entries, and explanation.
 - **And** the response contains no candidate email, source resume, prompt, raw model output, or
   vector data.
 

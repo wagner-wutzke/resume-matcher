@@ -42,7 +42,9 @@ public final class RankingEvaluationRunner {
             .map(job -> evaluateCase(job, rankingPoolsByJobId.get(job.jobId())))
             .toList();
     return new RankingEvaluationResult(
-        results, aggregate(results, RankingCaseResult::ndcgAt5, false));
+        results,
+        aggregate(results, RankingCaseResult::ndcgAt5, false),
+        aggregate(results, result -> result.matchBandAccuracy().accuracy(), true));
   }
 
   public RankingCaseResult evaluateCase(GoldenJobCase jobCase, List<Candidate> rankingPool) {
@@ -59,7 +61,8 @@ public final class RankingEvaluationRunner {
           0,
           null,
           List.of(),
-          Map.of());
+          Map.of(),
+          EvaluationMetricCalculator.matchBandAccuracy(List.of(), labels));
     }
     try {
       List<List<CandidateChunkRanking>> chunks =
@@ -69,7 +72,7 @@ public final class RankingEvaluationRunner {
       validateAggregatedOutput(rankingPool, ranked);
       return completed(jobCase, rankingPool, poolIds, labels, ranked);
     } catch (RuntimeException exception) {
-      return failed(jobCase.jobId(), poolIds.size());
+      return failed(jobCase, poolIds.size(), labels);
     }
   }
 
@@ -84,6 +87,8 @@ public final class RankingEvaluationRunner {
         EvaluationMetricCalculator.ndcgAtK(
             rankedEmails, labels, judgedPool(pool, labels), rankingK);
     Map<String, Integer> scoreBands = scoreBandCounts(ranked);
+    MatchBandAccuracyResult bandAccuracy =
+        EvaluationMetricCalculator.matchBandAccuracy(ranked, labels);
     int judgedCount = (int) rankedEmails.stream().filter(labels::containsKey).count();
     return new RankingCaseResult(
         jobCase.jobId(),
@@ -94,7 +99,8 @@ public final class RankingEvaluationRunner {
         ranked.size() - judgedCount,
         null,
         ranked,
-        scoreBands);
+        scoreBands,
+        bandAccuracy);
   }
 
   private static String email(RankedCandidate candidate) {
@@ -133,7 +139,8 @@ public final class RankingEvaluationRunner {
         counts.merge("invalidScore", 1, Integer::sum);
         continue;
       }
-      String label = EvaluationMetricCalculator.rubricScoreBand((int) Math.round(score));
+      String label =
+          EvaluationMetricCalculator.rubricScoreBand(result.rubricScore().weightedTotalScore());
       counts.merge(label, 1, Integer::sum);
     }
     return Map.copyOf(counts);
@@ -231,9 +238,10 @@ public final class RankingEvaluationRunner {
         jobCase.jobId(), jobCase.jobId(), "", "", jobCase.jobDescription(), "", null, "", "");
   }
 
-  private static RankingCaseResult failed(String jobId, int judgedCount) {
+  private static RankingCaseResult failed(
+      GoldenJobCase jobCase, int judgedCount, Map<String, String> labels) {
     return new RankingCaseResult(
-        jobId,
+        jobCase.jobId(),
         EvaluationStageStatus.FAILED,
         EvaluationMetricValue.notApplicable(RANKING_FAILURE),
         judgedCount,
@@ -241,6 +249,7 @@ public final class RankingEvaluationRunner {
         0,
         RANKING_FAILURE,
         List.of(),
-        Map.of());
+        Map.of(),
+        EvaluationMetricCalculator.matchBandAccuracy(List.of(), labels));
   }
 }

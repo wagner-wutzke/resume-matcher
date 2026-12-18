@@ -149,11 +149,13 @@ If retrieval resolves no candidates, skip the LLM and return the successful empt
 ## 7. Match API Contract
 
 Keep `POST /api/job-offers/{positionId}/matches`, the `{positionId, items}` response envelope,
-candidate summary, rank, and explanation. Extend each item with:
+candidate summary, rank, and explanation. Extend each item with `weightedTotalScore`, the derived
+lowercase `matchBand`, and:
 
 ```json
 {
   "weightedTotalScore": 84.0,
+  "matchBand": "good match",
   "rubricBreakdown": {
     "requiredSkills": {
       "weight": 40,
@@ -193,8 +195,10 @@ Extend the existing match result renderer in `static/app.js` and the relevant ma
 and styles:
 
 - In the Matching Candidates list, show only the band label and color derived from
-  `weightedTotalScore`: no match (0–50, red), low match (51–70, orange), good match (71–85,
-  yellow), and strong match (86–100, green). Do not show a numeric score or percent in the list.
+  `weightedTotalScore`: below 51 is no match (red), 51 to below 71 is low match (orange), 71 to
+  below 86 is good match (yellow), and 86 or above is strong match (green). The API supplies the
+  same derived `matchBand` so the browser does not reimplement score thresholds. Do not show a
+  numeric score or percent in the list.
 - In the candidate match-details view, render the numeric weighted total and all four criteria with
   weight, raw score, weighted score, and citation, followed by the overall explanation.
 - Preserve result ordering, candidate navigation, empty-result modal,

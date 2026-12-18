@@ -34,6 +34,8 @@ diagnostic only and must not replace human relevance labels.
 - Evaluate semantic candidate retrieval using Recall@20, reusing the existing evaluation where
   practical and correcting its metric or validation behavior where needed.
 - Evaluate the LLM's ordered candidate ranking using NDCG@5 and the golden-set relevance bands.
+- Evaluate returned match-band predictions against recruiter-assigned bands per job case, including
+  exact accuracy, label coverage, per-band precision/recall/F1, and a four-by-four confusion matrix.
 - Include returned per-candidate weighted totals, all four criterion values, and evidence citations
   in JSON and HTML reports; returned match-band counts remain descriptive distributions. Do not
   compare rubric scores with recruiter overall relevance labels.
@@ -78,10 +80,16 @@ diagnostic only and must not replace human relevance labels.
   evaluator, its input fields, output interpretation, and any pass threshold must be explicit in
   the design and visible in the results. This judgment does not change the human relevance labels
   or ranking metric.
-- **BR04a — Relevance and rubric scales are distinct.** Recruiter `relevanceBand` is used only for
-  retrieval and ordinal ranking evaluation. It is not a reference value for the weighted rubric total.
+- **BR04a — Relevance and rubric scales are distinct.** Recruiter `relevanceBand` is used for
+  retrieval, ordinal ranking evaluation, and categorical match-band accuracy. It is not a reference
+  value for the weighted rubric total.
 - **BR04b — Rubric accuracy requires criterion labels.** Report numeric rubric accuracy only when the
   gold set contains human raw-score judgments for all four criteria using the same 0–5 rubric.
+- **BR04c — Match-band accuracy compares equivalent labels.** Convert each returned weighted total
+  to the same four match bands shown in the matching UI, and compare that predicted band with the
+  recruiter-assigned `relevanceBand` for the same job and candidate. Use returned candidates with a
+  recruiter label as the exact-accuracy denominator. Report unjudged returned candidates and
+  recruiter-labeled candidates not returned separately; never treat a missing result as `no match`.
 - **BR05 — Unique identifiers and labels.** Each job case has a non-empty unique `jobId`; each
   candidate identifier is unique within its case and has exactly one allowed `relevanceBand` value.
   Invalid or conflicting labels fail validation for that case and are
@@ -149,6 +157,21 @@ both lists and report their count. Report per-case NDCG@5 and the macro mean ove
 successful cases. If ideal DCG is zero, mark NDCG not applicable. Ranking evaluation must not
 treat a ranking failure or malformed output as an empty ranking with a valid score.
 
+### FR03a — Evaluate returned match-band accuracy
+
+For each successfully completed ranking case, classify every returned candidate's weighted total
+using the shared production match-band thresholds, and compare that band with the recruiter label
+for the same candidate and job. Report exact-match accuracy over returned candidates with labels,
+the count of exact matches, the number of labeled returned candidates, label coverage over all
+recruiter-labeled candidates, the number of unjudged returned candidates, and the number of labeled
+candidates not returned. Include a confusion matrix whose rows are recruiter bands and columns are
+agent bands, in the fixed order no/low/good/strong. Include per-band precision, recall, and F1;
+precision is not applicable when there are no predictions for a band, recall when there are no
+actual labels, and F1 when there are no actual labels or predictions. Aggregate exact accuracy as a
+macro-average of successful cases with at least one labeled returned candidate. A ranking failure
+or a case with no labeled returned candidates has no accuracy score. Match-band accuracy is
+reported only in ranking and all modes; explanation mode does not report ranking metrics.
+
 ### FR04 — Evaluate generated explanations
 
 For each evaluated ranked candidate, pass the generated explanation and the corresponding position
@@ -160,8 +183,9 @@ interpretation, threshold if applicable, and whether the evaluator requires a se
 ### FR04a — Keep rubric score validation distinct from accuracy
 
 The evaluation may validate score structure and deterministic weighted-score arithmetic. It must
-  not compare rubric totals against recruiter `relevanceBand` or claim numeric rubric accuracy
-without criterion-level human labels.
+not compare raw numeric rubric totals against recruiter `relevanceBand` or claim numeric rubric
+accuracy without criterion-level human labels. The categorical comparison required by FR03a first
+maps each total to its user-facing match band and is reported separately.
 
 ### FR05 — Report results and failures
 
@@ -190,6 +214,9 @@ normal application startup or matching.
   sensitive artifacts; candidate identity in rubric details uses only per-job opaque aliases.
 - **NFR02 — Metric correctness:** Recall and NDCG follow the definitions and label semantics in
   this specification. Undefined metrics are explicitly not applicable.
+- **NFR02a — Band metric correctness:** Predicted bands use the same fractional weighted-total
+  thresholds as the user-facing matching UI. Accuracy and confusion-matrix denominators exclude
+  unjudged returned candidates and do not infer labels for candidates not returned.
 - **NFR03 — Reproducibility:** Results identify the dataset revision, evaluation mode, metric
   cutoffs, fixed relevant categories, evaluator identity, and model identifiers when available. Do not
   imply deterministic LLM results when the provider does not guarantee them.
@@ -233,6 +260,19 @@ normal application startup or matching.
 - **Then** NDCG@5 is calculated from the returned order and ordinal grades using gain `2^grade - 1`
 - **And** the aggregate includes only applicable successful cases.
 
+### AC04a — Match-band accuracy and confusion are reported per ranking case
+
+- **Given** a successfully ranked job case with recruiter labels and returned candidates
+- **When** ranking evaluation completes
+- **Then** exact match-band accuracy uses only returned candidates that have recruiter labels
+- **And** the report contains a four-by-four confusion matrix with recruiter bands as rows and
+  agent bands as columns, plus per-band precision, recall, and F1
+- **And** labeled-candidate coverage, unjudged returned candidates, and labeled candidates not
+  returned are reported separately
+- **And** ranking/all mode reports the macro-average exact accuracy over applicable cases
+- **And** a ranking failure or no labeled returned candidates produces no fabricated accuracy
+  value, and explanation mode does not report this ranking metric.
+
 ### AC05 — Explanation evaluator is applied separately
 
 - **Given** a matching result containing candidate explanations
@@ -247,6 +287,8 @@ normal application startup or matching.
 - **When** the report is generated
 - **Then** no numeric discrepancy metric or score-comparison evaluator is reported for weighted
   rubric totals
+- **And** any match-band accuracy is reported as a separate categorical metric, not as numeric
+  rubric accuracy
 - **And** the report clearly states that criterion-level human judgments are required for rubric accuracy.
 
 ### AC06 — Evaluator failures do not masquerade as poor explanations

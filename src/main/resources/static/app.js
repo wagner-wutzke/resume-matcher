@@ -470,7 +470,7 @@ function renderMatchResults(items) {
     const detailsButton = document.createElement("button");
     detailsButton.type = "button";
     detailsButton.className = "match-result-link";
-    const matchBand = matchScoreBand(Number(match.weightedTotalScore));
+    const matchBand = matchBandPresentation(match.matchBand);
     detailsButton.setAttribute(
       "aria-label",
       `View match details for ${candidateValue(summary.fullname)}, ${matchBand.label}`,
@@ -490,11 +490,16 @@ function renderMatchResults(items) {
   });
 }
 
-function matchScoreBand(score) {
-  if (score >= 86) return { label: "strong match", colorClass: "match-score-green" };
-  if (score >= 71) return { label: "good match", colorClass: "match-score-yellow" };
-  if (score >= 51) return { label: "low match", colorClass: "match-score-orange" };
-  return { label: "no match", colorClass: "match-score-red" };
+function matchBandPresentation(label) {
+  const presentations = {
+    "no match": { label, colorClass: "match-score-red" },
+    "low match": { label, colorClass: "match-score-orange" },
+    "good match": { label, colorClass: "match-score-yellow" },
+    "strong match": { label, colorClass: "match-score-green" },
+  };
+  return (
+    presentations[label] ?? { label: "no match", colorClass: "match-score-red" }
+  );
 }
 
 function renderMatchCandidateDetails(candidate, match, position) {

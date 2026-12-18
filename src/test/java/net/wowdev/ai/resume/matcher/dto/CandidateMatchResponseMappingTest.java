@@ -35,6 +35,7 @@ class CandidateMatchResponseMappingTest {
     assertThat(item.path("rank").asInt()).isEqualTo(1);
     assertThat(item.has("matchPercentage")).isFalse();
     assertThat(item.path("weightedTotalScore").decimalValue()).isEqualByComparingTo("85.0");
+    assertThat(item.path("matchBand").asText()).isEqualTo("good match");
     assertThat(item.path("rubricBreakdown").size()).isEqualTo(4);
     assertThat(item.path("rubricBreakdown").path("requiredSkills").path("weight").asInt())
         .isEqualTo(40);
