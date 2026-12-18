@@ -59,6 +59,17 @@ class RankingEvaluationRunnerTest {
 
     assertThat(result.status()).isEqualTo(EvaluationStageStatus.COMPLETED);
     assertThat(result.ndcgAt5().value()).isLessThan(1.0);
+    assertThat(result.matchBandAccuracy().accuracy().value()).isZero();
+    assertThat(result.matchBandAccuracy().confusionMatrix())
+        .containsEntry(
+            "strong match",
+            Map.of("no match", 1, "low match", 0, "good match", 0, "strong match", 0))
+        .containsEntry(
+            "no match", Map.of("no match", 0, "low match", 0, "good match", 0, "strong match", 1));
+    assertThat(result.matchBandAccuracy().perBandMetrics().get("strong match").f1().value())
+        .isZero();
+    assertThat(result.matchBandAccuracy().perBandMetrics().get("low match").precision().value())
+        .isNull();
   }
 
   @Test
@@ -71,6 +82,7 @@ class RankingEvaluationRunnerTest {
     assertThat(result.status()).isEqualTo(EvaluationStageStatus.FAILED);
     assertThat(result.failureCategory()).isEqualTo("RANKING_FAILED");
     assertThat(result.ndcgAt5().value()).isNull();
+    assertThat(result.matchBandAccuracy().accuracy().value()).isNull();
     assertThat(result.rankedCandidates()).isEmpty();
   }
 
@@ -101,6 +113,49 @@ class RankingEvaluationRunnerTest {
     assertThat(result.rankedJudgedCandidates()).isEqualTo(1);
     assertThat(result.unjudgedCandidates()).isEqualTo(1);
     assertThat(result.matchingLabelCounts()).containsEntry("strong match", 1);
+    assertThat(result.matchBandAccuracy().labeledReturnedCandidates()).isEqualTo(1);
+    assertThat(result.matchBandAccuracy().unjudgedReturnedCandidates()).isEqualTo(1);
+    assertThat(result.matchBandAccuracy().coverage().value()).isEqualTo(0.5);
+  }
+
+  @Test
+  void shouldCountLabeledCandidatesNotReturnedAndMacroAverageAccuracy() {
+    GoldenJobCase caseWithMissedLabel =
+        new GoldenJobCase(
+            "JD-1",
+            "Description",
+            List.of(
+                new ExpectedCandidate(HIGH.email(), "strong match"),
+                new ExpectedCandidate(LOW.email(), "good match")));
+    when(ranker.rankChunks(any(JobOffer.class), eq(List.of(HIGH)), any()))
+        .thenReturn(List.of(List.of(ranking(HIGH, 90))));
+
+    RankingEvaluationResult result =
+        runner.evaluate(
+            List.of(caseWithMissedLabel),
+            Map.of(HIGH.email(), HIGH, LOW.email(), LOW),
+            Map.of("JD-1", List.of(HIGH)));
+
+    MatchBandAccuracyResult accuracy = result.cases().getFirst().matchBandAccuracy();
+    assertThat(accuracy.accuracy().value()).isEqualTo(1.0);
+    assertThat(accuracy.coverage().value()).isEqualTo(0.5);
+    assertThat(accuracy.exactMatches()).isEqualTo(1);
+    assertThat(accuracy.labeledCandidatesNotReturned()).isEqualTo(1);
+    assertThat(result.matchBandAccuracy().mean()).isEqualTo(1.0);
+    assertThat(result.matchBandAccuracy().observationsIncluded()).isEqualTo(1);
+  }
+
+  @Test
+  void shouldMarkAccuracyNotApplicableWhenNoReturnedCandidateHasARecruiterLabel() {
+    when(ranker.rankChunks(any(JobOffer.class), eq(List.of(UNJUDGED)), any()))
+        .thenReturn(List.of(List.of(ranking(UNJUDGED, 90))));
+
+    RankingCaseResult result = runner.evaluateCase(jobCase(), List.of(UNJUDGED));
+
+    assertThat(result.matchBandAccuracy().accuracy().value()).isNull();
+    assertThat(result.matchBandAccuracy().accuracy().reason())
+        .isEqualTo("NO_LABELED_RETURNED_CANDIDATES");
+    assertThat(result.matchBandAccuracy().unjudgedReturnedCandidates()).isEqualTo(1);
   }
 
   @Test

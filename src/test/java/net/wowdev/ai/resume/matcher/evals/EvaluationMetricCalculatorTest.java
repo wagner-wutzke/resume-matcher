@@ -3,9 +3,13 @@ package net.wowdev.ai.resume.matcher.evals;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.wowdev.ai.resume.matcher.matching.CandidateRubricScore;
+import net.wowdev.ai.resume.matcher.matching.RankedCandidate;
+import net.wowdev.ai.resume.matcher.model.Candidate;
 import org.junit.jupiter.api.Test;
 
 class EvaluationMetricCalculatorTest {
@@ -95,6 +99,69 @@ class EvaluationMetricCalculatorTest {
             20);
 
     assertThat(result.value()).isEqualTo(0.5);
+  }
+
+  @Test
+  void shouldCountAllSixteenRecruiterAndAgentBandPairsInConfusionMatrix() {
+    List<String> bands = List.of("no match", "low match", "good match", "strong match");
+    List<Integer> predictedScores = List.of(0, 60, 80, 90);
+    List<RankedCandidate> rankedCandidates = new java.util.ArrayList<>();
+    Map<String, String> labels = new java.util.LinkedHashMap<>();
+    int rank = 1;
+    for (String actual : bands) {
+      for (int index = 0; index < bands.size(); index++) {
+        String email = "candidate-%02d@example.test".formatted(rank);
+        labels.put(email, actual);
+        Candidate candidate =
+            new Candidate(
+                "candidate-" + rank,
+                email,
+                "Fixture",
+                "Country",
+                "City",
+                "Engineer",
+                "Java",
+                "Full-time",
+                "5 years",
+                List.of(),
+                List.of());
+        rankedCandidates.add(
+            new RankedCandidate(
+                candidate,
+                rank,
+                "Evidence",
+                new CandidateRubricScore(BigDecimal.valueOf(predictedScores.get(index)), null)));
+        rank++;
+      }
+    }
+
+    MatchBandAccuracyResult result =
+        EvaluationMetricCalculator.matchBandAccuracy(rankedCandidates, labels);
+
+    assertThat(result.accuracy().value()).isEqualTo(0.25);
+    assertThat(result.confusionMatrix()).hasSize(4);
+    for (String actual : bands) {
+      assertThat(result.confusionMatrix().get(actual).values())
+          .containsExactlyInAnyOrder(1, 1, 1, 1);
+      BandClassificationMetrics metric = result.perBandMetrics().get(actual);
+      assertThat(metric.precision().value()).isEqualTo(0.25);
+      assertThat(metric.recall().value()).isEqualTo(0.25);
+      assertThat(metric.f1().value()).isEqualTo(0.25);
+    }
+  }
+
+  @Test
+  void shouldMarkAccuracyAndCoverageNotApplicableWithoutRecruiterLabels() {
+    MatchBandAccuracyResult result =
+        EvaluationMetricCalculator.matchBandAccuracy(List.of(), Map.of());
+
+    assertThat(result.accuracy().value()).isNull();
+    assertThat(result.accuracy().reason()).isEqualTo("NO_LABELED_RETURNED_CANDIDATES");
+    assertThat(result.coverage().value()).isNull();
+    assertThat(result.coverage().reason()).isEqualTo("NO_RECRUITER_LABELS");
+    assertThat(result.confusionMatrix()).hasSize(4);
+    assertThat(result.perBandMetrics().get("strong match").f1().reason())
+        .isEqualTo("NO_PREDICTIONS_OR_LABELS_FOR_BAND");
   }
 
   @Test

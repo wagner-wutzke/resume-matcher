@@ -2,6 +2,8 @@ package net.wowdev.ai.resume.matcher.evals;
 
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import net.wowdev.ai.resume.matcher.matching.MatchBand;
 import net.wowdev.ai.resume.matcher.matching.RubricCriterionScore;
 
 final class EvaluationHtmlReportRenderer {
@@ -138,6 +140,17 @@ final class EvaluationHtmlReportRenderer {
           .case-reason { width: 22%; }
           .case-failure { width: 20%; }
           .case-counts { width: 25%; }
+          .accuracy-table {
+            min-width: 1400px;
+            table-layout: fixed;
+          }
+          .accuracy-job { width: 9%; }
+          .accuracy-status { width: 8%; }
+          .accuracy-score { width: 7%; }
+          .accuracy-coverage { width: 7%; }
+          .accuracy-counts { width: 17%; }
+          .accuracy-matrix { width: 30%; }
+          .accuracy-bands { width: 22%; }
           .stage-data {
             margin: 0;
           }
@@ -200,6 +213,7 @@ final class EvaluationHtmlReportRenderer {
     appendGeneralInformation(report, html);
     appendMetricSection("Recall@20", report.recallAt20(), report, Stage.RETRIEVAL, html);
     appendMetricSection("NDCG@5", report.ndcgAt5(), report, Stage.RANKING, html);
+    appendMatchBandAccuracy(report, html);
     appendCountSection("Returned Score Bands (descriptive only)", report, Stage.MATCH_SCORE, html);
     appendRubricSection(report, html);
     appendMetricSection(
@@ -230,6 +244,9 @@ final class EvaluationHtmlReportRenderer {
     appendRow(html, "Selected cases", report.selectedCases());
     appendRow(html, "Completed cases", report.completedCases());
     appendRow(html, "Failed cases", report.failedCases());
+    if (hasRankingMetrics(report.mode())) {
+      appendRow(html, "Match-band accuracy", report.matchBandAccuracy().value());
+    }
     appendRow(html, "Not applicable cases", report.notApplicableCases());
     appendRow(html, "Run status", report.status());
     appendRow(html, "Run failure category", report.runFailureCategory());
@@ -247,6 +264,106 @@ final class EvaluationHtmlReportRenderer {
     }
     appendTableBodyEnd(html);
     html.append("</section>");
+  }
+
+  private static void appendMatchBandAccuracy(EvaluationReport report, StringBuilder html) {
+    if (!hasRankingMetrics(report.mode())) {
+      return;
+    }
+    html.append("<section><h2>Match Band Accuracy</h2>")
+        .append("<p>Exact agreement between returned agent bands and recruiter labels. ")
+        .append("Unjudged returned candidates are excluded from accuracy.</p>");
+    appendTableStart(html, "Measure", "Value");
+    appendRow(html, "Macro exact accuracy", report.matchBandAccuracy().value());
+    appendRow(html, "Applicable cases", report.matchBandAccuracy().observationsIncluded());
+    appendRow(html, "Failed cases", report.matchBandAccuracy().failedCases());
+    appendRow(html, "Not applicable cases", report.matchBandAccuracy().notApplicableCases());
+    appendTableBodyEnd(html);
+    html.append("<h3>Case results and confusion matrices</h3>")
+        .append("<div class=\"table-scroll\"><table class=\"accuracy-table\"><colgroup>")
+        .append("<col class=\"accuracy-job\"><col class=\"accuracy-status\">")
+        .append("<col class=\"accuracy-score\"><col class=\"accuracy-coverage\">")
+        .append("<col class=\"accuracy-counts\"><col class=\"accuracy-matrix\">")
+        .append("<col class=\"accuracy-bands\"></colgroup><thead><tr>")
+        .append("<th scope=\"col\">Job ID</th><th scope=\"col\">Status</th>")
+        .append("<th scope=\"col\">Exact accuracy</th><th scope=\"col\">Label coverage</th>")
+        .append("<th scope=\"col\">Counts</th>")
+        .append("<th scope=\"col\">Confusion matrix (recruiter → agent)</th>")
+        .append("<th scope=\"col\">Per-band precision / recall / F1</th>")
+        .append("</tr></thead><tbody>");
+    for (EvaluationCaseReport evaluationCase : report.cases()) {
+      MatchBandAccuracyReport accuracy = evaluationCase.matchBandAccuracy();
+      html.append("<tr><td>")
+          .append(escapeHtml(evaluationCase.jobId()))
+          .append("</td><td>")
+          .append(escapeHtml(accuracy.status()))
+          .append("</td><td>")
+          .append(escapeHtml(display(accuracy.accuracy())))
+          .append(
+              accuracy.notApplicableReason() == null
+                  ? ""
+                  : " (" + escapeHtml(accuracy.notApplicableReason()) + ")")
+          .append("</td><td>")
+          .append(escapeHtml(display(accuracy.coverage())))
+          .append("</td><td>")
+          .append(escapeHtml(accuracyCounts(accuracy)))
+          .append("</td><td><pre>")
+          .append(escapeHtml(confusionMatrix(accuracy.confusionMatrix())))
+          .append("</pre></td><td><pre>")
+          .append(escapeHtml(perBandMetrics(accuracy.perBandMetrics())))
+          .append("</pre></td></tr>");
+    }
+    appendTableBodyEnd(html);
+    html.append("</section>");
+  }
+
+  private static boolean hasRankingMetrics(EvaluationMode mode) {
+    return mode == EvaluationMode.RANKING || mode == EvaluationMode.ALL;
+  }
+
+  private static String accuracyCounts(MatchBandAccuracyReport accuracy) {
+    return "exact="
+        + accuracy.exactMatches()
+        + "/"
+        + accuracy.labeledReturnedCandidates()
+        + ", unjudged returned="
+        + accuracy.unjudgedReturnedCandidates()
+        + ", labeled not returned="
+        + accuracy.labeledCandidatesNotReturned();
+  }
+
+  private static String confusionMatrix(Map<String, Map<String, Integer>> matrix) {
+    if (matrix.isEmpty()) {
+      return "N/A";
+    }
+    return matrix.entrySet().stream()
+        .map(
+            entry ->
+                entry.getKey()
+                    + " → "
+                    + java.util.Arrays.stream(MatchBand.values())
+                        .map(
+                            band ->
+                                band.label() + "=" + entry.getValue().getOrDefault(band.label(), 0))
+                        .collect(Collectors.joining(", ")))
+        .collect(Collectors.joining("\n"));
+  }
+
+  private static String perBandMetrics(Map<String, BandClassificationMetrics> metrics) {
+    if (metrics.isEmpty()) {
+      return "N/A";
+    }
+    return metrics.entrySet().stream()
+        .map(
+            entry ->
+                entry.getKey()
+                    + ": P="
+                    + display(entry.getValue().precision().value())
+                    + ", R="
+                    + display(entry.getValue().recall().value())
+                    + ", F1="
+                    + display(entry.getValue().f1().value()))
+        .collect(java.util.stream.Collectors.joining("\n"));
   }
 
   private static void appendCountSection(

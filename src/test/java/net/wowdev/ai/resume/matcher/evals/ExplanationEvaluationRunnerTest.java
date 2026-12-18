@@ -154,7 +154,8 @@ class ExplanationEvaluationRunnerTest {
         0,
         null,
         candidates,
-        Map.of());
+        Map.of(),
+        EvaluationMetricCalculator.matchBandAccuracy(candidates, Map.of()));
   }
 
   private static RankedCandidate rankedCandidate(String explanation) {

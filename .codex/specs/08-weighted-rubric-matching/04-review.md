@@ -35,9 +35,9 @@ remain available in candidate match details and use text rendering.
 
 ## Identified gaps
 
-No implementation or acceptance-criteria gaps were found. The requirements document frontmatter
-still says **In Implementation** while this task file is **Completed**; align that metadata when the
-specification owner next updates the requirements document.
+No implementation or acceptance-criteria gaps were found. The initial frontmatter status mismatch
+was resolved during the match-band classifier update; requirements and task status are now both
+**Completed**.
 
 ## Readability and complexity
 
@@ -53,8 +53,7 @@ separated into focused components. No material readability or complexity concern
 
 ## Review outcome
 
-**APPROVED.** The implemented behavior and automated coverage satisfy Feature 08. The frontmatter
-status mismatch is a documentation housekeeping item and does not affect acceptance criteria.
+**APPROVED.** The implemented behavior and automated coverage satisfy Feature 08.
 
 ## Match-band list re-review (2026-12-17)
 
@@ -63,3 +62,12 @@ specified score ranges. The numeric weighted total remains available in candidat
 The frontend suite passes with explicit tests for boundary scores 0, 50, 51, 70, 71, 85, 86, and
 100; labels and colors match the specification, and the list text contains no numeric score or
 percentage. Review outcome: **APPROVED**.
+
+## Shared match-band classifier re-review (2026-12-18)
+
+The API now returns the lowercase `matchBand` derived from the exact unrounded weighted total, and
+the UI consumes that field for its label and color. `MatchBandTest` verifies fractional boundary
+values and invalid totals; response mapping tests verify the serialized band. The focused API and
+evaluation tests pass, with 100% line coverage for `MatchBand` and `CandidateMatchItemResponse`.
+Spotless and `git diff --check` pass. The re-review is **APPROVED**; two broader application
+integration checks need a running local MongoDB and are documented in the evaluation review.

@@ -78,6 +78,15 @@ class EvaluationReportWriterTest {
                 .at("/cases/0/rubricCandidates/1/candidateId")
                 .asText())
         .isEqualTo("candidate-002");
+    var reportJson = new ObjectMapper().readTree(json);
+    assertThat(reportJson.at("/matchBandAccuracy/value").asDouble()).isEqualTo(1.0);
+    assertThat(reportJson.at("/cases/0/matchBandAccuracy/accuracy").asDouble()).isEqualTo(1.0);
+    assertThat(reportJson.at("/cases/0/matchBandAccuracy/exactMatches").asInt()).isEqualTo(2);
+    assertThat(
+            reportJson
+                .at("/cases/0/matchBandAccuracy/confusionMatrix/good match/good match")
+                .asInt())
+        .isEqualTo(2);
     assertThat(json)
         .doesNotContain(
             "matchScoreMae",
@@ -94,10 +103,13 @@ class EvaluationReportWriterTest {
             "<h2>General information</h2>",
             "<h2>Recall@20</h2>",
             "<h2>NDCG@5</h2>",
+            "<h2>Match Band Accuracy</h2>",
             "Returned Score Bands (descriptive only)",
             "<h2>Candidate Rubric Details</h2>",
             "candidate-001",
             "candidate-002",
+            "exact=2/2",
+            "good match → no match=0, low match=0, good match=2, strong match=0",
             "Weighted total",
             "Evidence citation",
             "PRIVATE_CITATION_SKILLS &lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;",
@@ -141,7 +153,7 @@ class EvaluationReportWriterTest {
     assertThat(html)
         .doesNotContain(
             "Match Score Accuracy", "evaluatorFlagged", "MAE", "RMSE", "scoreEvaluatorPassRate");
-    assertThat(html.split("<section>")).hasSize(7);
+    assertThat(html.split("<section>")).hasSize(8);
     try (var reportFiles = Files.list(output.getParent())) {
       assertThat(reportFiles).hasSize(2);
     }
@@ -180,6 +192,7 @@ class EvaluationReportWriterTest {
             null,
             report.recallAt20(),
             report.ndcgAt5(),
+            report.matchBandAccuracy(),
             report.explanationPassRate(),
             List.of(
                 new EvaluationCaseReport(
@@ -187,6 +200,7 @@ class EvaluationReportWriterTest {
                     EvaluationRunStatus.FAILED,
                     failedStage(),
                     notSelected(),
+                    notSelectedAccuracy(),
                     notSelected(),
                     notSelected(),
                     List.of())));
@@ -413,11 +427,19 @@ class EvaluationReportWriterTest {
             0,
             status == EvaluationStageStatus.FAILED ? "RANKING_FAILED" : null,
             List.of(ranked, secondRanked),
-            Map.of("strong match", 2));
+            Map.of("good match", 2),
+            EvaluationMetricCalculator.matchBandAccuracy(
+                List.of(ranked, secondRanked),
+                Map.of(
+                    "candidate.private@example.test", "good match",
+                    "second.private@example.test", "good match")));
     return new RankingEvaluationResult(
         List.of(ranking),
         new EvaluationMetricAggregate(
             status == EvaluationStageStatus.COMPLETED ? 0.9 : null,
+            status == EvaluationStageStatus.COMPLETED ? 1 : 0),
+        new EvaluationMetricAggregate(
+            status == EvaluationStageStatus.COMPLETED ? 1.0 : null,
             status == EvaluationStageStatus.COMPLETED ? 1 : 0));
   }
 
@@ -468,5 +490,20 @@ class EvaluationReportWriterTest {
   private static EvaluationStageReport notSelected() {
     return new EvaluationStageReport(
         EvaluationStageStatus.NOT_APPLICABLE, null, "NOT_SELECTED", null, Map.of());
+  }
+
+  private static MatchBandAccuracyReport notSelectedAccuracy() {
+    return new MatchBandAccuracyReport(
+        EvaluationStageStatus.NOT_APPLICABLE,
+        null,
+        "NOT_SELECTED",
+        null,
+        null,
+        0,
+        0,
+        0,
+        0,
+        Map.of(),
+        Map.of());
   }
 }

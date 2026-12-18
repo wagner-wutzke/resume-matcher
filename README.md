@@ -199,7 +199,12 @@ ranking metrics. `all` runs retrieval and ranks the retrieved candidates.
    and 7.
 3. **Explanation relevance** checks model-generated match explanations with Spring AI's
    `RelevancyEvaluator`. It reports the proportion of evaluated explanations that pass.
-4. **Rubric outputs** include per-candidate rank, weighted total, criterion weights, raw and
+4. **Match-band accuracy** compares each returned candidate's agent band with the recruiter band
+   for that candidate and job. It reports exact accuracy, label coverage, unjudged returned
+   candidates, labeled candidates not returned, a four-by-four confusion matrix, and per-band
+   precision, recall, and F1. This metric is reported per case in ranking and all modes; explanation
+   mode runs ranking only to produce explanations and does not report ranking metrics.
+5. **Rubric outputs** include per-candidate rank, weighted total, criterion weights, raw and
    weighted scores, and evidence citations in the JSON and HTML reports. The reports also include
    descriptive counts for returned score bands. Candidate names, emails, and source IDs are omitted;
    reports use opaque per-job candidate aliases. Citation text can contain personal data, so treat
@@ -233,6 +238,31 @@ If the agent returns them in `good`, `strong`, `low` order, DCG is
 to `1` means closer to the ideal order for the candidates judged in that case. Unjudged candidates
 do not contribute to DCG or ideal DCG.
 
+#### Match-band accuracy
+
+For each evaluation case, exact match-band accuracy is the fraction of returned candidates with a
+recruiter label whose agent band exactly matches that label. For example, if 10 returned candidates
+have recruiter labels and 7 agent bands agree, accuracy is `7 / 10 = 0.7000` (70%). The agent band
+uses the same weighted-total thresholds as the matching response and UI, applied before rounding:
+below 51 is `no match`, 51 to below 71 is `low match`, 71 to below 86 is `good match`, and 86 or
+above is `strong match`.
+
+The report also includes label coverage. If a job case has 15 recruiter-labeled candidates and 10
+were returned, coverage is `10 / 15 = 0.6667`. The five labeled candidates not returned are shown
+separately; they are not counted as agent `no match` predictions. Returned candidates without a
+recruiter label are unjudged and excluded from accuracy and the confusion matrix.
+
+The four-by-four confusion matrix uses recruiter bands as rows and agent bands as columns. It shows,
+for example, how many recruiter-labeled `strong match` candidates the agent predicted as `good
+match`. Per-band precision is the fraction of predictions for that band that are correct; recall is
+the fraction of actual recruiter labels for that band that the agent identified; F1 is
+`2 * true positives / (predictions + actual labels)`. A band with no predictions and no actual
+examples is `N/A`; when examples exist but none are classified correctly, the applicable metric is
+zero.
+Cases without returned labeled candidates, and ranking failures, have no accuracy score. The
+aggregate is a macro-average over applicable cases, so each request contributes equally regardless
+of its number of labeled candidates.
+
 #### Explanation pass rate
 
 Explanation pass rate is the fraction of usable Spring AI `RelevancyEvaluator` results that pass.
@@ -252,7 +282,8 @@ used to calculate rubric score accuracy.
 #### Reading aggregate values and statuses
 
 Recall@20 and nDCG@5 are macro-averages over applicable successful cases, so each case contributes
-equally. For example, case recalls of `0.5000` and `1.0000` produce an aggregate of
+equally. Match-band accuracy is also macro-averaged across applicable successful ranking cases.
+For example, case recalls of `0.5000` and `1.0000` produce an aggregate of
 `(0.5000 + 1.0000) / 2 = 0.7500`, regardless of how many candidates each case contains. Explanation
 pass rate averages successful candidate-level evaluations. Read each aggregate alongside per-case
 metrics, failure counts, and `N/A` statuses: an inapplicable case is not a zero, and an aggregate can
@@ -476,7 +507,10 @@ This assessment is based on the current application code and configuration. It d
 - **Model-generated extraction and ranking can be incomplete or incorrect.** Candidate extraction validates structure and some field formats, but structural validation cannot verify claims against the original resume. Recruiters must review source evidence before relying on results.
 - **Ranking responses are not fully validated against the submitted candidate set and rubric constraints.** Structured output maps to typed objects, but the ranker does not perform a separate response-validation pass. Invalid candidate IDs, missing or duplicate candidates, out-of-range scores, or inconsistent rubric totals should be detected and handled explicitly.
 - **Semantic retrieval can omit relevant candidates.** Ranking only sees the retrieved and capped candidate pool. Retrieval quality should be measured on representative job cases, and pool limits should be selected using recall, latency, and cost evidence.
-- **Evaluation coverage is limited to the current labeled examples.** The existing harness measures retrieval, ranking, and explanation relevance on a fixed golden set and reports descriptive match-band counts and per-candidate rubric details. It does not establish rubric score accuracy or performance across all roles, applicant populations, languages, resume formats, or changing model versions.
+- **Evaluation coverage is limited to the current labeled examples.** The harness measures retrieval,
+  ranking, match-band accuracy, and explanation relevance on a fixed golden set, and reports
+  per-candidate rubric details. It does not establish rubric score accuracy or performance across
+  all roles, applicant populations, languages, resume formats, or changing model versions.
 - **Fairness and disparate impact are not measured.** Before using the system in a hiring workflow, define appropriate review criteria, evaluate results across relevant groups where lawful and ethically appropriate, and involve human decision-makers. Match scores are not probabilities or hiring decisions.
 - **Input variation and prompt injection defenses need assessment.** Resume and job-description text is supplied to language models. Test adversarial or instruction-like content, and ensure model output cannot bypass application validation or policy.
 - **No OCR limits resume coverage.** Scanned or image-only PDFs are not extractable by the current pipeline, which can exclude otherwise eligible applicants.
@@ -495,7 +529,8 @@ This assessment is based on the current application code and configuration. It d
 2. Define request, file, and model-call limits, plus rate limiting and bounded shared model concurrency.
 3. Add explicit dependency timeouts, retry/circuit-breaker behavior, durable ingestion recovery, and reconciliation for MongoDB/Qdrant drift.
 4. Expand observability with latency/error SLOs, queue and dependency metrics, alerting, and production sampling.
-5. Strengthen ranking-output validation and evaluate accuracy, fairness, and latency across representative datasets and model changes.
+5. Evaluate fairness and latency across representative datasets and model changes; match-band
+   accuracy currently covers only the recruiter-labeled golden set.
 
 ## Specs-Driven Development
 

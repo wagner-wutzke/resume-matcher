@@ -105,6 +105,12 @@
   horizontal scrolling on narrow viewports. Add renderer tests for the table classes and column
   definitions (**AC07, NFR01**).
 
+- [x] **Task 3.10 — Measure match-band accuracy per ranking case:** Add a shared weighted-total
+  match-band classifier and expose its result to the matching UI, calculate exact band accuracy,
+  coverage, unjudged/not-returned counts, four-by-four confusion matrix, per-band precision/recall/F1,
+  and macro accuracy in ranking/all evaluation modes. Add threshold, metric, failure, mode, report,
+  privacy, JSON, and HTML tests; update README and evaluation specs (**FR03a, AC04a, NFR02a**).
+
 ## Execution Rule
 
 Complete and verify one task before starting the next. Do not mark a task complete until its

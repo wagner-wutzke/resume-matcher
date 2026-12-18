@@ -85,3 +85,24 @@ cells, and the existing scroll container handles narrow viewports. `EvaluationHt
 checks both table classes and the column definitions; `EvaluationReportWriterTest` continues to
 verify complete citation text and HTML escaping. Focused renderer/report tests, Spotless, and
 `git diff --check` passed.
+
+## Match-Band Accuracy Review (2026-12-18)
+
+- **Spec compliance:** APPROVED. A shared production `MatchBand` classifier applies the UI
+  thresholds to unrounded weighted totals. The API returns that band and the browser uses it for the
+  existing label/color display. Ranking/all evaluation compares returned bands with same-job
+  recruiter labels; explanation-only mode omits this ranking metric.
+- **Acceptance coverage:** `MatchBandTest` covers fractional thresholds and invalid values.
+  `EvaluationMetricCalculatorTest` covers all 16 confusion-matrix cells and N/A behavior.
+  `RankingEvaluationRunnerTest` covers exact agreement, disagreement, unjudged returns, missed
+  labels, not-applicable cases, failure handling, and macro aggregation. Harness, JSON writer, and
+  HTML renderer tests cover mode selection, summaries, privacy, and report content.
+- **Readability/privacy:** No candidate identifiers are added to the accuracy report. The matrix
+  aggregates by band, while candidate-level rubric details retain the existing opaque aliases.
+- **Verification:** Focused evaluation and API tests pass. The broader test run passes 322 tests
+  when excluding `SpaApplicationTest` and `OtlpExportIntegrationTest`. Those two checks require a
+  healthy local MongoDB and returned 503 because MongoDB is not running. JaCoCo line coverage is
+  100% for both changed production classes, `MatchBand` and `CandidateMatchItemResponse`;
+  `spotless:check` and `git diff --check` pass.
+- **Review outcome:** APPROVED. No implementation gaps found. The two environment-dependent
+  integration checks remain unverified in this environment.

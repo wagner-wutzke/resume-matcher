@@ -30,6 +30,8 @@ public final class EvaluationReportFactory {
           reportRetrieval(metadata.properties().mode(), retrievalByJob.get(jobCase.jobId()));
       EvaluationStageReport rankingReport =
           reportRanking(metadata.properties().mode(), rankingByJob.get(jobCase.jobId()));
+      MatchBandAccuracyReport bandAccuracyReport =
+          reportBandAccuracy(metadata.properties().mode(), rankingByJob.get(jobCase.jobId()));
       EvaluationStageReport explanationReport =
           reportExplanation(metadata.properties().mode(), explanationByJob.get(jobCase.jobId()));
       EvaluationStageReport scoreReport =
@@ -45,6 +47,7 @@ public final class EvaluationReportFactory {
               failed ? EvaluationRunStatus.FAILED : EvaluationRunStatus.COMPLETED,
               retrievalReport,
               rankingReport,
+              bandAccuracyReport,
               scoreReport,
               explanationReport,
               rubricCandidates(metadata.properties().mode(), rankingByJob.get(jobCase.jobId()))));
@@ -85,8 +88,68 @@ public final class EvaluationReportFactory {
         runFailureCategory,
         metricSummary(retrieval, metadata.properties().mode()),
         metricSummary(ranking, metadata.properties().mode()),
+        metricSummaryBandAccuracy(ranking, metadata.properties().mode()),
         metricSummary(explanation, metadata.properties().mode()),
         reports);
+  }
+
+  private static MatchBandAccuracyReport reportBandAccuracy(
+      EvaluationMode mode, RankingCaseResult result) {
+    if (!isSelected(mode, "ranking")) {
+      return new MatchBandAccuracyReport(
+          EvaluationStageStatus.NOT_APPLICABLE,
+          null,
+          "NOT_SELECTED",
+          null,
+          null,
+          0,
+          0,
+          0,
+          0,
+          Map.of(),
+          Map.of());
+    }
+    if (result == null) {
+      return new MatchBandAccuracyReport(
+          EvaluationStageStatus.FAILED,
+          null,
+          null,
+          "EVALUATION_RESULT_MISSING",
+          null,
+          0,
+          0,
+          0,
+          0,
+          Map.of(),
+          Map.of());
+    }
+    if (result.status() == EvaluationStageStatus.FAILED) {
+      return new MatchBandAccuracyReport(
+          EvaluationStageStatus.FAILED,
+          null,
+          null,
+          result.failureCategory(),
+          null,
+          0,
+          0,
+          0,
+          0,
+          Map.of(),
+          Map.of());
+    }
+    MatchBandAccuracyResult metric = result.matchBandAccuracy();
+    return new MatchBandAccuracyReport(
+        result.status(),
+        rounded(metric.accuracy().value()),
+        metricReason(metric.accuracy()),
+        result.failureCategory(),
+        rounded(metric.coverage().value()),
+        metric.exactMatches(),
+        metric.labeledReturnedCandidates(),
+        metric.unjudgedReturnedCandidates(),
+        metric.labeledCandidatesNotReturned(),
+        metric.confusionMatrix(),
+        metric.perBandMetrics());
   }
 
   private static EvaluationStageReport reportScore(EvaluationMode mode, RankingCaseResult result) {
@@ -236,6 +299,21 @@ public final class EvaluationReportFactory {
             RankingCaseResult::ndcgAt5));
   }
 
+  private static EvaluationMetricSummary metricSummaryBandAccuracy(
+      RankingEvaluationResult result, EvaluationMode mode) {
+    if (!isSelected(mode, "ranking")) return emptySummary();
+    return summary(
+        result == null ? null : result.matchBandAccuracy(),
+        statuses(result == null ? List.of() : result.cases(), RankingCaseResult::status),
+        result == null
+            ? 0
+            : (int)
+                result.cases().stream()
+                    .filter(item -> item.status() != EvaluationStageStatus.FAILED)
+                    .filter(item -> !item.matchBandAccuracy().accuracy().isApplicable())
+                    .count());
+  }
+
   private static EvaluationMetricSummary metricSummary(
       ExplanationEvaluationResult result, EvaluationMode mode) {
     if (!isSelected(mode, "explanation")) return emptySummary();
@@ -299,6 +377,7 @@ public final class EvaluationReportFactory {
       EvaluationMode mode, EvaluationCaseReport report) {
     return (!isSelected(mode, "retrieval") || report.retrieval().score() == null)
         && (!isSelected(mode, "ranking") || report.ranking().score() == null)
+        && (!isSelected(mode, "ranking") || report.matchBandAccuracy().accuracy() == null)
         && (!isSelected(mode, "explanation") || report.explanation().score() == null);
   }
 

@@ -73,6 +73,9 @@ class EvaluationHarnessTest {
             .run(fixtures.properties(), "production-candidates", "model-test", "LIVE");
 
     assertThat(report.ndcgAt5().value()).isEqualTo(1.0);
+    assertThat(report.matchBandAccuracy().value()).isZero();
+    assertThat(report.cases().getFirst().matchBandAccuracy().accuracy()).isZero();
+    assertThat(report.cases().getFirst().matchBandAccuracy().coverage()).isEqualTo(1.0);
     assertThat(report.cases().getFirst().matchScore().notApplicableReason())
         .isEqualTo("DESCRIPTIVE_SCORE_BANDS_ONLY");
     assertThat(report.cases().getFirst().matchScore().counts()).isNotEmpty();
@@ -95,6 +98,9 @@ class EvaluationHarnessTest {
     assertThat(report.mode()).isEqualTo(EvaluationMode.EXPLANATION);
     assertThat(report.explanationPassRate().value()).isEqualTo(1.0);
     assertThat(report.ndcgAt5().value()).isNull();
+    assertThat(report.matchBandAccuracy().value()).isNull();
+    assertThat(report.cases().getFirst().matchBandAccuracy().notApplicableReason())
+        .isEqualTo("NOT_SELECTED");
     verify(fixtures.ranker()).rankChunks(any(), anyList(), any());
     verify(fixtures.evaluator(), org.mockito.Mockito.times(1)).evaluate(any());
     verify(fixtures.vectorStoreManager(), never()).runWithTemporaryCollection(any(), any(), any());

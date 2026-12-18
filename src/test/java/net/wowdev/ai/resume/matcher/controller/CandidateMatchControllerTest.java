@@ -47,6 +47,7 @@ class CandidateMatchControllerTest {
                     new CandidateMatchItemResponse(
                         1,
                         new BigDecimal("85.0"),
+                        "good match",
                         rubricBreakdown(),
                         new CandidateSummaryResponse(
                             "candidate-1",
