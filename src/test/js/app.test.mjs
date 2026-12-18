@@ -108,6 +108,7 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
     ["#position-list", new FakeElement()],
     ["#position-details", new FakeElement()],
     ["#position-title", new FakeElement()],
+    ["#position-company", new FakeElement()],
     ["#position-details-content", new FakeElement()],
     ["#position-details-controls", new FakeElement()],
     ["#toggle-position-details", new FakeElement()],
@@ -123,6 +124,9 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
     ["#close-match-empty-modal", new FakeElement()],
     ["#retry-matches", new FakeElement()],
     ["#match-results-region", new FakeElement()],
+    ["#request-information-region", new FakeElement()],
+    ["#request-information-content", new FakeElement()],
+    ["#toggle-request-information", new FakeElement()],
     ["#match-results-content", new FakeElement()],
     ["#toggle-match-results", new FakeElement()],
     ["#match-results", new FakeElement()],
@@ -177,6 +181,7 @@ function runApp(fetch, appGlobals = {}, candidateMode = false) {
   ]);
   elements.get("#position-details").append(
     elements.get("#position-title"),
+    elements.get("#position-company"),
     elements.get("#position-details-content"),
   );
   elements.get("#candidate-matches").hidden = true;
@@ -314,6 +319,9 @@ test("uses the specified palette, page space, and responsive split layout", () =
   assert.match(styles, /\.candidate-list\s+\[role="listitem"\]\s*\{[^}]*border-bottom:\s*1px solid var\(--line\);/s);
   assert.match(styles, /\.position-list\s+\.position-entry\s*\{[^}]*border-bottom:\s*1px solid var\(--line\);/s);
   assert.match(styles, /\.match-results-list\s*\{[^}]*font-size:\s*14px;[^}]*line-height:\s*1\.5;/s);
+  assert.match(styles, /\.request-information-table\s*\{[^}]*font-family:\s*ui-monospace[^}]*font-size:\s*14px;/s);
+  assert.match(styles, /\.detail-title\.match-list-title\s*\{[^}]*font-size:\s*18px;/s);
+  assert.match(styles, /\.position-company\s*\{[^}]*font-size:\s*16px;[^}]*font-weight:\s*400;/s);
   assert.match(styles, /\.match-rubric-criterion\s*\{/);
   assert.match(styles, /\.match-empty-modal-body p\s*\{[^}]*color:\s*#dc3545;[^}]*text-align:\s*center;/s);
   assert.match(styles, /\.app-header\s*\{[^}]*linear-gradient\(105deg, var\(--header-navy\), #263e70\)/s);
@@ -347,6 +355,7 @@ test("provides selected-position match controls, live states, result list, and d
   assert.match(page, /id="candidate-matches"[^>]*aria-label="Matches for selected position"[^>]*hidden/);
   assert.match(page, /<div id="match-results-region" hidden>[\s\S]*?<h2 class="detail-title match-list-title">Matching Candidates<\/h2>/);
   assert.match(page, /id="position-title"/);
+  assert.match(page, /id="position-title"><\/h2>\s*<p class="position-company" id="position-company"><\/p>/);
   assert.match(page, /id="toggle-position-details" type="button"[\s\S]*?aria-controls="position-details-content"/);
   assert.match(page, /id="delete-job-offer" type="button" hidden>Delete<\/button>[\s\S]*?id="find-matches" type="button" hidden>[\s\S]*?Find Matches/);
   assert.match(page, /id="match-loading-overlay" role="status"[\s\S]*?id="match-status"/);
@@ -384,6 +393,7 @@ test("requests matches for the selected position and renders ranked summaries as
             {
               rank: 1,
               weightedTotalScore: 77.4,
+              matchBand: "good match",
               candidate: {
                 id: "candidate-1",
                 fullname: "<img src=x onerror=alert(1)>",
@@ -398,6 +408,7 @@ test("requests matches for the selected position and renders ranked summaries as
             {
               rank: 2,
               weightedTotalScore: 91.5,
+              matchBand: "strong match",
               candidate: {
                 id: "candidate-2",
                 fullname: "Second Candidate",
@@ -450,6 +461,7 @@ test("requests matches for the selected position and renders ranked summaries as
   const toggleDetails = elements.get("#toggle-position-details");
   assert.equal(elements.get("#position-details-content").hidden, true);
   assert.equal(elements.get("#position-title").textContent, "Backend Engineer");
+  assert.equal(elements.get("#position-company").textContent, "Example Company");
   assert.equal(elements.get("#position-details-controls").hidden, false);
   assert.equal(toggleDetails.attributes.get("aria-expanded"), "false");
   assert.equal(toggleDetails.textContent, "Expand Job Offer Details");
@@ -461,6 +473,56 @@ test("requests matches for the selected position and renders ranked summaries as
   await toggleDetails.click();
   assert.equal(elements.get("#position-details-content").hidden, true);
   assert.equal(toggleDetails.attributes.get("aria-expanded"), "false");
+});
+
+test("renders separate request measurements and independent accessible disclosures", async () => {
+  const elements = runApp(async (url) => {
+    if (url === "/api/job-offers") {
+      return { ok: true, json: async () => [position("position-1")] };
+    }
+    if (url.endsWith("/matches")) {
+      return {
+        ok: true,
+        json: async () => ({
+          items: [{ candidate: { fullname: "Candidate", position: "Engineer" },
+            matchBand: "good match", weightedTotalScore: 80 }],
+          requestInformation: {
+            rag: { inputTokens: null, outputTokens: null, durationMillis: 12 },
+            llm: { inputTokens: 100, outputTokens: 25, durationMillis: 80,
+              inputCostUsd: 0.00001, outputCostUsd: 0.0000125, totalCostUsd: 0.0000225 },
+          },
+        }),
+      };
+    }
+    return { ok: true, json: async () => ({ items: [] }) };
+  }, {}, true);
+  await flushApp();
+  elements.get("#position-list").children[0].click();
+  await elements.get("#find-matches").click();
+  await flushApp();
+
+  const requestRegion = elements.get("#request-information-region");
+  const requestContent = elements.get("#request-information-content");
+  const resultsContent = elements.get("#match-results-content");
+  assert.equal(requestRegion.hidden, false);
+  assert.equal(requestContent.hidden, true);
+  assert.equal(elements.get("#toggle-request-information").attributes.get("aria-expanded"), "false");
+  assert.match(requestContent.textContent, /Unavailable/);
+  assert.match(requestContent.textContent, /125/);
+  assert.match(requestContent.textContent, /US\$ 0.0000225/);
+  assert.equal(requestContent.children.length, 2);
+  assert.ok(requestContent.children[0].classes.has("request-information-table"));
+  assert.ok(requestContent.children[1].classes.has("request-information-table"));
+  assert.ok(requestContent.children[1].classes.has("request-cost-table"));
+  assert.match(requestContent.children[1].textContent, /Input/);
+  assert.match(requestContent.children[1].textContent, /Output/);
+  assert.match(requestContent.children[1].textContent, /Total/);
+  elements.get("#toggle-request-information").click();
+  assert.equal(requestContent.hidden, false);
+  assert.equal(resultsContent.hidden, false);
+  elements.get("#toggle-match-results").click();
+  assert.equal(resultsContent.hidden, true);
+  assert.equal(requestContent.hidden, false);
 });
 
 test("renders match band labels and colors at every score boundary", async () => {
@@ -478,6 +540,9 @@ test("renders match band labels and colors at every score boundary", async () =>
             items: scores.map((weightedTotalScore, index) => ({
               rank: index + 1,
               weightedTotalScore,
+              matchBand: weightedTotalScore <= 50 ? "no match"
+                : weightedTotalScore <= 70 ? "low match"
+                  : weightedTotalScore <= 85 ? "good match" : "strong match",
               candidate: { fullname: `Candidate ${index + 1}`, position: "Engineer" },
               explanation: "Evidence supplied.",
             })),
@@ -565,15 +630,31 @@ test("shows the no-match modal after Find Matches completes with an empty result
   assert.equal(elements.get("#match-loading-overlay").hidden, false);
   assert.equal(elements.get("#match-results-region").hidden, true);
 
-  resolveMatchRequest({ ok: true, json: async () => ({ items: [] }) });
+  resolveMatchRequest({
+    ok: true,
+    json: async () => ({
+      items: [],
+      requestInformation: {
+        rag: { inputTokens: 9, outputTokens: 0, durationMillis: 24 },
+        llm: { inputTokens: 0, outputTokens: 0, durationMillis: 0,
+          inputCostUsd: 0, outputCostUsd: 0, totalCostUsd: 0 },
+      },
+    }),
+  });
   await pendingMatchRequest;
   assert.equal(elements.get("#match-results-region").hidden, true);
+  assert.equal(elements.get("#request-information-region").hidden, false);
+  assert.equal(elements.get("#request-information-content").hidden, true);
+  assert.match(elements.get("#request-information-content").textContent, /9/);
   assert.equal(elements.get("#match-empty").hidden, false);
   assert.equal(elements.get("#match-empty-modal").classList.contains("show"), true);
   assert.equal(elements.get("#match-loading-overlay").hidden, true);
   await elements.get("#close-match-empty-modal").click();
   assert.equal(elements.get("#match-empty-modal").classList.contains("show"), false);
   assert.equal(elements.get("#match-results-region").hidden, true);
+  elements.get("#toggle-request-information").click();
+  assert.equal(elements.get("#request-information-content").hidden, false);
+  assert.match(elements.get("#request-information-content").textContent, /RAG/);
 });
 
 test("keeps the panel open after a matching error and retries the match request", async () => {

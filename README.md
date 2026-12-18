@@ -78,6 +78,16 @@ Resume ingestion is a separate background flow started by the application and ca
 `RESUME_INGESTION_ENABLED`. Offline evaluation lives in the test sources and is described in the
 [Evals](#evals) chapter.
 
+Each successful matching response includes request information for that search. The Open Positions
+UI presents it in a collapsible **Request Information** section beside the collapsible
+**Matching Candidates** results section. Request Information starts collapsed; matching results
+start expanded. It shows RAG and LLM input/output token usage and aggregate operation durations in a
+14px monospaced table. RAG token usage is shown as unavailable when the embedding provider supplies
+no usage metadata; values are not estimated from query text. A separate table shows estimated LLM
+input, output, and total costs in USD. Token totals are not reported. When a successful search finds
+no candidates, the existing “No matching candidates found.” modal is shown, the candidate list stays
+hidden, and the completed Request Information remains available to expand.
+
 ## Rubric Weighted Rankings
 
 The ranking approach evaluates each candidate against four independent criteria: required skills,
@@ -119,8 +129,7 @@ The flow is implemented by these matching classes:
 - `CandidateMatchService` coordinates position loading, retrieval, candidate resolution, ranking,
   and aggregation. Its semantic retrieval query joins the nonblank position title, job description,
   and required qualifications with spaces; company, experience, location, and allocation fields are
-  not included in that query. It logs the assembled query and records success or failure outcomes
-  for each matching stage.
+  not included in that query. It records success or failure outcomes for each matching stage.
 - `CandidateMatchPromptBuilder` supplies the effective weights and structured position/candidate
   data to the ranking prompt.
 - `CandidateMatchRanker` chunks the candidate pool and uses Spring AI `ChatClient` structured output
@@ -345,7 +354,7 @@ override the YAML defaults.
 | `OPENAI_API_KEY`                        | Required                              | OpenAI chat and embedding access.                                                                                |
 | `CANDIDATE_MATCHING_MODEL`              | `gpt-6-luna`                          | Chat model used for resume extraction and candidate ranking.                                                     |
 | `QDRANT_HOST` / `QDRANT_PORT`           | `localhost` / `6334`                  | Qdrant gRPC endpoint.                                                                                            |
-| `QDRANT_COLLECTION`                     | `candidate-resumes`                   | Qdrant collection name. Schema initialization is enabled.                                                        |
+| `QDRANT_COLLECTION`                     | `candidate-resumes`                   | Qdrant collection name. Automatic schema initialization is disabled.                                            |
 | `MONGODB_HOST` / `MONGODB_PORT`         | `localhost` / `27017`                 | MongoDB endpoint.                                                                                                |
 | `MONGODB_DATABASE`                      | `resume_matcher`                      | MongoDB database.                                                                                                |
 | `MONGODB_USERNAME` / `MONGODB_PASSWORD` | `admin` / `secretpassword`            | MongoDB credentials.                                                                                             |
@@ -354,17 +363,29 @@ override the YAML defaults.
 | `RESUME_INGESTION_INPUT_DIRECTORY`      | `/home/wagner/Documents/work/resumes` | Folder watched for incoming PDF resumes. Must exist and be readable.                                             |
 | `RESUME_INGESTION_STABILITY_INTERVAL`   | `PT2S`                                | How long a PDF must remain unchanged before processing.                                                          |
 | `RESUME_INGESTION_STABILITY_TIMEOUT`    | `PT5S`                                | Maximum wait for a PDF to finish being written.                                                                  |
-| `candidate.matching.chunk-size`         | `10`                                  | Candidates sent in one ranking request.                                                                          |
+| `candidate.matching.chunk-size`         | `5`                                   | Candidates sent in one ranking request.                                                                          |
 | `candidate.matching.pool-cap`           | `20`                                  | Maximum retrieved candidate pool.                                                                                |
 | `candidate.matching.max-results`        | `10`                                  | Maximum matches returned.                                                                                        |
 | `candidate.matching.temperature`         | `0`                                   | OpenAI ranking-call temperature, from 0 through 2.                                                               |
 | `candidate.matching.top-p`              | `1`                                   | OpenAI ranking-call nucleus sampling value, from 0 through 1.                                                     |
-| `candidate.matching.seed`               | unset                                 | Optional integer seed for repeatable ranking requests where supported by the model.                             |
+| `candidate.matching.seed`               | `666666`                              | Integer seed for repeatable ranking requests where supported by the model.                                       |
+| `candidate.matching.rubric-weights.required-skills` | `35` | Default required-skills rubric weight. |
+| `candidate.matching.rubric-weights.years-of-experience` | `15` | Default years-of-experience rubric weight. |
+| `candidate.matching.rubric-weights.professional-experience` | `30` | Default professional-experience rubric weight. |
+| `candidate.matching.rubric-weights.certifications` | `20` | Default certifications rubric weight. |
+| `candidate.matching.pricing.input-per-million-usd` | `0.10` | LLM input price in USD per million tokens; default for `gpt-6-luna`. |
+| `candidate.matching.pricing.output-per-million-usd` | `0.50` | LLM output price in USD per million tokens; default for `gpt-6-luna`. |
 | `DEPLOYMENT_ENVIRONMENT`                | `local`                               | Environment metric label.                                                                                        |
 
-Spring AI prompt and completion observation logging defaults to enabled through
-`CHAT_OBSERVATIONS_LOG_PROMPT` and `CHAT_OBSERVATIONS_LOG_COMPLETION`. Set them to `false` when
-content logging is not wanted.
+LLM costs are calculated from provider-reported input and output usage and the configured prices.
+Prices must be non-negative decimal USD values; invalid values fail application startup. RAG
+operations are not assigned a monetary cost. The Qdrant integration reports retrieval duration, but
+RAG token counts are unavailable when the embedding provider does not return usage metadata.
+
+Spring AI prompt and completion observation logging defaults to disabled through
+`CHAT_OBSERVATIONS_LOG_PROMPT` and `CHAT_OBSERVATIONS_LOG_COMPLETION`. Vector-store query/response
+observation logging (`VECTORSTORE_LOG_QUERY_RESPONSE`) and tool-content observation are enabled by
+default in `application.yaml`; review these settings before handling sensitive data.
 
 ## Run locally
 
@@ -408,13 +429,17 @@ mkdir -p ./resumes
 ./mvnw spring-boot:run
 ```
 
-The UI is served at `http://localhost:8080`. Add job offers in the UI, place machine-readable PDF
-resumes in `./resumes`, and wait for ingestion before requesting matches. Useful endpoints include:
+The UI is served at `http://localhost:8080`. Create or edit job offers in the UI, place
+machine-readable PDF resumes in `./resumes`, and wait for ingestion before requesting matches.
+The API provides:
 
 - `GET /api/job-offers` — list open positions
 - `POST /api/job-offers` — create a position
+- `PUT /api/job-offers/{id}` — update a position
+- `DELETE /api/job-offers/{id}` — delete a position
 - `POST /api/job-offers/{positionId}/matches` — find matches for a position
 - `GET /api/candidates?page=0` — browse candidates
+- `GET /api/candidates/{id}` — read candidate details
 - `GET /actuator/health` — application health
 - `GET /actuator/prometheus` — Prometheus metrics
 

@@ -86,7 +86,10 @@
               <section class="details-panel" id="position-details"
                        aria-label="Selected position details" aria-live="polite">
                 <div class="details-panel-header">
-                  <h2 class="detail-title position-title" id="position-title"></h2>
+                  <div class="position-heading">
+                    <h2 class="detail-title position-title" id="position-title"></h2>
+                    <p class="position-company" id="position-company"></p>
+                  </div>
                   <div class="details-panel-controls" id="position-details-controls" hidden>
                     <button class="match-results-toggle" id="toggle-position-details" type="button"
                             aria-expanded="true" aria-controls="position-details-content">
@@ -110,12 +113,22 @@
                     </button>
                   </div>
                 </div>
+                <div id="request-information-region" hidden>
+                  <div class="match-results-header">
+                    <h2 class="detail-title match-list-title">Request Information</h2>
+                    <button class="match-results-toggle" id="toggle-request-information" type="button"
+                            aria-label="Expand Request Information" aria-expanded="false"
+                            aria-controls="request-information-content">⌄</button>
+                  </div>
+                  <div id="request-information-content" hidden></div>
+                </div>
                 <div id="match-results-region" hidden>
                   <div class="match-results-header">
                     <h2 class="detail-title match-list-title">Matching Candidates</h2>
                     <button class="match-results-toggle" id="toggle-match-results" type="button"
+                            aria-label="Collapse Matching Candidates"
                             aria-expanded="true" aria-controls="match-results-content">
-                      Collapse Matching Candidates
+                      ⌃
                     </button>
                   </div>
                   <div id="match-results-content">

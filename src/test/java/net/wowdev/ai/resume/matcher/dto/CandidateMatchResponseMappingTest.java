@@ -8,6 +8,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.List;
 import net.wowdev.ai.resume.matcher.matching.CandidateRubricScore;
+import net.wowdev.ai.resume.matcher.matching.RequestCost;
+import net.wowdev.ai.resume.matcher.matching.RequestInformationResponse;
 import net.wowdev.ai.resume.matcher.matching.RubricBreakdown;
 import net.wowdev.ai.resume.matcher.matching.RubricCriterionScore;
 import net.wowdev.ai.resume.matcher.model.Candidate;
@@ -86,6 +88,33 @@ class CandidateMatchResponseMappingTest {
     assertThat(json.path("code").asText())
         .isEqualTo(CandidateMatchErrorResponse.MATCHING_UNAVAILABLE_CODE);
     assertThat(json.path("message").asText()).isEqualTo("Candidate matching is unavailable.");
+  }
+
+  @Test
+  void shouldSerializeSeparateRequestMeasurementsWithoutCrossCategoryTotals() throws Exception {
+    RequestInformationResponse information =
+        new RequestInformationResponse(
+            new RequestCost(null, null, 12L, null, null, null),
+            new RequestCost(
+                java.math.BigInteger.TEN,
+                java.math.BigInteger.valueOf(5),
+                80L,
+                new BigDecimal("0.000001"),
+                new BigDecimal("0.0000025"),
+                new BigDecimal("0.0000035")));
+    CandidateMatchResponse response =
+        new CandidateMatchResponse("position-1", List.of(), information);
+
+    JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(response));
+
+    assertThat(json.path("requestInformation").has("overall")).isFalse();
+    assertThat(json.path("requestInformation").path("rag").has("totalTokens")).isFalse();
+    assertThat(json.path("requestInformation").path("llm").has("totalTokens")).isFalse();
+    assertThat(json.path("requestInformation").path("rag").path("inputTokens").isNull()).isTrue();
+    assertThat(json.path("requestInformation").path("rag").path("durationMillis").asLong())
+        .isEqualTo(12L);
+    assertThat(json.path("requestInformation").path("llm").path("totalCostUsd").decimalValue())
+        .isEqualByComparingTo("0.0000035");
   }
 
   private Candidate candidate() {

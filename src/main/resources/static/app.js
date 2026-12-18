@@ -1,5 +1,6 @@
 const positionList = document.querySelector("#position-list");
 const positionTitle = document.querySelector("#position-title");
+const positionCompany = document.querySelector("#position-company");
 const positionDetailsContent = document.querySelector("#position-details-content");
 const positionDetailsControls = document.querySelector("#position-details-controls");
 const togglePositionDetailsButton = document.querySelector("#toggle-position-details");
@@ -15,6 +16,9 @@ const matchEmptyModal = document.querySelector("#match-empty-modal");
 const closeMatchEmptyModalButton = document.querySelector("#close-match-empty-modal");
 const retryMatchesButton = document.querySelector("#retry-matches");
 const matchResultsRegion = document.querySelector("#match-results-region");
+const requestInformationRegion = document.querySelector("#request-information-region");
+const requestInformationContent = document.querySelector("#request-information-content");
+const toggleRequestInformationButton = document.querySelector("#toggle-request-information");
 const matchResultsContent = document.querySelector("#match-results-content");
 const toggleMatchResultsButton = document.querySelector("#toggle-match-results");
 const matchResultsList = document.querySelector("#match-results");
@@ -422,6 +426,9 @@ function clearMatchResults() {
   matchResultsList.setAttribute("aria-busy", "false");
   matchResultsList.hidden = false;
   matchResultsRegion.hidden = true;
+  requestInformationRegion.hidden = true;
+  requestInformationContent.replaceChildren();
+  setRequestInformationExpanded(false);
   setMatchResultsExpanded(true);
   matchResultsList.replaceChildren();
   matchStatus.textContent = "";
@@ -440,6 +447,7 @@ function clearMatchResults() {
   setPositionDetailsExpanded(true);
   positionDetailsControls.hidden = true;
   positionTitle.textContent = "";
+  positionCompany.textContent = "";
   positionDetailsContent.replaceChildren();
 }
 
@@ -453,10 +461,75 @@ function setPositionDetailsExpanded(expanded) {
 
 function setMatchResultsExpanded(expanded) {
   matchResultsContent.hidden = !expanded;
-  toggleMatchResultsButton.textContent = expanded
-    ? "Collapse Matching Candidates"
-    : "Expand Matching Candidates";
+  toggleMatchResultsButton.textContent = expanded ? "⌃" : "⌄";
+  toggleMatchResultsButton.setAttribute(
+    "aria-label", `${expanded ? "Collapse" : "Expand"} Matching Candidates`,
+  );
   toggleMatchResultsButton.setAttribute("aria-expanded", String(expanded));
+}
+
+function setRequestInformationExpanded(expanded) {
+  requestInformationContent.hidden = !expanded;
+  toggleRequestInformationButton.textContent = expanded ? "⌃" : "⌄";
+  toggleRequestInformationButton.setAttribute(
+    "aria-label", `${expanded ? "Collapse" : "Expand"} Request Information`,
+  );
+  toggleRequestInformationButton.setAttribute("aria-expanded", String(expanded));
+}
+
+function renderRequestInformation(information) {
+  requestInformationContent.replaceChildren();
+  const summary = information || {};
+  const table = document.createElement("table");
+  table.className = "request-information-table";
+  const header = document.createElement("tr");
+  ["Category", "Input tokens", "Output tokens", "Response time"].forEach((label) => {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    header.append(cell);
+  });
+  table.append(header);
+  ["rag", "llm"].forEach((category) => {
+    const value = summary[category] || {};
+    const row = document.createElement("tr");
+    [category.toUpperCase(), value.inputTokens, value.outputTokens,
+      value.durationMillis == null ? null : `${value.durationMillis} ms`]
+      .forEach((field) => {
+        const cell = document.createElement("td");
+        cell.textContent = field == null ? "Unavailable" : String(field);
+        row.append(cell);
+      });
+    table.append(row);
+  });
+  requestInformationContent.append(table);
+  const llm = summary.llm || {};
+  const costTable = document.createElement("table");
+  costTable.className = "request-information-table request-cost-table";
+  const costHeader = document.createElement("tr");
+  ["LLM cost", "Estimated cost (USD)"].forEach((label) => {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    costHeader.append(cell);
+  });
+  costTable.append(costHeader);
+  [["Input", llm.inputCostUsd], ["Output", llm.outputCostUsd], ["Total", llm.totalCostUsd]]
+    .forEach(([label, value]) => {
+      const row = document.createElement("tr");
+      [label, formatCost(value)].forEach((field) => {
+        const cell = document.createElement("td");
+        cell.textContent = field;
+        row.append(cell);
+      });
+      costTable.append(row);
+    });
+  requestInformationContent.append(costTable);
+  setRequestInformationExpanded(false);
+}
+
+function formatCost(value) {
+  return value == null ? "Unavailable" : `US$ ${value}`;
 }
 
 function renderMatchResults(items) {
@@ -686,6 +759,9 @@ async function loadMatches(isRetry = false) {
   currentMatchResults = [];
   matchPositionId = positionId;
   matchResultsRegion.hidden = true;
+  requestInformationRegion.hidden = true;
+  requestInformationContent.replaceChildren();
+  setRequestInformationExpanded(false);
   setMatchResultsExpanded(true);
   matchResultsList.replaceChildren();
   matchResultsList.setAttribute("aria-busy", "true");
@@ -729,11 +805,15 @@ async function loadMatches(isRetry = false) {
         || String(selectedPosition.id ?? "") !== positionId) return;
 
     currentMatchResults = result.items;
+    renderRequestInformation(result.requestInformation);
+    requestInformationRegion.hidden = false;
     matchPositionId = positionId;
     matchStatus.textContent = "";
     matchLoadingPanel.classList.remove("is-error");
     retryMatchesButton.hidden = true;
     if (currentMatchResults.length === 0) {
+      matchResultsRegion.hidden = true;
+      requestInformationRegion.hidden = false;
       matchEmpty.hidden = false;
       bootstrap.Modal.getOrCreateInstance(matchEmptyModal).show();
     } else {
@@ -777,6 +857,7 @@ function showPosition(position, selectedEntry) {
   });
 
   setText(positionTitle, positionLabel(position));
+  setText(positionCompany, position.company);
   positionDetailsContent.replaceChildren();
 
   const details = document.createElement("dl");
@@ -1022,6 +1103,9 @@ findMatchesButton.addEventListener("click", loadMatches);
 retryMatchesButton.addEventListener("click", () => loadMatches(true));
 toggleMatchResultsButton.addEventListener("click", () => {
   setMatchResultsExpanded(matchResultsContent.hidden);
+});
+toggleRequestInformationButton.addEventListener("click", () => {
+  setRequestInformationExpanded(requestInformationContent.hidden);
 });
 togglePositionDetailsButton.addEventListener("click", () => {
   setPositionDetailsExpanded(positionDetailsContent.hidden);
